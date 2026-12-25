@@ -169,6 +169,27 @@
     transform: translateY(-4px) scale(1.03);
   }
 
+  .pack-tile:hover .booster-pouch {
+    transform: perspective(760px) rotateY(-6deg) rotateX(2.5deg) translateY(-5px) scale(1.035);
+  }
+
+  .pack-tile:hover .booster-pouch-shadow {
+    transform: scale(1.08, 0.92);
+    opacity: 0.72;
+  }
+
+  .pack-tile:hover .booster-foil-sheen {
+    transform: translateX(310%);
+  }
+
+  .spotlight-pack-btn:hover .booster-pouch {
+    transform: perspective(860px) rotateY(-7deg) rotateX(3deg) translateY(-8px) scale(1.04);
+  }
+
+  .spotlight-pack-btn:hover .booster-foil-sheen {
+    transform: translateX(310%);
+  }
+
   .pack-tile:hover .pack-tile-rip {
     opacity: 1;
     transform: translateY(0);

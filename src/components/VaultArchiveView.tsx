@@ -1,11 +1,13 @@
 /**
- * Vault Archive View — Scalable Collector's Catalog (10 -> 200+ Daily Character Packs)
- * Supports instant search, category filtering, sorting, latest drop editorial spotlight,
- * visual fanned pack tiles, and a full deduplicated Master Cards archive.
+ * Vault Archive View — Collector's Sealed Booster Pack Shelf & Master Card Archive
+ * - `卡包合集` exhibits every pack as a sculpted sealed foil booster pouch (building anticipation before ripping!)
+ *   Primary click opens the 3D Foil Booster Pack to rip; quick button opens the 3D Card Showcase.
+ * - `全部闪卡` exhibits every deduplicated master card across all packs, opening directly into Full-Viewport SingleCardStage.
  */
 
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  CHARACTER_PACKS,
   ENRICHED_PACKS,
   LATEST_DROP_PACK,
   UNIQUE_MASTER_CARDS,
@@ -19,6 +21,7 @@ import {
   type ParallaxCardItem,
   type ParallaxPackId,
 } from '@/lib/parallax-cards';
+import { BoosterPackObject } from './BoosterPackObject';
 import { EmptyState } from './EmptyState';
 import {
   IconArrowUpRight,
@@ -47,60 +50,27 @@ const RARITY_COLOR: Record<CardRarity, string> = {
   R: 'var(--rarity-r)',
 };
 
-const PackFannedPreview: React.FC<{
-  covers: string[];
-  accent: string;
-  altPrefix: string;
-}> = ({ covers, accent, altPrefix }) => {
-  const left = covers[0] ?? '';
-  const center = covers[1] ?? covers[0] ?? '';
-  const right = covers[2] ?? covers[0] ?? '';
-
+const SealedPackStage: React.FC<{ pack: EnrichedPackEntry }> = ({ pack }) => {
+  const accent = pack.theme.accentRose ?? '#e6335f';
   return (
     <div
-      className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-[var(--radius-md)]"
+      className="relative flex aspect-[4/4.15] w-full items-center justify-center overflow-hidden rounded-[var(--radius-md)] px-4 py-4"
       style={{
-        background: `radial-gradient(85% 80% at 50% 42%, color-mix(in srgb, ${accent} 16%, var(--surface-2)) 0%, var(--surface-2) 100%)`,
+        background: `radial-gradient(82% 76% at 50% 45%, color-mix(in srgb, ${accent} 17%, var(--surface-2)) 0%, var(--surface-2) 100%)`,
       }}
     >
-      {/* Left back card */}
-      {left && (
-        <div
-          className="pack-fan-left pointer-events-none absolute w-[40%] aspect-[100/140] overflow-hidden rounded-[8px] border border-white/15 shadow-lg"
-          style={{
-            transform: 'translate(-15%, 4%) rotate(-6deg) scale(0.92)',
-            transition: 'transform 340ms var(--ease-out-strong)',
-          }}
-        >
-          <ProgressiveThumb src={left} alt={`${altPrefix} 预览左`} className="h-full w-full" />
-        </div>
-      )}
+      {/* Subtle vitrine floor glow ring */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-[8%] h-[18%] w-[64%] rounded-full opacity-45"
+        style={{
+          background: `radial-gradient(closest-side, color-mix(in srgb, ${accent} 34%, transparent) 0%, transparent 100%)`,
+        }}
+      />
 
-      {/* Right back card */}
-      {right && (
-        <div
-          className="pack-fan-right pointer-events-none absolute w-[40%] aspect-[100/140] overflow-hidden rounded-[8px] border border-white/15 shadow-lg"
-          style={{
-            transform: 'translate(15%, 4%) rotate(6deg) scale(0.92)',
-            transition: 'transform 340ms var(--ease-out-strong)',
-          }}
-        >
-          <ProgressiveThumb src={right} alt={`${altPrefix} 预览右`} className="h-full w-full" />
-        </div>
-      )}
-
-      {/* Center hero card */}
-      {center && (
-        <div
-          className="pack-fan-center relative z-10 w-[44%] aspect-[100/140] overflow-hidden rounded-[9px] border border-white/25"
-          style={{
-            boxShadow: '0 10px 26px rgba(0, 0, 0, 0.36)',
-            transition: 'transform 340ms var(--ease-out-strong)',
-          }}
-        >
-          <ProgressiveThumb src={center} alt={`${altPrefix} 封面`} className="h-full w-full" />
-        </div>
-      )}
+      <div className="relative z-10 w-[56%] max-w-[152px]">
+        <BoosterPackObject pack={pack} size="tile" />
+      </div>
     </div>
   );
 };
@@ -142,6 +112,19 @@ export const VaultArchiveView: React.FC<VaultArchiveViewProps> = ({
   const latestPack = LATEST_DROP_PACK;
   const latestAccent = latestPack.theme.accentRose ?? '#e6335f';
 
+  // Pick 2 companion sealed packs flanking the Latest Drop hero pouch with distinct cover artwork
+  const spotlightCompanions = useMemo(() => {
+    const heroSrc = latestPack.coverCard.coverImageSrc;
+    const distinct = CHARACTER_PACKS.filter(
+      (p) => p.id !== latestPack.id && p.coverCard.coverImageSrc !== heroSrc,
+    );
+    const fallback = CHARACTER_PACKS.filter((p) => p.id !== latestPack.id);
+    return {
+      left: distinct[0] ?? fallback[0] ?? latestPack,
+      right: distinct[1] ?? fallback[1] ?? latestPack,
+    };
+  }, [latestPack]);
+
   return (
     <div
       className="vault-scroll h-full w-full overflow-y-auto"
@@ -158,7 +141,7 @@ export const VaultArchiveView: React.FC<VaultArchiveViewProps> = ({
               典藏图鉴
             </h1>
             <p className="mt-2 text-[14px] text-[var(--ink-secondary)] num-tabular">
-              共收录 {ENRICHED_PACKS.length} 个卡包与 {UNIQUE_MASTER_CARDS.length} 张 5 平面景箱原画，持续每日增补新角色。
+              共收录 {ENRICHED_PACKS.length} 套密封铝箔卡包与 {UNIQUE_MASTER_CARDS.length} 张 5 平面景箱闪卡，点击卡包即可拆封。
             </p>
           </div>
 
@@ -268,17 +251,17 @@ export const VaultArchiveView: React.FC<VaultArchiveViewProps> = ({
           </div>
         </div>
 
-        {/* PACKS MODE */}
+        {/* PACKS MODE (Sealed Foil Booster Packs!) */}
         {vaultMode === 'packs' && (
           <div className="mt-3 space-y-8">
-            {/* Latest Daily Drop Spotlight (only shown at default unfiltered view) */}
+            {/* Latest Daily Drop Sealed Booster Spotlight */}
             {!hasActiveFilter && (
               <section
-                aria-label="最新上架卡包"
+                aria-label="最新上架密封卡包"
                 className="squircle relative overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-6 sm:p-8"
                 style={{
                   boxShadow: 'var(--card-shadow)',
-                  background: `radial-gradient(62% 95% at 88% 18%, color-mix(in srgb, ${latestAccent} 14%, transparent) 0%, transparent 70%), var(--surface-1)`,
+                  background: `radial-gradient(58% 92% at 76% 42%, color-mix(in srgb, ${latestAccent} 16%, transparent) 0%, transparent 72%), var(--surface-1)`,
                 }}
               >
                 <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
@@ -304,7 +287,7 @@ export const VaultArchiveView: React.FC<VaultArchiveViewProps> = ({
                         }}
                       >
                         <IconPack size={15} />
-                        <span>拆封此卡包</span>
+                        <span>立即拆封</span>
                       </button>
 
                       <button
@@ -313,51 +296,58 @@ export const VaultArchiveView: React.FC<VaultArchiveViewProps> = ({
                         className="btn-tactile btn-tactile-ghost pill-round inline-flex h-10 items-center gap-2 rounded-full border border-[var(--border-default)] px-5 text-[13.5px] font-medium text-[var(--ink-primary)] cursor-pointer"
                       >
                         <IconGallery size={15} />
-                        <span>进入 3D 展柜</span>
+                        <span>直接看展柜</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* Interactive 3-Card Triptych of the Latest Drop */}
-                  <div className="grid grid-cols-3 gap-3 sm:gap-4 lg:col-span-7">
-                    {latestPack.cards.slice(0, 3).map((card, idx) => (
-                      <button
-                        key={card.id}
-                        type="button"
-                        onClick={() => onInspectCard(card, latestPack.id)}
-                        className="pack-tile squircle group relative flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-2)] text-left cursor-pointer"
-                        style={{
-                          transition:
-                            'transform 260ms var(--ease-out-strong), border-color 180ms var(--ease-out), box-shadow 260ms var(--ease-out)',
-                          animationDelay: `${idx * 35}ms`,
-                        }}
-                      >
-                        <div className="aspect-[100/140] w-full overflow-hidden">
-                          <ProgressiveThumb
-                            src={card.coverImageSrc ?? ''}
-                            alt={card.title}
-                            className="h-full w-full"
-                          />
-                        </div>
-                        <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
-                          <span className="truncate text-[12px] font-medium text-[var(--ink-primary)]">
-                            {card.title.split('·')[0]?.trim() || card.title}
-                          </span>
-                          <span
-                            className="shrink-0 text-[11px] font-semibold num-tabular"
-                            style={{ color: RARITY_COLOR[card.rarity] }}
-                          >
-                            {card.rarity}
-                          </span>
-                        </div>
-                      </button>
-                    ))}
+                  {/* Sculpted 3-Pack Sealed Foil Showcase (preserves unboxing mystery!) */}
+                  <div className="relative flex min-h-[270px] sm:min-h-[320px] items-center justify-center lg:col-span-7">
+                    {/* Left Companion Sealed Pack */}
+                    <button
+                      type="button"
+                      aria-label={`拆封 ${spotlightCompanions.left.name}`}
+                      onClick={() => onOpenPackToUnpack(spotlightCompanions.left.id)}
+                      className="spotlight-pack-btn hidden sm:block w-[142px] md:w-[158px] -mr-7 cursor-pointer focus:outline-none"
+                      style={{
+                        transform: 'translateY(10px) rotate(-8deg)',
+                        opacity: 0.88,
+                        transition: 'transform 320ms var(--ease-out-strong), opacity 220ms var(--ease-out)',
+                      }}
+                    >
+                      <BoosterPackObject pack={spotlightCompanions.left} size="companion" />
+                    </button>
+
+                    {/* Center Monumental Latest Drop Sealed Pack */}
+                    <button
+                      type="button"
+                      aria-label={`拆封最新卡包 ${latestPack.name}`}
+                      onClick={() => onOpenPackToUnpack(latestPack.id)}
+                      className="spotlight-pack-btn relative z-20 w-[184px] sm:w-[202px] md:w-[216px] cursor-pointer focus:outline-none"
+                    >
+                      <BoosterPackObject pack={latestPack} size="hero" />
+                    </button>
+
+                    {/* Right Companion Sealed Pack */}
+                    <button
+                      type="button"
+                      aria-label={`拆封 ${spotlightCompanions.right.name}`}
+                      onClick={() => onOpenPackToUnpack(spotlightCompanions.right.id)}
+                      className="spotlight-pack-btn hidden sm:block w-[142px] md:w-[158px] -ml-7 cursor-pointer focus:outline-none"
+                      style={{
+                        transform: 'translateY(10px) rotate(8deg)',
+                        opacity: 0.88,
+                        transition: 'transform 320ms var(--ease-out-strong), opacity 220ms var(--ease-out)',
+                      }}
+                    >
+                      <BoosterPackObject pack={spotlightCompanions.right} size="companion" />
+                    </button>
                   </div>
                 </div>
               </section>
             )}
 
-            {/* Scalable Pack Grid */}
+            {/* Scalable Sealed Booster Pack Shelf */}
             {visiblePacks.length === 0 ? (
               <EmptyState
                 title={`没有找到匹配 "${query}" 的卡包`}
@@ -366,7 +356,7 @@ export const VaultArchiveView: React.FC<VaultArchiveViewProps> = ({
                 onAction={clearFilters}
               />
             ) : (
-              <section aria-label="全部卡包列表">
+              <section aria-label="全部密封卡包展架">
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {visiblePacks.map((pack: EnrichedPackEntry, idx: number) => {
                     const isCurrent = pack.id === activePackId;
@@ -382,17 +372,14 @@ export const VaultArchiveView: React.FC<VaultArchiveViewProps> = ({
                             'transform 260ms var(--ease-out-strong), border-color 180ms var(--ease-out), box-shadow 260ms var(--ease-out)',
                         }}
                       >
-                        {/* Clickable primary area opens Showcase */}
+                        {/* Primary click on the sealed foil booster pack opens 3D Unpack to rip it! */}
                         <button
                           type="button"
-                          onClick={() => onOpenPackInShowcase(pack.id)}
+                          aria-label={`拆封 ${pack.name}`}
+                          onClick={() => onOpenPackToUnpack(pack.id)}
                           className="flex flex-1 flex-col text-left cursor-pointer focus:outline-none"
                         >
-                          <PackFannedPreview
-                            covers={pack.previewCovers}
-                            accent={accent}
-                            altPrefix={pack.name}
-                          />
+                          <SealedPackStage pack={pack} />
 
                           <div className="mt-3 flex flex-1 flex-col px-1 pb-1">
                             <div className="flex items-baseline justify-between gap-2">
@@ -402,7 +389,9 @@ export const VaultArchiveView: React.FC<VaultArchiveViewProps> = ({
                                   className="h-2 w-2 shrink-0 rounded-full"
                                   style={{
                                     background: accent,
-                                    boxShadow: isCurrent ? `0 0 0 3px color-mix(in srgb, ${accent} 28%, transparent)` : 'none',
+                                    boxShadow: isCurrent
+                                      ? `0 0 0 3px color-mix(in srgb, ${accent} 28%, transparent)`
+                                      : 'none',
                                   }}
                                 />
                                 <span className="truncate">{pack.name}</span>
@@ -425,23 +414,23 @@ export const VaultArchiveView: React.FC<VaultArchiveViewProps> = ({
                           </div>
                         </button>
 
-                        {/* Quick Rip Action Button */}
+                        {/* Secondary Quick Action: Jump straight to Showcase Grid without ripping */}
                         <button
                           type="button"
-                          aria-label={`拆封 ${pack.name}`}
+                          aria-label={`在展柜查看 ${pack.name}`}
                           onClick={(e) => {
                             e.stopPropagation();
-                            onOpenPackToUnpack(pack.id);
+                            onOpenPackInShowcase(pack.id);
                           }}
-                          className="pack-tile-rip glass-surface btn-tactile pill-round absolute top-5 right-5 z-20 inline-flex h-8 items-center gap-1 rounded-full border border-[var(--border-default)] px-3 text-[12px] font-semibold text-[var(--ink-primary)] opacity-0 cursor-pointer"
+                          className="pack-tile-rip glass-surface glass-interactive btn-tactile pill-round absolute top-5 right-5 z-20 inline-flex h-8 items-center gap-1 rounded-full border border-[var(--border-default)] px-3 text-[12px] font-semibold text-[var(--ink-primary)] opacity-0 cursor-pointer"
                           style={{
                             transform: 'translateY(4px)',
                             transition:
                               'opacity 180ms var(--ease-out), transform 220ms var(--ease-out-strong), background-color 140ms var(--ease-out)',
                           }}
                         >
-                          <IconPack size={13} />
-                          <span>拆包</span>
+                          <IconGallery size={13} />
+                          <span>展柜</span>
                         </button>
                       </article>
                     );
