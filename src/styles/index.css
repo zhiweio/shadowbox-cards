@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./fonts.css";
 @import "./tokens.css";
 
 @layer base {
@@ -13,6 +14,7 @@
     background-color: var(--bg-page);
     color: var(--ink-primary);
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
     transition: background-color var(--duration-md) var(--ease-out),
       color var(--duration-md) var(--ease-out);
   }
@@ -26,8 +28,13 @@
 
   body {
     font-family: var(--font-sans);
-    font-size: var(--text-body);
-    line-height: 1.5;
+    font-size: var(--type-0);
+    line-height: var(--leading-body);
+    letter-spacing: calc(var(--tracking-body) + var(--dark-tracking-boost));
+    font-optical-sizing: auto;
+    font-kerning: normal;
+    font-variant-ligatures: common-ligatures contextual;
+    font-feature-settings: 'kern' 1, 'liga' 1, 'cv05' 1, 'cv11' 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -36,22 +43,33 @@
     color: var(--ink-primary);
   }
 
-  /* Kubai 007 Type switches */
+  /* ========================================================================
+     better-typography: line wrapping, punctuation hanging, CJK rules
+     ======================================================================== */
   h1,
   h2,
   h3 {
     text-wrap: balance;
+    hanging-punctuation: first allow-end last;
+    font-kerning: normal;
   }
 
   p,
   li {
     text-wrap: pretty;
+    hanging-punctuation: first allow-end;
   }
 
   :lang(zh) {
     line-break: strict;
     text-autospace: normal;
     text-spacing-trim: trim-start;
+    overflow-wrap: break-word;
+  }
+
+  :lang(en) {
+    hyphens: auto;
+    hyphenate-limit-chars: 6 3 3;
   }
 
   button,
@@ -61,19 +79,188 @@
     white-space: nowrap;
   }
 
+  kbd {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
   :focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 }
 
-/* Tabular numbers utility */
-.num-tabular {
-  font-variant-numeric: tabular-nums;
-}
+/* ==========================================================================
+   Modular Scale Semantic Typography Classes (modular-scale-typography)
+   ========================================================================== */
 
 .font-editorial {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'dlig' 1, 'lnum' 1;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: 'tnum' 1, 'zero' 1, 'calt' 1;
+  letter-spacing: var(--tracking-mono);
+  text-autospace: no-autospace;
+}
+
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.type-display-hero {
+  font-family: var(--font-display);
+  font-size: var(--type-4);
+  font-weight: 600;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+  hanging-punctuation: first allow-end last;
+}
+
+.type-display-lg {
+  font-family: var(--font-display);
+  font-size: var(--type-3);
+  font-weight: 600;
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+  font-optical-sizing: auto;
+  text-wrap: balance;
+}
+
+.type-display-md {
+  font-family: var(--font-display);
+  font-size: var(--type-2);
+  font-weight: 600;
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+  font-optical-sizing: auto;
+}
+
+.type-heading {
+  font-size: var(--type-1);
+  font-weight: 600;
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+}
+
+.type-body {
+  font-size: var(--type-0);
+  line-height: var(--leading-body);
+  letter-spacing: calc(var(--tracking-body) + var(--dark-tracking-boost));
+}
+
+.type-prose {
+  font-size: var(--type-0);
+  line-height: var(--leading-body);
+  max-width: var(--measure-prose);
+  text-wrap: pretty;
+}
+
+.type-ui {
+  font-size: var(--type-0);
+  line-height: var(--leading-ui);
+  letter-spacing: var(--tracking-ui);
+}
+
+.type-meta {
+  font-size: var(--type--1);
+  line-height: var(--leading-ui);
+  letter-spacing: calc(0.012em + var(--dark-tracking-boost));
+}
+
+.type-micro {
+  font-size: var(--type--2);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-mono);
+}
+
+/* ==========================================================================
+   Kinetic Sliced Serif Typography (kinetic-typography)
+   Slices large editorial serif display type into horizontal sliding strata
+   with GPU-composited translate3d, staggered kinetic settle & pointer shear
+   ========================================================================== */
+
+.kinetic-serif {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'dlig' 1, 'lnum' 1;
+  --kinetic-shear: 0px;
+}
+
+.kinetic-serif-ghost {
+  display: block;
+  visibility: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+
+.kinetic-serif-slice {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform, opacity;
+  animation: sb-kinetic-slice-in var(--kinetic-duration) var(--ease-kinetic) var(--slice-delay, 0ms) backwards;
+  transition: transform 280ms var(--ease-kinetic), color 220ms var(--ease-out);
+  transform: translate3d(
+    calc(var(--slice-dir, 1) * var(--kinetic-shear, 0px)),
+    0,
+    0
+  );
+}
+
+@keyframes sb-kinetic-slice-in {
+  0% {
+    opacity: 0;
+    translate: var(--slice-enter-x, 18px) 0;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Monumental background kinetic typography behind single-card vitrine */
+.kinetic-stage-backdrop {
+  font-family: var(--font-display);
+  font-size: var(--type-5);
+  font-weight: 600;
+  line-height: var(--leading-backdrop);
+  letter-spacing: -0.036em;
+  font-optical-sizing: auto;
+  font-style: italic;
+}
+
+/* ==========================================================================
+   Optical Zoom HUD & Vernier Scale Animations
+   ========================================================================== */
+
+@keyframes sb-hud-fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.anim-zoom-hud {
+  animation: sb-hud-fade-in 180ms var(--ease-out-strong) both;
 }
 
 /* Kubai Icons duotone adaptive body tone (Kubai 023 sec 3b) */
@@ -343,7 +530,7 @@
   border-radius: 9999px;
 }
 
-/* Reduced motion honors every entrance & hover motion (Kubai 011 + 027) */
+/* Reduced motion honors every entrance, kinetic slice & hover motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -357,6 +544,11 @@
   .stage-shell[data-receded='true'] {
     transform: none;
     filter: none;
+  }
+
+  .kinetic-serif-slice {
+    animation: none !important;
+    transform: none !important;
   }
 
   .skeleton-shimmer {

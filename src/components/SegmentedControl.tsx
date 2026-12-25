@@ -75,7 +75,10 @@ export function SegmentedControl<T extends string>({
     }
   };
 
-  const heightCls = size === 'md' ? 'h-9 px-3.5 text-[13px]' : 'h-7 px-2.5 text-[12px]';
+  const heightCls =
+    size === 'md'
+      ? 'h-9 px-3.5 text-[var(--type-0)]'
+      : 'h-7 px-2.5 text-[var(--type--1)]';
   const outerCls =
     surface === 'glass'
       ? 'glass-surface border border-[var(--border-subtle)]'
@@ -119,7 +122,7 @@ export function SegmentedControl<T extends string>({
             title={opt.title}
             onClick={() => onChange(opt.value)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`pill-round relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full font-semibold tracking-[-0.01em] cursor-pointer ${heightCls}`}
+            className={`pill-round relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full font-semibold tracking-[var(--tracking-ui)] cursor-pointer ${heightCls}`}
             style={{
               color: selected ? 'var(--pill-active-ink)' : 'var(--ink-secondary)',
               transition: 'color 180ms var(--ease-out)',

@@ -428,7 +428,7 @@ export function createFoilPackFrontTexture(
   // Optional discreet series code micro-engraved above crimp
   if (theme?.seriesCode) {
     ctx.fillStyle = 'rgba(207, 249, 252, 0.55)';
-    ctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.font = '600 18px "Shadowbox Mono", ui-monospace, Menlo, monospace';
     ctx.textAlign = 'center';
     ctx.fillText(theme.seriesCode, 512, 1510);
   }
@@ -639,7 +639,7 @@ export function createCollectorBackTexture(card: ParallaxCardItem): THREE.Canvas
 
   // Top series & rarity badge
   ctx.fillStyle = 'rgba(207, 249, 252, 0.65)';
-  ctx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.font = '600 22px "Shadowbox Mono", ui-monospace, Menlo, monospace';
   ctx.textAlign = 'center';
   ctx.fillText(card.series.toUpperCase(), w * 0.5, 132);
 
@@ -654,12 +654,12 @@ export function createCollectorBackTexture(card: ParallaxCardItem): THREE.Canvas
 
   // Card Title, Code & Collector Number
   ctx.fillStyle = '#fffaf2';
-  ctx.font = '700 38px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  ctx.font = '600 40px "Shadowbox Display", "Noto Serif SC", "Songti SC", Georgia, serif';
   ctx.fillText(card.title, w * 0.5, 765);
 
   if (card.subtitle) {
     ctx.fillStyle = 'rgba(222, 248, 255, 0.88)';
-    ctx.font = '500 23px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.font = '500 22px "Shadowbox Sans", "Noto Sans SC", "PingFang SC", sans-serif';
     ctx.fillText(card.subtitle, w * 0.5, 814);
   }
 
@@ -671,7 +671,7 @@ export function createCollectorBackTexture(card: ParallaxCardItem): THREE.Canvas
   ctx.fill();
 
   ctx.fillStyle = card.isChase ? '#ffffff' : '#dff7fc';
-  ctx.font = '600 22px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.font = '600 21px "Shadowbox Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillText(badgeText, w * 0.5, 902);
 
   const tex = new THREE.CanvasTexture(canvas);

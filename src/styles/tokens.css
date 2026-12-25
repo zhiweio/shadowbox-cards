@@ -1,12 +1,21 @@
 /*
  * Shadowbox Holo Cards — Unified Design System Tokens
- * Synthesizes Kubai Design Tips:
- * - Note: Design system pass (single source of truth for obsidian & gallery themes)
- * - 004 Continuous corners (4px grid + concentric inner/outer radii + superellipse)
- * - 007 Type switches (balanced headings, tabular-nums, zh spacing & strict line-break)
- * - 010 Liquid glass (calibrated light/dark translucent layers + specular rim)
- * - 011 Easing curves & 027 Elastic entrances (role-mapped curves & durations)
- * - 023 Mobile web pages (tap highlight off, hover guarded, Safari bar safety)
+ *
+ * Typography Architecture (6-Pillar System):
+ * 1. better-typography       : balanced headings, pretty paragraphs, strict CJK line-break,
+ *                              hanging punctuation, autospace, trim-start, tabular-nums
+ * 2. web-typography          : optical sizing, dark-mode weight/tracking compensation,
+ *                              calibrated bilingual reading measure & vertical rhythm
+ * 3. make-font               : bespoke composite families (`Shadowbox Display`, `Shadowbox Sans`,
+ *                              `Shadowbox Mono`) synthesized in `./fonts.css`
+ * 4. typography-audit        : preloaded woff2, CLS-zero metric fallbacks, strict token adoption
+ * 5. kinetic-typography      : sliced serif slip-plane timing & offset tokens
+ * 6. modular-scale-typography: mathematical Minor Third (1.200) scale anchored at 14px (--type-0)
+ *
+ * Surface & Motion System:
+ * - 4px grid + concentric inner/outer radii + superellipse continuous corners
+ * - Calibrated liquid glass materials (Obsidian dark + Gallery light)
+ * - Role-mapped motion easing curves & durations
  */
 
 @property --stage-accent {
@@ -22,14 +31,55 @@
 }
 
 :root {
-  /* Typography: strict 2-family editorial museum pairing */
-  --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-serif: 'Cormorant Garamond', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  /* ========================================================================
+     Composite Font Stacks (make-font + web-typography)
+     ======================================================================== */
+  --font-display: 'Shadowbox Display', 'Noto Serif SC', 'Songti SC', 'Shadowbox Display Fallback', Georgia, serif;
+  --font-serif: var(--font-display);
+  --font-sans: 'Shadowbox Sans', 'Noto Sans SC', 'PingFang SC', 'Shadowbox Sans Fallback', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: 'Shadowbox Mono', 'Shadowbox Sans', 'Noto Sans SC', 'Shadowbox Mono Fallback', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* 3-step body typography scale (display H1 & wordmark exempt) */
-  --text-heading: 1.125rem;  /* 18px */
-  --text-body: 0.875rem;     /* 14px */
-  --text-sm: 0.75rem;        /* 12px */
+  /* ========================================================================
+     Modular Type Scale — Minor Third (r = 1.200), Base = 0.875rem (14px)
+     ======================================================================== */
+  --type-ratio: 1.2;
+  --type--2: 0.6875rem; /* 11px — kbd hints, foil stamps, vernier ticks */
+  --type--1: 0.75rem;   /* 12px — metadata, captions, pills, tooltips */
+  --type-0: 0.875rem;   /* 14px — base UI, body copy, inputs, tabs */
+  --type-1: 1.0625rem;  /* 17px — shelf card headings, drawer/section headings */
+  --type-2: 1.25rem;    /* 20px — brand wordmark, placard titles */
+  --type-3: clamp(1.5rem, 1.28rem + 0.9vw, 1.875rem);     /* 24–30px — spotlight & single-card editorial title */
+  --type-4: clamp(2rem, 1.62rem + 1.65vw, 2.75rem);       /* 32–44px — hero exhibition display titles */
+  --type-5: clamp(3.5rem, 2.1rem + 5.8vw, 7.25rem);       /* 56–116px — monumental kinetic stage backdrop */
+
+  /* Backward-compatible semantic aliases */
+  --text-heading: var(--type-1);
+  --text-body: var(--type-0);
+  --text-sm: var(--type--1);
+
+  /* Vertical Rhythm (Leading) */
+  --leading-backdrop: 0.96;
+  --leading-display: 1.08;
+  --leading-heading: 1.26;
+  --leading-ui: 1.35;
+  --leading-body: 1.62;
+
+  /* Optical Tracking (Letter Spacing) */
+  --tracking-display: -0.028em;
+  --tracking-heading: -0.015em;
+  --tracking-ui: -0.004em;
+  --tracking-body: 0.004em;
+  --tracking-mono: 0.04em;
+  --tracking-caps: 0.14em;
+
+  /* Comfortable Reading Measure (web-typography + typography-audit) */
+  --measure-prose: 34em;
+  --measure-compact: 26em;
+
+  /* Kinetic Typography Motion Tokens */
+  --ease-kinetic: cubic-bezier(0.16, 1, 0.3, 1);
+  --kinetic-duration: 540ms;
+  --kinetic-stagger: 34ms;
 
   /* 4px spacing ladder */
   --space-1: 4px;
@@ -94,11 +144,12 @@
   --surface-hover: rgba(255, 255, 255, 0.07);
   --surface-active: rgba(255, 255, 255, 0.12);
 
-  /* Ink roles (WCAG AA compliant) */
+  /* Ink roles (WCAG AA compliant; subtle dark-mode tracking compensation) */
   --ink-primary: #f3f5f8;
-  --ink-secondary: rgba(232, 238, 248, 0.68);
-  --ink-muted: rgba(220, 228, 242, 0.48);
+  --ink-secondary: rgba(232, 238, 248, 0.72);
+  --ink-muted: rgba(220, 228, 242, 0.52);
   --ink-inverse: #0a0f17;
+  --dark-tracking-boost: 0.008em;
 
   /* Borders & dividers */
   --border-subtle: rgba(255, 255, 255, 0.08);
@@ -110,9 +161,9 @@
   --pill-active-ink: #0a0f17;
 
   /* Liquid glass material tokens (Dark — Kubai 010) */
-  --glass-tint: rgba(15, 19, 30, 0.72);
-  --glass-tint-hover: rgba(22, 28, 44, 0.8);
-  --glass-tint-dense: rgba(12, 16, 26, 0.9);
+  --glass-tint: rgba(15, 19, 30, 0.74);
+  --glass-tint-hover: rgba(22, 28, 44, 0.82);
+  --glass-tint-dense: rgba(12, 16, 26, 0.92);
   --glass-filter: blur(22px) saturate(165%) brightness(0.92);
   --glass-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
@@ -151,8 +202,9 @@
   /* Ink roles (WCAG AA compliant) */
   --ink-primary: #0e141b;
   --ink-secondary: #4a5562;
-  --ink-muted: #687482;
+  --ink-muted: #65717f;
   --ink-inverse: #ffffff;
+  --dark-tracking-boost: 0em;
 
   /* Borders & dividers */
   --border-subtle: rgba(14, 20, 27, 0.08);
@@ -164,9 +216,9 @@
   --pill-active-ink: #ffffff;
 
   /* Liquid glass material tokens (Light — Kubai 010) */
-  --glass-tint: rgba(255, 255, 255, 0.78);
-  --glass-tint-hover: rgba(255, 255, 255, 0.9);
-  --glass-tint-dense: rgba(255, 255, 255, 0.93);
+  --glass-tint: rgba(255, 255, 255, 0.8);
+  --glass-tint-hover: rgba(255, 255, 255, 0.92);
+  --glass-tint-dense: rgba(255, 255, 255, 0.94);
   --glass-filter: blur(20px) saturate(180%) brightness(1.04);
   --glass-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.92),

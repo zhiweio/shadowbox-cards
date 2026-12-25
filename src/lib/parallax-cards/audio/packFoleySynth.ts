@@ -580,6 +580,24 @@ export class ParallaxFoleySynth {
     this.playTone({ freq: 1567.98, type: 'triangle', duration: 0.48, gain: 0.13, delay: 0.44 });
     this.playTone({ freq: 2093.0, type: 'sine', duration: 0.65, gain: 0.11, delay: 0.5 });
   }
+
+  /** 23. Optical Camera-Lens Detent Click (subtle tactile tick on zoom snap / preset) */
+  public playZoomDetent(zoom = 1.0): void {
+    const pitch = Math.max(520, Math.min(1480, 680 + zoom * 240));
+    this.playTone({
+      freq: pitch,
+      freqEnd: pitch * 1.18,
+      type: 'sine',
+      duration: 0.042,
+      gain: 0.045,
+    });
+    this.playFilteredNoise({
+      freq: 2600 + zoom * 520,
+      q: 4.5,
+      duration: 0.022,
+      gain: 0.035,
+    });
+  }
 }
 
 export const defaultParallaxFoley = new ParallaxFoleySynth();

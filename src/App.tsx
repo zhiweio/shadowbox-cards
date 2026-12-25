@@ -469,7 +469,10 @@ export const App: React.FC = () => {
                     />
                   </svg>
                 </span>
-                <span className="font-editorial hidden md:inline text-[19px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+                <span
+                  lang="en"
+                  className="type-display-md hidden md:inline text-[var(--ink-primary)]"
+                >
                   Shadowbox
                 </span>
               </button>
@@ -501,14 +504,14 @@ export const App: React.FC = () => {
                         className="h-full w-full"
                       />
                     </div>
-                    <span className="max-w-[110px] sm:max-w-[180px] truncate text-[13px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+                    <span className="max-w-[110px] sm:max-w-[180px] truncate text-[var(--type-0)] font-semibold tracking-[var(--tracking-ui)] text-[var(--ink-primary)]">
                       {activePack.name}
                     </span>
-                    <span className="hidden lg:inline text-[11.5px] text-[var(--ink-muted)] num-tabular">
+                    <span className="font-mono-code hidden lg:inline text-[var(--type--2)] text-[var(--ink-muted)]">
                       {activeDeck.length} 张
                     </span>
                     <kbd
-                      className="hidden xl:inline-flex h-[18px] items-center rounded-[5px] border px-1 text-[10px] font-semibold num-tabular"
+                      className="font-mono-code hidden xl:inline-flex h-[18px] items-center rounded-[5px] border px-1 text-[var(--type--2)] font-semibold"
                       style={{
                         borderColor: 'var(--border-default)',
                         color: 'var(--ink-muted)',
@@ -537,7 +540,7 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleTabChange('pack')}
-                  className="glass-surface glass-interactive btn-tactile pill-round hidden xl:inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-3.5 text-[12.5px] font-semibold text-[var(--ink-primary)] cursor-pointer"
+                  className="glass-surface glass-interactive btn-tactile pill-round hidden xl:inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-3.5 text-[var(--type--1)] font-semibold text-[var(--ink-primary)] cursor-pointer"
                 >
                   <IconPack size={15} className="text-[var(--stage-accent)]" />
                   <span>拆封此包</span>

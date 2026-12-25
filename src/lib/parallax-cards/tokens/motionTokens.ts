@@ -140,13 +140,13 @@ export const MOTION_PHYSICS = {
   swipeVelocityPxPerSec: 420,
   swipeVelocityMinPx: 26,
   swipeArcSpeed: 1.61, // ~0.62s total flight
-  /** Inspect mode parameters */
+  /** Inspect mode parameters (poised museum sizing with interactive zoom headroom) */
   inspectHoldMs: 220,
   inspectLerp: 10,
-  inspectZLandscape: 2.08,
-  inspectZPortrait: 2.54,
-  inspectScaleLandscape: 1.11,
-  inspectScalePortrait: 1.12,
+  inspectZLandscape: 1.38,
+  inspectZPortrait: 1.82,
+  inspectScaleLandscape: 0.94,
+  inspectScalePortrait: 0.96,
   inspectMaxYaw: 0.78,
   inspectMaxPitch: 0.6,
   inspectShaderBoost: 1.86,

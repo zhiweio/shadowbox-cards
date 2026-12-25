@@ -47,11 +47,11 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
         </span>
       )}
       <span className="min-w-0">
-        <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-primary)]">
+        <span className="flex items-center gap-1.5 text-[var(--type-0)] font-medium text-[var(--ink-primary)]">
           <span className="truncate">{label}</span>
           {shortcut && (
             <kbd
-              className="hidden sm:inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border px-1 text-[10px] font-semibold num-tabular"
+              className="font-mono-code hidden sm:inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border px-1 text-[var(--type--2)] font-semibold"
               style={{
                 borderColor: 'var(--border-default)',
                 color: 'var(--ink-muted)',
@@ -63,7 +63,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
           )}
         </span>
         {description && (
-          <span className="block truncate text-[12px] text-[var(--ink-muted)]">
+          <span className="block truncate text-[var(--type--1)] text-[var(--ink-muted)]">
             {description}
           </span>
         )}

@@ -67,12 +67,12 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       <rect x="39" y="44" width="11" height="3" rx="1.5" fill="var(--wireframe-slot)" />
     </svg>
 
-    <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
+    <h3 className="type-heading text-[var(--ink-primary)]">
       {title}
     </h3>
 
     {description && (
-      <p className="mt-1.5 max-w-[36ch] text-[13px] text-[var(--ink-secondary)]">
+      <p className="mt-1.5 max-w-[var(--measure-compact)] text-[var(--type--1)] text-[var(--ink-secondary)]">
         {description}
       </p>
     )}
@@ -81,7 +81,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       <button
         type="button"
         onClick={onAction}
-        className="btn-tactile btn-tactile-ghost pill-round mt-4 inline-flex h-9 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-1)] px-4 text-[13px] font-medium text-[var(--ink-primary)] cursor-pointer"
+        className="btn-tactile btn-tactile-ghost pill-round mt-4 inline-flex h-9 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-1)] px-4 text-[var(--type--1)] font-medium text-[var(--ink-primary)] cursor-pointer"
       >
         {actionLabel}
       </button>

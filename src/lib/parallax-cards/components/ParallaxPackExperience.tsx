@@ -116,7 +116,7 @@ const BEAT_META: Record<PackBeat, { code: string; label: string; hint: string }>
   inspect: {
     code: '03',
     label: '精研检视',
-    hint: '拖拽旋转 3D 光栅，按 L 开启 2.38× 放大镜，单击翻转卡背',
+    hint: '滚轮可拉近拉远，拖拽旋转 3D 光栅，按 L 开启 2.38× 放大镜，单击翻转卡背',
   },
   slab: {
     code: '04',
@@ -491,8 +491,10 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       swipeY: 0,
       swipeTargetX: 0,
       swipeTargetY: 0,
-      // Inspect + Loupe
+      // Inspect + Loupe + Optical Zoom
       inspectAmt: initialBeat === 'inspect' ? 1 : 0,
+      inspectZoom: 1,
+      inspectZoomTarget: 1,
       inspectDragX: 0,
       inspectDragY: 0,
       inspectDragTargetX: 0,
@@ -786,6 +788,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       if (sim.beat === 'stack') {
         sim.inspectDragTargetX = 0;
         sim.inspectDragTargetY = 0;
+        sim.inspectZoomTarget = 1;
         sim.inspectFlipTarget = 0;
         setInspectFlipped(false);
         setLoupeOn(false);
@@ -794,6 +797,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       } else if (sim.beat === 'inspect') {
         sim.inspectDragTargetX = 0;
         sim.inspectDragTargetY = 0;
+        sim.inspectZoomTarget = 1;
         sim.inspectFlipTarget = 0;
         setInspectFlipped(false);
         setLoupeOn(false);
@@ -1256,6 +1260,13 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
 
     let wheelCooldown = 0;
     const onWheel = (e: WheelEvent) => {
+      if (sim.beat === 'inspect') {
+        e.preventDefault();
+        const dy = clamp(e.deltaMode === 1 ? e.deltaY * 28 : e.deltaY, -120, 120);
+        const factor = Math.exp(-dy * (e.ctrlKey ? 0.008 : 0.0022));
+        sim.inspectZoomTarget = clamp(sim.inspectZoomTarget * factor, 0.65, 2.2);
+        return;
+      }
       if (sim.beat !== 'stack') return;
       const now = performance.now();
       if (now - wheelCooldown < 260) return;
@@ -1292,6 +1303,18 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         if (sim.beat === 'stack' || sim.beat === 'inspect') toggleInspect();
       } else if (k === 'l') {
         if (sim.beat === 'inspect') setLoupeOn((v) => !v);
+      } else if ((e.key === '+' || e.key === '=') && sim.beat === 'inspect') {
+        e.preventDefault();
+        sim.inspectZoomTarget = clamp(sim.inspectZoomTarget * 1.2, 0.65, 2.2);
+        if (soundEnabledRef.current) defaultParallaxFoley.playZoomDetent(sim.inspectZoomTarget);
+      } else if ((e.key === '-' || e.key === '_') && sim.beat === 'inspect') {
+        e.preventDefault();
+        sim.inspectZoomTarget = clamp(sim.inspectZoomTarget / 1.2, 0.65, 2.2);
+        if (soundEnabledRef.current) defaultParallaxFoley.playZoomDetent(sim.inspectZoomTarget);
+      } else if (e.key === '0' && sim.beat === 'inspect') {
+        e.preventDefault();
+        sim.inspectZoomTarget = 1;
+        if (soundEnabledRef.current) defaultParallaxFoley.playZoomDetent(1);
       } else if (k === 'p' || k === 'd') {
         const nextDemo = !demoRunningRef.current;
         demoRunningRef.current = nextDemo;
@@ -1554,9 +1577,10 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
           if (sim.flying[i].t >= 1) sim.flying.splice(i, 1);
         }
 
-        // Inspect, Loupe & 180° Flip Spring
+        // Inspect, Optical Zoom, Loupe & 180° Flip Spring
         const targetInspect = sim.beat === 'inspect' ? 1 : 0;
         sim.inspectAmt += (targetInspect - sim.inspectAmt) * (1 - Math.exp(-dt * MOTION_PHYSICS.inspectLerp));
+        sim.inspectZoom += (sim.inspectZoomTarget - sim.inspectZoom) * (1 - Math.exp(-dt * 12));
         const idAlpha = 1 - Math.exp(-dt * 11);
         sim.inspectDragX += (sim.inspectDragTargetX - sim.inspectDragX) * idAlpha;
         sim.inspectDragY += (sim.inspectDragTargetY - sim.inspectDragY) * idAlpha;
@@ -1845,9 +1869,17 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
               : MOTION_PHYSICS.inspectScaleLandscape;
 
             x = lerp(baseX + dragX + shiver, 0, insp);
-            y = lerp(baseY + dragY + Math.abs(shiver) * 0.5, -0.1, insp);
-            z = lerp(baseZ + Math.abs(dragX) * 0.12, targetZ - 0.22, insp);
-            sc = lerp(baseScale * (1 + sim.fakeoutFlash * 0.045), targetSc * 0.98, insp);
+            y = lerp(baseY + dragY + Math.abs(shiver) * 0.5, -0.06, insp);
+            z = lerp(
+              baseZ + Math.abs(dragX) * 0.12,
+              targetZ - 0.18 + (sim.inspectZoom - 1) * 1.45,
+              insp,
+            );
+            sc = lerp(
+              baseScale * (1 + sim.fakeoutFlash * 0.045),
+              targetSc * (0.98 + (sim.inspectZoom - 1) * 0.12),
+              insp,
+            );
 
             const inspectYaw = clamp(
               sim.tiltX * 0.46 + sim.inspectDragX * 0.62,
@@ -2056,7 +2088,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                     key={step.id}
                     type="button"
                     onClick={() => handleStepClick(step.id)}
-                    className="btn-tactile pill-round h-6 rounded-full px-2 text-[11.5px] font-semibold num-tabular cursor-pointer"
+                    className="btn-tactile pill-round font-mono-code h-6 rounded-full px-2 text-[var(--type--2)] font-semibold cursor-pointer"
                     style={{
                       background: isActive ? 'var(--pill-active-bg)' : 'transparent',
                       color: isActive ? 'var(--pill-active-ink)' : 'var(--ink-muted)',
@@ -2070,9 +2102,9 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
 
             <span aria-hidden="true" className="h-3.5 w-px bg-[var(--border-subtle)]" />
 
-            <span className="max-w-[240px] truncate text-[12.5px] font-semibold tracking-[-0.01em] num-tabular">
+            <span className="max-w-[240px] truncate text-[var(--type--1)] font-semibold tracking-[var(--tracking-ui)] num-tabular">
               {fakeoutStatus === 'charging'
-                ? '稀有度鉴定异变中...'
+                ? '稀有度鉴定异变中…'
                 : fakeoutStatus === 'broken'
                   ? 'CHASE 隐藏款已觉醒'
                   : beat === 'stack' || beat === 'inspect'
@@ -2086,7 +2118,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
               <button
                 type="button"
                 onClick={() => engineApiRef.current?.triggerRipNow()}
-                className="btn-tactile pill-round h-6 rounded-full px-3 text-[11.5px] font-semibold text-white cursor-pointer"
+                className="btn-tactile pill-round h-6 rounded-full px-3 text-[var(--type--1)] font-semibold text-white cursor-pointer"
                 style={{ background: 'var(--brand-accent-strong)' }}
               >
                 立即拆包
@@ -2097,7 +2129,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
               <button
                 type="button"
                 onClick={() => engineApiRef.current?.toggleInspect()}
-                className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[11.5px] font-semibold cursor-pointer"
+                className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
                 style={{ color: 'var(--stage-accent)' }}
               >
                 检视 (I)
@@ -2109,7 +2141,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                 <button
                   type="button"
                   onClick={() => setLoupeOn((v) => !v)}
-                  className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[11.5px] font-semibold cursor-pointer"
+                  className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
                   style={{
                     background: loupeOn ? 'var(--stage-accent)' : 'transparent',
                     color: loupeOn ? '#ffffff' : 'var(--ink-primary)',
@@ -2120,7 +2152,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                 <button
                   type="button"
                   onClick={() => engineApiRef.current?.toggleInspectFlip()}
-                  className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[11.5px] font-semibold cursor-pointer"
+                  className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
                   style={{ color: 'var(--stage-accent)' }}
                 >
                   {inspectFlipped ? '看正面' : '看卡背'}
@@ -2128,7 +2160,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                 <button
                   type="button"
                   onClick={() => engineApiRef.current?.toggleInspect()}
-                  className="btn-tactile pill-round h-6 rounded-full px-2 text-[11.5px] font-medium text-[var(--ink-muted)] cursor-pointer"
+                  className="btn-tactile pill-round h-6 rounded-full px-2 text-[var(--type--1)] font-medium text-[var(--ink-muted)] cursor-pointer"
                 >
                   返回
                 </button>
@@ -2139,7 +2171,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
               <button
                 type="button"
                 onClick={() => engineApiRef.current?.reseal()}
-                className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[11.5px] font-semibold cursor-pointer"
+                className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
                 style={{ color: 'var(--stage-accent)' }}
               >
                 再拆一包 (R)
@@ -2147,7 +2179,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
             )}
           </div>
 
-          <p className="hidden sm:block text-center text-[12px] text-[var(--ink-muted)]">
+          <p className="hidden sm:block text-center text-[var(--type--1)] text-[var(--ink-muted)]">
             {demoRunning
               ? '自动演示中，点击任意位置即可接管交互'
               : beat === 'sealed'
@@ -2187,7 +2219,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
           style={{ bottom: 'calc(var(--dock-clearance) - 2px)' }}
         >
           {coverEditions.length > 1 && (
-            <div className="pointer-events-auto inline-flex items-center gap-2 text-[11.5px] text-[var(--ink-secondary)] num-tabular">
+            <div className="pointer-events-auto inline-flex items-center gap-2 text-[var(--type--1)] text-[var(--ink-secondary)] num-tabular">
               <span>
                 封面 {editionSlotIdx + 1}/{coverEditions.length} ·{' '}
                 <strong className="font-medium text-[var(--ink-primary)]">
@@ -2234,7 +2266,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                   aria-checked={selected}
                   title={opt.hint}
                   onClick={() => handleSelectRipVfx(opt.id)}
-                  className="btn-tactile pill-round inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold tracking-[-0.01em] cursor-pointer"
+                  className="btn-tactile pill-round inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[var(--type--1)] font-semibold tracking-[var(--tracking-ui)] cursor-pointer"
                   style={{
                     background: selected ? 'var(--pill-active-bg)' : 'transparent',
                     color: selected ? 'var(--pill-active-ink)' : 'var(--ink-secondary)',

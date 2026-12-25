@@ -88,7 +88,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
         <span
           id={id}
           role="tooltip"
-          className={`pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] px-2.5 py-1 text-[12px] font-medium whitespace-nowrap ${
+          className={`pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] px-2.5 py-1 text-[var(--type--1)] font-medium whitespace-nowrap ${
             side === 'bottom' ? 'top-[calc(100%+8px)]' : 'bottom-[calc(100%+8px)]'
           }`}
           style={{
@@ -101,7 +101,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
           <span>{label}</span>
           {shortcut && (
             <kbd
-              className="rounded-[4px] border px-1 text-[10px] font-semibold num-tabular"
+              className="font-mono-code rounded-[4px] border px-1 text-[var(--type--2)] font-semibold"
               style={{
                 borderColor: 'var(--border-default)',
                 color: 'var(--ink-muted)',

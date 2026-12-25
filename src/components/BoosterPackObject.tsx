@@ -102,7 +102,7 @@ export const BoosterPackObject: React.FC<BoosterPackObjectProps> = ({
             }}
           />
           <span
-            className="mx-1.5 text-[6.5px] font-bold tracking-[0.2em] uppercase"
+            className="font-mono-code mx-1.5 font-bold tracking-[0.2em] uppercase"
             style={{
               color: `color-mix(in srgb, ${accent} 72%, #fff5dc)`,
               fontSize: isHero ? '7.5px' : '6px',
@@ -154,7 +154,7 @@ export const BoosterPackObject: React.FC<BoosterPackObjectProps> = ({
           {/* Top-Left Series Code & Top-Right Lacquer Hanko Stamp */}
           <div className="pointer-events-none absolute inset-x-[8%] top-[6.5%] z-10 flex items-start justify-between gap-2">
             <span
-              className="max-w-[74%] truncate font-semibold tracking-[0.12em] uppercase text-[#f6ecd4]/88"
+              className="font-mono-code max-w-[74%] truncate font-semibold tracking-[0.12em] uppercase text-[#f6ecd4]/88"
               style={{ fontSize: isHero ? '8.5px' : isCompanion ? '6.5px' : '7px' }}
             >
               {seriesTop}
@@ -194,7 +194,7 @@ export const BoosterPackObject: React.FC<BoosterPackObjectProps> = ({
                 style={{ background: `color-mix(in srgb, ${accent} 70%, #ffe6a8)` }}
               />
               <span
-                className="font-semibold tracking-[0.16em] uppercase text-[#e8dec5]/80 num-tabular"
+                className="font-mono-code font-semibold tracking-[0.16em] uppercase text-[#e8dec5]/80"
                 style={{ fontSize: isHero ? '8px' : '6.5px' }}
               >
                 {pack.meta.editionCode} · {pack.cards.length} CARDS

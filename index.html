@@ -6,7 +6,7 @@
     <title>Shadowbox · 立体景箱全息闪卡典藏馆</title>
     <meta
       name="description"
-      content="5 平面立体景箱全息闪卡展柜、可形变 3D 铝箔拆包与多工艺镀膜收藏馆。"
+      content="5 平面立体景箱全息闪卡展柜、可形变 3D 铝箔拆包与多工艺镀膜典藏馆。"
     />
 
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -23,16 +23,39 @@
     <meta property="og:title" content="Shadowbox · 立体景箱全息闪卡典藏馆" />
     <meta
       property="og:description"
-      content="5 平面立体景箱全息闪卡展柜、可形变 3D 铝箔拆包与多工艺镀膜收藏馆。"
+      content="5 平面立体景箱全息闪卡展柜、可形变 3D 铝箔拆包与多工艺镀膜典藏馆。"
     />
     <meta property="og:type" content="website" />
 
-    <!-- Strict 2-family editorial museum typography (Plus Jakarta Sans + Noto Sans SC; Cormorant Garamond + Noto Serif SC) -->
+    <!-- Preload critical self-hosted composite font faces (make-font + typography-audit CLS=0) -->
+    <link
+      rel="preload"
+      href="/fonts/instrument-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/bodoni-moda-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/jetbrains-mono-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <!-- CJK Editorial & UI Companions (dynamic unicode-range chunking via Google Fonts) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap"
     />
   </head>
   <body>

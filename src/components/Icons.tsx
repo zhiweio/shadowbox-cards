@@ -15,18 +15,22 @@ import Compass from 'kubai-icons-react/line/icons/compass';
 import Cube from 'kubai-icons-react/line/icons/cube';
 import Expand from 'kubai-icons-react/line/icons/expand';
 import EyeOff from 'kubai-icons-react/line/icons/eye-off';
+import Focus from 'kubai-icons-react/line/icons/focus';
 import Frame from 'kubai-icons-react/line/icons/frame';
 import GalleryHorizontal from 'kubai-icons-react/line/icons/gallery-horizontal';
 import Gem from 'kubai-icons-react/line/icons/gem';
 import LayoutGrid from 'kubai-icons-react/line/icons/layout-grid';
 import Library from 'kubai-icons-react/line/icons/library';
+import Minus from 'kubai-icons-react/line/icons/minus';
 import Moon from 'kubai-icons-react/line/icons/moon';
 import MoreHorizontal from 'kubai-icons-react/line/icons/more-horizontal';
 import Orbit from 'kubai-icons-react/line/icons/orbit';
 import Package from 'kubai-icons-react/line/icons/package';
 import PanelRight from 'kubai-icons-react/line/icons/panel-right';
 import Play from 'kubai-icons-react/line/icons/play';
+import Plus from 'kubai-icons-react/line/icons/plus';
 import Rotate3d from 'kubai-icons-react/line/icons/rotate-3d';
+import RotateCcw from 'kubai-icons-react/line/icons/rotate-ccw';
 import RotateCw from 'kubai-icons-react/line/icons/rotate-cw';
 import Scissors from 'kubai-icons-react/line/icons/scissors';
 import Search from 'kubai-icons-react/line/icons/search';
@@ -40,6 +44,7 @@ import VolumeX from 'kubai-icons-react/line/icons/volume-x';
 import X from 'kubai-icons-react/line/icons/x';
 import Zap from 'kubai-icons-react/line/icons/zap';
 import ZoomIn from 'kubai-icons-react/line/icons/zoom-in';
+import ZoomOut from 'kubai-icons-react/line/icons/zoom-out';
 
 import DuoLayoutGrid from 'kubai-icons-react/duotone/icons/layout-grid';
 import DuoLibrary from 'kubai-icons-react/duotone/icons/library';
@@ -139,6 +144,26 @@ export const IconVolumeOff: React.FC<IconProps> = ({ size = 16, className }) => 
 
 export const IconLoupe: React.FC<IconProps> = ({ size = 16, className }) => (
   <ZoomIn {...lineProps(size, className)} />
+);
+
+export const IconZoomIn: React.FC<IconProps> = ({ size = 16, className }) => (
+  <Plus {...lineProps(size, className)} />
+);
+
+export const IconZoomOut: React.FC<IconProps> = ({ size = 16, className }) => (
+  <Minus {...lineProps(size, className)} />
+);
+
+export const IconZoomOutGlass: React.FC<IconProps> = ({ size = 16, className }) => (
+  <ZoomOut {...lineProps(size, className)} />
+);
+
+export const IconResetView: React.FC<IconProps> = ({ size = 15, className }) => (
+  <RotateCcw {...lineProps(size, className)} />
+);
+
+export const IconFocus: React.FC<IconProps> = ({ size = 15, className }) => (
+  <Focus {...lineProps(size, className)} />
 );
 
 export const IconSlab: React.FC<IconProps> = ({ size = 16, className }) => (

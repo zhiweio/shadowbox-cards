@@ -28,6 +28,7 @@ const MIME_BY_EXT: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
 };
 
@@ -154,7 +155,7 @@ async function handleR2SpaFallback(
     return new Response('Bad Request', { status: 400, headers: securityHeaders() });
   }
 
-  const isHashedClientAsset = cleanPath.startsWith('assets/');
+  const isHashedClientAsset = cleanPath.startsWith('assets/') || cleanPath.startsWith('fonts/');
   const cacheControl = isHashedClientAsset ? IMMUTABLE_CACHE_CONTROL : HTML_CACHE_CONTROL;
 
   const exact = await streamFromR2WithEdgeCache(

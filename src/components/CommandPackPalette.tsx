@@ -102,9 +102,9 @@ export const CommandPackPalette: React.FC<CommandPackPaletteProps> = ({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索角色、系列或卡包编号..."
+            placeholder="搜索角色、系列或卡包编号…"
             aria-label="搜索卡包"
-            className="h-8 flex-1 bg-transparent text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
+            className="h-8 flex-1 bg-transparent text-[var(--type-0)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
           />
           <button
             type="button"
@@ -125,7 +125,7 @@ export const CommandPackPalette: React.FC<CommandPackPaletteProps> = ({
           {results.length === 0 ? (
             <EmptyState
               size="compact"
-              title={`没有找到 "${query}"`}
+              title={`没有找到「${query}」`}
               description="尝试输入其他角色名、中文名或清除关键词。"
               actionLabel="清除搜索"
               onAction={() => setQuery('')}
@@ -170,7 +170,7 @@ export const CommandPackPalette: React.FC<CommandPackPaletteProps> = ({
                             className="h-2 w-2 shrink-0 rounded-full"
                             style={{ background: accent }}
                           />
-                          <span className="truncate text-[13.5px] font-semibold text-[var(--ink-primary)]">
+                          <span className="truncate text-[var(--type-0)] font-semibold text-[var(--ink-primary)]">
                             {pack.name}
                           </span>
                           {isSelected && (
@@ -179,7 +179,7 @@ export const CommandPackPalette: React.FC<CommandPackPaletteProps> = ({
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 truncate text-[12px] text-[var(--ink-muted)] num-tabular">
+                        <p className="font-mono-code mt-0.5 truncate text-[var(--type--2)] text-[var(--ink-muted)]">
                           {pack.meta.editionCode} · {pack.cards.length} 张 · {pack.meta.collection}
                         </p>
                       </div>
@@ -191,7 +191,7 @@ export const CommandPackPalette: React.FC<CommandPackPaletteProps> = ({
                         onSelectAndUnpack(pack.id);
                         onClose();
                       }}
-                      className="btn-tactile btn-tactile-ghost pill-round inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] cursor-pointer"
+                      className="btn-tactile btn-tactile-ghost pill-round inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2.5 text-[var(--type--1)] font-medium text-[var(--ink-secondary)] cursor-pointer"
                     >
                       <IconPack size={13} />
                       <span>拆包</span>
@@ -204,7 +204,7 @@ export const CommandPackPalette: React.FC<CommandPackPaletteProps> = ({
         </div>
 
         {/* Minimal Keyboard Footer */}
-        <div className="hidden sm:flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-2 text-[11.5px] text-[var(--ink-muted)] num-tabular">
+        <div className="font-mono-code hidden sm:flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-2 text-[var(--type--2)] text-[var(--ink-muted)]">
           <span>共 {results.length} 个卡包</span>
           <span className="flex items-center gap-3">
             <span>Enter 打开展柜</span>

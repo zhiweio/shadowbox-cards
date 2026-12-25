@@ -1,0 +1,194 @@
+/*
+ * Shadowbox Bespoke Composite Typefaces (make-font + typography-audit)
+ *
+ * Synthesizes 3 purpose-built museum families by cherry-picking glyph ranges from
+ * curated self-hosted variable .woff2 faces via `unicode-range` + `size-adjust`:
+ *
+ * 1. `Shadowbox Display` (合成典藏展示衬线体)
+ *    - Latin display letters & figures : Bodoni Moda Variable (opsz 6..96, haute-couture Didone)
+ *    - Editorial punctuation & symbols : Cormorant Garamond Italic (&, ·, ×, —, “”, …)
+ *    - CJK display layer               : Noto Serif SC / Songti SC (paired via token stack)
+ *
+ * 2. `Shadowbox Sans` (合成展馆阅读无衬线体)
+ *    - Latin UI & prose letters        : Instrument Sans Variable (architectural gallery grotesk)
+ *    - Tabular/UI numerals & operators : Inter Variable (opsz 14..32, zero-ambiguity figures)
+ *    - CJK UI & prose layer            : Noto Sans SC / PingFang SC (paired via token stack)
+ *
+ * 3. `Shadowbox Mono` (合成收藏编号与光学刻度等宽体)
+ *    - Serial codes, zoom telemetry, kbd : JetBrains Mono Variable (slashed-zero tabular precision)
+ *
+ * Every composite face is paired with a metric-adjusted system fallback (`ascent-override`,
+ * `descent-override`, `line-gap-override`, `size-adjust`) to achieve near-zero CLS.
+ */
+
+/* ==========================================================================
+   1. Shadowbox Display — Composite Haute-Couture Editorial Serif
+   ========================================================================== */
+
+/* 1a. Core Latin letters, lining figures & basic punctuation: Bodoni Moda Variable */
+@font-face {
+  font-family: 'Shadowbox Display';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/bodoni-moda-latin.woff2') format('woff2');
+  size-adjust: 103%;
+  ascent-override: 93%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0020-0025,
+    U+0027-007E,
+    U+00A0-00B6,
+    U+00B8-00D6,
+    U+00D8-00FF,
+    U+0131,
+    U+0152-0153,
+    U+2010-2013,
+    U+2122;
+}
+
+/* 1b. Italic Latin display: Bodoni Moda Variable Italic */
+@font-face {
+  font-family: 'Shadowbox Display';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/bodoni-moda-italic-latin.woff2') format('woff2');
+  size-adjust: 103%;
+  ascent-override: 93%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0020-0025,
+    U+0027-007E,
+    U+00A0-00B6,
+    U+00B8-00D6,
+    U+00D8-00FF,
+    U+0131,
+    U+0152-0153;
+}
+
+/* 1c. Calligraphic Display Symbols (&, ·, ×, —, “”, …): Cormorant Garamond Italic */
+@font-face {
+  font-family: 'Shadowbox Display';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/cormorant-italic-latin.woff2') format('woff2');
+  size-adjust: 110%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0026,
+    U+00B7,
+    U+00D7,
+    U+2014,
+    U+2018-201F,
+    U+2026;
+}
+
+/* 1d. CLS-zero system fallback for Shadowbox Display */
+@font-face {
+  font-family: 'Shadowbox Display Fallback';
+  src: local('Georgia'), local('Times New Roman');
+  size-adjust: 97%;
+  ascent-override: 94%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+/* ==========================================================================
+   2. Shadowbox Sans — Composite Contemporary Gallery Grotesk + Precision Figures
+   ========================================================================== */
+
+/* 2a. Latin UI & prose letters: Instrument Sans Variable */
+@font-face {
+  font-family: 'Shadowbox Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/instrument-sans-latin.woff2') format('woff2');
+  size-adjust: 100%;
+  ascent-override: 93%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0020-0024,
+    U+0026-002A,
+    U+002C,
+    U+002E-002F,
+    U+003A-007E,
+    U+00A0-00D6,
+    U+00D8-00FF,
+    U+0131,
+    U+0152-0153,
+    U+2010-2026;
+}
+
+/* 2b. Precision optical numerals & numeric operators: Inter Variable */
+@font-face {
+  font-family: 'Shadowbox Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+  size-adjust: 98%;
+  ascent-override: 94%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0025,
+    U+002B,
+    U+002D,
+    U+0030-0039,
+    U+00B0,
+    U+00D7,
+    U+2212;
+}
+
+/* 2c. CLS-zero system fallback for Shadowbox Sans */
+@font-face {
+  font-family: 'Shadowbox Sans Fallback';
+  src: local('Helvetica Neue'), local('Arial');
+  size-adjust: 99%;
+  ascent-override: 93%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}
+
+/* ==========================================================================
+   3. Shadowbox Mono — Swiss Collector Serial & Optical Telemetry Face
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Shadowbox Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
+  size-adjust: 94%;
+  ascent-override: 95%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+  unicode-range:
+    U+0020-007E,
+    U+00A0,
+    U+00B0,
+    U+00B7,
+    U+00D7,
+    U+2013-2014,
+    U+2026,
+    U+2190-2193,
+    U+2212;
+}
+
+@font-face {
+  font-family: 'Shadowbox Mono Fallback';
+  src: local('SFMono-Regular'), local('Menlo'), local('Consolas');
+  size-adjust: 94%;
+  ascent-override: 95%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}

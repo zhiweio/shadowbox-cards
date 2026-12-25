@@ -265,8 +265,27 @@ export interface ParallaxCardViewerProps {
   showTypography?: boolean;
   /** Enable 2.38x Optical Jeweler's Loupe magnifier under pointer */
   loupeEnabled?: boolean;
-  /** Camera framing density: 'cinema' fills ~90% of viewport height for full-stage inspection */
-  framing?: 'standard' | 'cinema';
+  /** Camera framing density:
+   * - 'vitrine'  : poised museum framing (~68% stage height, generous margin for tilt & backdrop)
+   * - 'standard' : balanced standalone widget (~74% stage height)
+   * - 'cinema'   : closer showcase framing (~78% stage height)
+   */
+  framing?: 'standard' | 'vitrine' | 'cinema';
+  /** Optional vertical resting offset in world units so full-bleed stages optically center above bottom docks */
+  centerOffsetY?: number;
+  /** Enable smooth 3D camera dolly zoom (wheel, trackpad pinch, touch pinch, double-click & pan) */
+  enableZoom?: boolean;
+  /** Controlled optical zoom factor (1.0 = poised vitrine rest, 0.55..2.60) */
+  zoom?: number;
+  minZoom?: number;
+  maxZoom?: number;
+  /** Callback fired as the user smoothly zooms via wheel, pinch, or double-click */
+  onZoomChange?: (
+    zoom: number,
+    meta?: { source: 'wheel' | 'pinch' | 'dblclick' | 'reset'; isAtDetent?: boolean },
+  ) => void;
+  /** Optional subtle normalized pointer X (-1..1) stream for kinetic backdrop coupling */
+  onPointerParallax?: (nx: number) => void;
   studioTheme?: StudioThemeMode;
   soundEnabled?: boolean;
   gyroEnabled?: boolean;

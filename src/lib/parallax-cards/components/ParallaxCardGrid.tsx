@@ -687,7 +687,7 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
                             if (soundEnabledRef.current) defaultParallaxFoley.playInspectPop();
                             onInspectCard(card);
                           }}
-                          className="glass-surface glass-interactive btn-tactile pill-round flex h-8 items-center gap-1 rounded-full border border-[var(--border-default)] px-2.5 text-[12px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)] cursor-pointer"
+                          className="glass-surface glass-interactive btn-tactile pill-round flex h-8 items-center gap-1 rounded-full border border-[var(--border-default)] px-2.5 text-[var(--type--1)] font-semibold tracking-[var(--tracking-ui)] text-[var(--ink-primary)] cursor-pointer"
                         >
                           <IconExpand size={13} />
                           <span>精赏</span>
@@ -704,7 +704,7 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
                           if (soundEnabledRef.current) defaultParallaxFoley.playInspectPop();
                           onInspectCard(card);
                         }}
-                        className="glass-surface glass-interactive btn-tactile pill-round flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-2.5 text-[12px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)] cursor-pointer"
+                        className="glass-surface glass-interactive btn-tactile pill-round flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-2.5 text-[var(--type--1)] font-semibold tracking-[var(--tracking-ui)] text-[var(--ink-primary)] cursor-pointer"
                       >
                         <IconExpand size={13} />
                         <span>精赏</span>
@@ -724,8 +724,9 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
                   transition: 'opacity 180ms var(--ease-out), transform 200ms var(--ease-out-strong)',
                 }}
               >
-                <span className="truncate rounded-full px-2 py-0.5 text-[11.5px] font-medium text-[var(--ink-secondary)] num-tabular">
-                  {String(card.number).padStart(2, '0')} · {card.title.split('·')[0]?.trim()}
+                <span className="truncate rounded-full px-2 py-0.5 text-[var(--type--1)] font-medium text-[var(--ink-secondary)] num-tabular">
+                  <span className="font-mono-code">{String(card.number).padStart(2, '0')}</span> ·{' '}
+                  {card.title.split('·')[0]?.trim()}
                 </span>
               </div>
             </div>

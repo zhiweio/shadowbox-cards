@@ -157,7 +157,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
       <button
         type="button"
         onClick={onToggleHideChrome}
-        className="glass-surface btn-tactile pill-round fixed right-4 bottom-4 z-40 rounded-full border border-[var(--border-default)] px-3.5 py-2 text-[12px] font-medium text-[var(--ink-primary)] opacity-65 hover:opacity-100 cursor-pointer"
+        className="glass-surface btn-tactile pill-round fixed right-4 bottom-4 z-40 rounded-full border border-[var(--border-default)] px-3.5 py-2 text-[var(--type--1)] font-medium text-[var(--ink-primary)] opacity-65 hover:opacity-100 cursor-pointer"
       >
         恢复界面 (H)
       </button>
@@ -213,7 +213,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onTabChange(tab.id)}
-                className="btn-tactile pill-round relative z-10 inline-flex h-[42px] items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold tracking-[-0.01em] cursor-pointer"
+                className="btn-tactile pill-round relative z-10 inline-flex h-[42px] items-center gap-1.5 rounded-full px-4 text-[var(--type-0)] font-semibold tracking-[var(--tracking-ui)] cursor-pointer"
                 style={{
                   color: active ? 'var(--pill-active-ink)' : 'var(--ink-primary)',
                 }}
@@ -222,7 +222,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                 <span>{tab.label}</span>
                 {tab.id === 'cards' && (
                   <span
-                    className="hidden sm:inline text-[11px] font-medium num-tabular"
+                    className="font-mono-code hidden sm:inline text-[var(--type--2)] font-medium"
                     style={{ opacity: active ? 0.68 : 0.5 }}
                   >
                     {cardCount}
@@ -230,7 +230,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                 )}
                 {tab.id === 'vault' && (
                   <span
-                    className="hidden sm:inline text-[11px] font-medium num-tabular"
+                    className="font-mono-code hidden sm:inline text-[var(--type--2)] font-medium"
                     style={{ opacity: active ? 0.68 : 0.5 }}
                   >
                     {packCount}
@@ -252,7 +252,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
               type="button"
               onClick={onToggleDemo}
               aria-pressed={demoRunning}
-              className="btn-tactile btn-tactile-ghost pill-round inline-flex h-[42px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold cursor-pointer"
+              className="btn-tactile btn-tactile-ghost pill-round inline-flex h-[42px] items-center gap-1.5 rounded-full px-3.5 text-[var(--type-0)] font-semibold cursor-pointer"
               style={{
                 background: demoRunning
                   ? 'color-mix(in srgb, var(--stage-accent) 16%, transparent)'
@@ -366,14 +366,14 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                       setMenuOpen(false);
                       onToggleHideChrome();
                     }}
-                    className="btn-tactile btn-tactile-ghost squircle flex w-full items-center justify-between rounded-[var(--radius-md)] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--ink-primary)] cursor-pointer"
+                    className="btn-tactile btn-tactile-ghost squircle flex w-full items-center justify-between rounded-[var(--radius-md)] px-3 py-2.5 text-left text-[var(--type-0)] font-medium text-[var(--ink-primary)] cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
                       <IconEyeOff size={15} className="text-[var(--ink-secondary)]" />
                       <span>纯净录屏模式</span>
                     </span>
                     <kbd
-                      className="rounded-[5px] border px-1.5 py-0.5 text-[10px] font-semibold num-tabular"
+                      className="font-mono-code rounded-[5px] border px-1.5 py-0.5 text-[var(--type--2)] font-semibold"
                       style={{
                         borderColor: 'var(--border-default)',
                         color: 'var(--ink-muted)',
@@ -392,13 +392,13 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                     onTabChange('library');
                     setMenuOpen(false);
                   }}
-                  className="btn-tactile btn-tactile-ghost squircle flex w-full items-center justify-between rounded-[var(--radius-md)] px-3 py-2.5 text-left text-[13px] font-medium text-[var(--ink-primary)] cursor-pointer"
+                  className="btn-tactile btn-tactile-ghost squircle flex w-full items-center justify-between rounded-[var(--radius-md)] px-3 py-2.5 text-left text-[var(--type-0)] font-medium text-[var(--ink-primary)] cursor-pointer"
                 >
                   <span className="flex items-center gap-2.5">
                     <IconSliders size={15} className="text-[var(--ink-secondary)]" />
                     <span>工艺与声学工坊</span>
                   </span>
-                  <span className="text-[11.5px] text-[var(--ink-muted)]">工坊</span>
+                  <span className="text-[var(--type--1)] text-[var(--ink-muted)]">工坊</span>
                 </button>
               </div>
             </div>
