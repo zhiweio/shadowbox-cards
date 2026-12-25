@@ -85,9 +85,13 @@ function isValidPackId(value: string): value is ParallaxPackId {
 }
 
 function getInitialPackId(): ParallaxPackId {
-  if (typeof window === 'undefined') return 'latest-duo';
+  if (typeof window === 'undefined') return 'all-new-21';
   const raw = new URLSearchParams(window.location.search).get('pack')?.toLowerCase().trim() ?? '';
   const alias: Record<string, ParallaxPackId> = {
+    '21': 'all-new-21',
+    new21: 'all-new-21',
+    'all-new': 'all-new-21',
+    'new-chase': 'all-new-chase',
     latest: 'latest-duo',
     new: 'latest-duo',
     duo: 'latest-duo',
@@ -106,7 +110,7 @@ function getInitialPackId(): ParallaxPackId {
   };
   const resolved = alias[raw] ?? raw;
   if (isValidPackId(resolved)) return resolved;
-  return 'latest-duo';
+  return 'all-new-21';
 }
 
 function getInitialStudioTheme(): StudioThemeMode {

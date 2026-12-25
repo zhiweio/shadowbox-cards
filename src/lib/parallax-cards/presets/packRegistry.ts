@@ -49,6 +49,25 @@ export interface MasterCardRecord {
 }
 
 const PACK_META_BY_ID: Record<ParallaxPackId, PackCatalogMeta> = {
+  'all-new-21': {
+    dropOrder: 112,
+    editionCode: 'N02',
+    releasedAt: '2026-12-26',
+    subjectCn: '七角色新风格 21 卡',
+    subjectEn: '21 New Styles Master Exhibition',
+    collection: '新卡首展',
+    keywords: ['new21', '21', 'all-new', 'expansion', '新风格', '满墙', '全风格', '青花瓷', '敦煌', '青绿山水', '莫奈', '威尼斯', '蒸汽朋克', 'city pop', '拜占庭'],
+    isLatestDrop: true,
+  },
+  'all-new-chase': {
+    dropOrder: 111,
+    editionCode: 'C04',
+    releasedAt: '2026-12-26',
+    subjectCn: '鎏金新隐藏 7 连',
+    subjectEn: 'Grand Chase II Anthology',
+    collection: '主题合集',
+    keywords: ['new-chase', 'chase2', 'gold', '鎏金', '新隐藏', '敦煌', '青绿', '塔罗', '拜占庭', '星图', '万花筒', '教堂'],
+  },
   'latest-duo': {
     dropOrder: 110,
     editionCode: 'N01',
@@ -57,7 +76,6 @@ const PACK_META_BY_ID: Record<ParallaxPackId, PackCatalogMeta> = {
     subjectEn: 'Nami & Shizuka Showcase',
     collection: '新卡首展',
     keywords: ['latest', 'new', 'duo', 'nami', 'shizuka', 'one piece', 'doraemon', '娜美', '静香', '海贼王', '哆啦A梦', '新卡', '首展'],
-    isLatestDrop: true,
   },
   'all-chase': {
     dropOrder: 100,
