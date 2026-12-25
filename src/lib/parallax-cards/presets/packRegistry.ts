@@ -49,6 +49,16 @@ export interface MasterCardRecord {
 }
 
 const PACK_META_BY_ID: Record<ParallaxPackId, PackCatalogMeta> = {
+  'leg-couture': {
+    dropOrder: 113,
+    editionCode: 'N03',
+    releasedAt: '2026-12-26',
+    subjectCn: '丝绒腿线高定 12 卡',
+    subjectEn: 'Silk & Legline Couture 12',
+    collection: '新卡首展',
+    keywords: ['leg', 'legs', 'silk', 'stockings', 'hosiery', '腿控', '光腿', '大长腿', '黑丝', '白丝', '竖纹', '油亮丝', '蕾丝', '酒红丝', '紫丝', '丝袜', '高定'],
+    isLatestDrop: true,
+  },
   'all-new-21': {
     dropOrder: 112,
     editionCode: 'N02',
@@ -57,7 +67,6 @@ const PACK_META_BY_ID: Record<ParallaxPackId, PackCatalogMeta> = {
     subjectEn: '21 New Styles Master Exhibition',
     collection: '新卡首展',
     keywords: ['new21', '21', 'all-new', 'expansion', '新风格', '满墙', '全风格', '青花瓷', '敦煌', '青绿山水', '莫奈', '威尼斯', '蒸汽朋克', 'city pop', '拜占庭'],
-    isLatestDrop: true,
   },
   'all-new-chase': {
     dropOrder: 111,

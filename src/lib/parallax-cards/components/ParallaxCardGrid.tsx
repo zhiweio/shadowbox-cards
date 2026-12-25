@@ -577,9 +577,11 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
           ? 'min(94vw, 134svh, 1360px)'
           : cards.length === 9
             ? 'min(95vw, 142svh, 1360px)'
-            : cards.length === 21
-              ? 'min(96vw, 132svh, 1380px)'
-              : 'min(92vw, 96svh, 1260px)';
+            : cards.length === 12
+              ? 'min(92vw, 76svh, 1080px)'
+              : cards.length === 21
+                ? 'min(96vw, 132svh, 1380px)'
+                : 'min(92vw, 96svh, 1260px)';
 
   return (
     <div

@@ -85,9 +85,14 @@ function isValidPackId(value: string): value is ParallaxPackId {
 }
 
 function getInitialPackId(): ParallaxPackId {
-  if (typeof window === 'undefined') return 'all-new-21';
+  if (typeof window === 'undefined') return 'leg-couture';
   const raw = new URLSearchParams(window.location.search).get('pack')?.toLowerCase().trim() ?? '';
   const alias: Record<string, ParallaxPackId> = {
+    leg: 'leg-couture',
+    legs: 'leg-couture',
+    silk: 'leg-couture',
+    hosiery: 'leg-couture',
+    stockings: 'leg-couture',
     '21': 'all-new-21',
     new21: 'all-new-21',
     'all-new': 'all-new-21',
@@ -110,7 +115,7 @@ function getInitialPackId(): ParallaxPackId {
   };
   const resolved = alias[raw] ?? raw;
   if (isValidPackId(resolved)) return resolved;
-  return 'all-new-21';
+  return 'leg-couture';
 }
 
 function getInitialStudioTheme(): StudioThemeMode {
