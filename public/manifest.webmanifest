@@ -1,0 +1,16 @@
+{
+  "name": "Shadowbox Holo Cards",
+  "short_name": "Holo Cards",
+  "description": "5-Plane 3D Shadowbox Holographic Cards & Foil Booster Packs",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070a13",
+  "theme_color": "#070a13",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

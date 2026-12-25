@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build & local caches
+dist/
+.wrangler/
+.vite/
+*.tsbuildinfo
+
+# Local secrets & env
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+
+# Raw/generated card assets are hosted in Cloudflare R2 (never committed to Git)
+assets-local/
+public/assets/v3-shadowbox/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.log
