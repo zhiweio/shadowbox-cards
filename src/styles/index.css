@@ -1,10 +1,5 @@
 @import "tailwindcss";
-
-:root {
-  --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-serif: 'Noto Serif SC', Georgia, serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-}
+@import "./tokens.css";
 
 @layer base {
   *,
@@ -15,9 +10,11 @@
 
   html {
     -webkit-tap-highlight-color: transparent;
-    background-color: #070a13;
-    color: #f2f6fc;
-    color-scheme: dark light;
+    background-color: var(--bg-page);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    transition: background-color var(--duration-md) var(--ease-out),
+      color var(--duration-md) var(--ease-out);
   }
 
   html,
@@ -29,23 +26,310 @@
 
   body {
     font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
+    background-color: var(--bg-page);
+    color: var(--ink-primary);
+  }
+
+  /* Kubai 007 Type switches */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
   }
 
   :lang(zh) {
     line-break: strict;
     text-autospace: normal;
+    text-spacing-trim: trim-start;
   }
 
-  button {
+  button,
+  [role='button'],
+  [role='tab'],
+  [role='radio'] {
     white-space: nowrap;
   }
 
   :focus-visible {
-    outline: 2px solid #4068be;
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+}
+
+/* Tabular numbers utility */
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+/* Liquid glass surface primitive (Kubai 010) */
+.glass-surface {
+  background: var(--glass-tint);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow);
+  transition: background-color var(--duration-xs) var(--ease-out),
+    box-shadow var(--duration-xs) var(--ease-out),
+    border-color var(--duration-xs) var(--ease-out);
+}
+
+.glass-popover {
+  background: var(--glass-tint-dense);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-popover-shadow);
+}
+
+/* Safari iOS toolbar-safe floating plate: glass lives on ::before (Kubai 023 sec 4b) */
+.dock-plate {
+  position: relative;
+  background: transparent;
+}
+
+.dock-plate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--glass-tint);
+  backdrop-filter: var(--glass-filter);
+  -webkit-backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow);
+  z-index: 0;
+  pointer-events: none;
+  transition: background-color var(--duration-md) var(--ease-out),
+    box-shadow var(--duration-md) var(--ease-out);
+}
+
+.dock-plate > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Interactive button press & hover discipline (Kubai 023 sec 2: hover inside hover:hover) */
+.btn-tactile {
+  transition: transform var(--duration-xs) var(--ease-out-strong),
+    background-color var(--duration-xs) var(--ease-out),
+    color var(--duration-xs) var(--ease-out),
+    border-color var(--duration-xs) var(--ease-out),
+    opacity var(--duration-xs) var(--ease-out);
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.965);
+}
+
+@media (hover: hover) {
+  .btn-tactile-ghost:hover:not(:disabled) {
+    background-color: var(--surface-hover);
+  }
+
+  .glass-interactive:hover:not(:disabled) {
+    background: var(--glass-tint-hover);
+  }
+
+  .pack-tile:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--card-shadow-hover);
+    transform: translateY(-3px);
+  }
+
+  .pack-tile:hover .pack-fan-left {
+    transform: translate(-18%, 3%) rotate(-9deg) scale(0.95);
+  }
+
+  .pack-tile:hover .pack-fan-right {
+    transform: translate(18%, 3%) rotate(9deg) scale(0.95);
+  }
+
+  .pack-tile:hover .pack-fan-center {
+    transform: translateY(-4px) scale(1.03);
+  }
+
+  .pack-tile:hover .pack-tile-rip {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Touch fallback: keep secondary actions reachable without hover */
+@media (hover: none) {
+  .pack-tile-rip {
+    opacity: 1 !important;
+    transform: translateY(0) !important;
+  }
+
+  .grid-inspect-btn {
+    opacity: 0.92 !important;
+    transform: translateY(0) scale(1) !important;
+    pointer-events: auto !important;
+  }
+}
+
+/* Background stage recession behind modal / vault dialog (Kubai 027 principle d) */
+.stage-shell {
+  transition: transform 340ms var(--ease-recede),
+    filter 340ms var(--ease-recede),
+    opacity 340ms var(--ease-recede);
+  transform-origin: center center;
+}
+
+.stage-shell[data-receded='true'] {
+  transform: scale(0.96);
+  filter: blur(5px);
+  opacity: 0.62;
+  pointer-events: none;
+}
+
+/* Elastic & directional entrance keyframes (Kubai 011 + 027 + Popover origin) */
+@keyframes sb-popover-down-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96, 0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes sb-popover-up-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96, 0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes sb-panel-spring-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sb-scrim-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes sb-item-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sb-skeleton-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.anim-popover-down {
+  animation: sb-popover-down-in 320ms var(--ease-menu-bounce) both;
+}
+
+.anim-popover-up {
+  animation: sb-popover-up-in 320ms var(--ease-menu-bounce) both;
+}
+
+.anim-panel-in {
+  animation: sb-panel-spring-in 260ms var(--ease-out-strong) both;
+}
+
+.anim-scrim-in {
+  animation: sb-scrim-in 180ms var(--ease-out) both;
+}
+
+.anim-item-rise {
+  animation: sb-item-rise 280ms var(--ease-out-strong) both;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-base) 25%,
+    var(--skeleton-sheen) 50%,
+    var(--skeleton-base) 75%
+  );
+  background-size: 240% 100%;
+  animation: sb-skeleton-sweep 1.3s linear infinite;
+}
+
+/* Scrollbar refinement */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.vault-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.vault-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vault-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 9999px;
+}
+
+/* Reduced motion honors every entrance & hover motion (Kubai 011 + 027) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .stage-shell[data-receded='true'] {
+    transform: none;
+    filter: none;
+  }
+
+  .skeleton-shimmer {
+    animation: none;
   }
 }

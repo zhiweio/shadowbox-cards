@@ -16,7 +16,6 @@ import * as THREE from 'three';
 import {
   CARD_GEOMETRY,
   MOTION_PHYSICS,
-  PARALLAX_PALETTE,
   SLAB_GEOMETRY,
   STACK_OFFSETS,
 } from '../tokens/motionTokens';
@@ -52,6 +51,7 @@ import {
   type ParallaxPackExperienceProps,
   type RipVfxArchetype,
 } from '../types';
+import { IconChevronLeft, IconChevronRight, VfxIcon } from '../../../components/Icons';
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -99,29 +99,29 @@ interface PackCardRuntime {
 
 const BEAT_META: Record<PackBeat, { code: string; label: string; hint: string }> = {
   sealed: {
-    code: '01 · SEALED',
+    code: '01',
     label: '未拆封铝箔包',
-    hint: '横拖顶部红条蓄能撕开 · 拖下半包身 360° 赏包 / 按压气囊',
+    hint: '横拖顶部封口撕开卡包，拖动包身可 360° 旋转观赏',
   },
   'silver-mouth': {
-    code: '02 · SILVER MOUTH',
+    code: '02',
     label: '银色内口',
-    hint: '向上拖拽抽出立体景箱全息闪卡',
+    hint: '向上拖拽抽出 5 平面立体景箱闪卡',
   },
   stack: {
-    code: '03 · STACK',
+    code: '03',
     label: '扇形切卡',
-    hint: '左右滑切牌 · 慢拖偷看下张稀有边色 · 长按或按 I 放大检视',
+    hint: '左右滑动切卡，慢拖可偷看下张稀有边色，按 I 放大检视',
   },
   inspect: {
-    code: '03 · INSPECT',
+    code: '03',
     label: '精研检视',
-    hint: '拖拽 3D 观赏全息光栅 · 按 L 开启 2.4x 放大镜 · 翻转典藏卡背',
+    hint: '拖拽旋转 3D 光栅，按 L 开启 2.38× 放大镜，单击翻转卡背',
   },
   slab: {
-    code: '04 · CASE',
+    code: '04',
     label: 'GEM MT 10 评级壳',
-    hint: '隐藏款已激光评级入盒 · 拖拽 360° 鉴赏 · 按 R 重新封包',
+    hint: '隐藏款已装入评级壳，拖动可 360° 观赏，按 R 重新封包',
   },
 };
 
@@ -2013,15 +2013,16 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
   );
 
   const activeCoverCard = cards[coverEditions[editionSlotIdx % coverEditions.length] ?? 0] ?? cards[0];
+  const activeVfxMeta = RIP_VFX_OPTIONS.find((o) => o.id === activeRipVfx);
 
   return (
     <div
       ref={containerRef}
-      className={`relative h-full w-full select-none overflow-hidden touch-none transition-colors duration-300 ${className}`}
+      className={`relative h-full w-full select-none overflow-hidden touch-none ${className}`}
       style={{
         background: isDark
-          ? 'radial-gradient(72% 68% at 50% 44%, #151e34 0%, #0a0f1c 58%, #05070e 100%)'
-          : PARALLAX_PALETTE.studioBg,
+          ? 'radial-gradient(66% 64% at 50% 46%, color-mix(in srgb, var(--stage-accent) 10%, var(--bg-stage-glow)) 0%, var(--bg-page) 74%)'
+          : 'radial-gradient(70% 66% at 50% 44%, #ffffff 0%, var(--bg-page) 100%)',
         cursor:
           beat === 'sealed' || beat === 'silver-mouth' || beat === 'stack'
             ? 'grab'
@@ -2032,22 +2033,15 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
 
-      {/* Minimal Museum Floating Top Phase HUD + Pluggable 6-Scheme Rip VFX Selector */}
+      {/* Minimal Museum Floating Top Phase Strip (sits calmly beneath unified global header) */}
       {showPhaseHud && !hideChrome && (
-        <div className="pointer-events-none absolute inset-x-0 top-3.5 z-20 flex flex-col items-center gap-2 px-4">
-          <div
-            className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-2 rounded-full border px-3 py-1.5 backdrop-blur-md transition-colors"
-            style={{
-              background: isDark ? 'rgba(13, 19, 34, 0.78)' : 'rgba(255, 255, 255, 0.92)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : PARALLAX_PALETTE.edge,
-              boxShadow: isDark
-                ? '0 4px 20px rgba(0, 0, 0, 0.36)'
-                : '0 3px 10px rgba(17, 36, 50, 0.05)',
-              color: isDark ? '#f4f7fb' : PARALLAX_PALETTE.ink,
-            }}
-          >
-            {/* 4 Beat Steppers */}
-            <div className="flex items-center gap-1" role="group" aria-label="拆包阶段切换">
+        <div
+          className="pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center gap-1.5 px-4"
+          style={{ top: 'calc(var(--header-height) + 4px)' }}
+        >
+          <div className="glass-surface pill-round pointer-events-auto inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-[var(--ink-primary)]">
+            {/* 4 Sequential Beat Steppers */}
+            <div className="flex items-center gap-0.5" role="group" aria-label="拆包阶段">
               {(
                 [
                   { id: 'sealed' as const, label: '01' },
@@ -2062,20 +2056,10 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                     key={step.id}
                     type="button"
                     onClick={() => handleStepClick(step.id)}
-                    className="h-5 rounded-full px-2 text-[11px] font-semibold tracking-[-0.01em] transition-colors cursor-pointer"
+                    className="btn-tactile pill-round h-6 rounded-full px-2 text-[11.5px] font-semibold num-tabular cursor-pointer"
                     style={{
-                      background: isActive
-                        ? isDark
-                          ? '#ffffff'
-                          : PARALLAX_PALETTE.ink
-                        : 'transparent',
-                      color: isActive
-                        ? isDark
-                          ? '#0b1b21'
-                          : '#ffffff'
-                        : isDark
-                          ? 'rgba(244,247,251,0.58)'
-                          : PARALLAX_PALETTE.muted,
+                      background: isActive ? 'var(--pill-active-bg)' : 'transparent',
+                      color: isActive ? 'var(--pill-active-ink)' : 'var(--ink-muted)',
                     }}
                   >
                     {step.label}
@@ -2084,20 +2068,17 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
               })}
             </div>
 
-            <span
-              className="h-3.5 w-px"
-              style={{ background: isDark ? 'rgba(255,255,255,0.14)' : PARALLAX_PALETTE.edge }}
-            />
+            <span aria-hidden="true" className="h-3.5 w-px bg-[var(--border-subtle)]" />
 
-            <span className="text-[12px] font-semibold tracking-[-0.015em]">
+            <span className="max-w-[240px] truncate text-[12.5px] font-semibold tracking-[-0.01em] num-tabular">
               {fakeoutStatus === 'charging'
-                ? 'R · 鉴定异变中...'
+                ? '稀有度鉴定异变中...'
                 : fakeoutStatus === 'broken'
-                  ? '✦ CHASE 隐藏款升阶觉醒！'
+                  ? 'CHASE 隐藏款已觉醒'
                   : beat === 'stack' || beat === 'inspect'
-                    ? `${String(activeCard.number).padStart(2, '0')}/${cards.length} · ${activeCard.title}`
+                    ? `${String(activeCard.number).padStart(2, '0')}/${cards.length} · ${activeCard.title.split('·')[0]?.trim()}`
                     : beat === 'slab'
-                      ? `GEM MT 10 · ${activeCard.title}`
+                      ? `GEM MT 10 · ${activeCard.title.split('·')[0]?.trim()}`
                       : meta.label}
             </span>
 
@@ -2105,8 +2086,8 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
               <button
                 type="button"
                 onClick={() => engineApiRef.current?.triggerRipNow()}
-                className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white transition-transform active:scale-95 cursor-pointer"
-                style={{ background: PARALLAX_PALETTE.rosePack }}
+                className="btn-tactile pill-round h-6 rounded-full px-3 text-[11.5px] font-semibold text-white cursor-pointer"
+                style={{ background: 'var(--brand-accent-strong)' }}
               >
                 立即拆包
               </button>
@@ -2116,8 +2097,8 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
               <button
                 type="button"
                 onClick={() => engineApiRef.current?.toggleInspect()}
-                className="rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer"
-                style={{ color: PARALLAX_PALETTE.rose }}
+                className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[11.5px] font-semibold cursor-pointer"
+                style={{ color: 'var(--stage-accent)' }}
               >
                 检视 (I)
               </button>
@@ -2128,10 +2109,10 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                 <button
                   type="button"
                   onClick={() => setLoupeOn((v) => !v)}
-                  className="rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer"
+                  className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[11.5px] font-semibold cursor-pointer"
                   style={{
-                    background: loupeOn ? PARALLAX_PALETTE.rose : 'transparent',
-                    color: loupeOn ? '#ffffff' : isDark ? '#9be4ff' : PARALLAX_PALETTE.ink,
+                    background: loupeOn ? 'var(--stage-accent)' : 'transparent',
+                    color: loupeOn ? '#ffffff' : 'var(--ink-primary)',
                   }}
                 >
                   放大镜 (L)
@@ -2139,16 +2120,15 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                 <button
                   type="button"
                   onClick={() => engineApiRef.current?.toggleInspectFlip()}
-                  className="rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer"
-                  style={{ color: PARALLAX_PALETTE.rose }}
+                  className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[11.5px] font-semibold cursor-pointer"
+                  style={{ color: 'var(--stage-accent)' }}
                 >
                   {inspectFlipped ? '看正面' : '看卡背'}
                 </button>
                 <button
                   type="button"
                   onClick={() => engineApiRef.current?.toggleInspect()}
-                  className="rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer"
-                  style={{ color: isDark ? 'rgba(244,247,251,0.65)' : PARALLAX_PALETTE.muted }}
+                  className="btn-tactile pill-round h-6 rounded-full px-2 text-[11.5px] font-medium text-[var(--ink-muted)] cursor-pointer"
                 >
                   返回
                 </button>
@@ -2159,160 +2139,114 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
               <button
                 type="button"
                 onClick={() => engineApiRef.current?.reseal()}
-                className="rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer"
-                style={{ color: PARALLAX_PALETTE.rose }}
+                className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[11.5px] font-semibold cursor-pointer"
+                style={{ color: 'var(--stage-accent)' }}
               >
                 再拆一包 (R)
               </button>
             )}
           </div>
 
-          {/* 6 Pluggable 3D Rip VFX Scheme Selector (clean floating pills visible in Sealed Beat 1) */}
-          {beat === 'sealed' && (
-            <div
-              role="radiogroup"
-              aria-label="选择 3D 拆包演出特效"
-              className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-1 rounded-full border p-1 backdrop-blur-md"
-              style={{
-                background: isDark ? 'rgba(13, 19, 34, 0.72)' : 'rgba(255, 255, 255, 0.88)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.11)' : PARALLAX_PALETTE.edge,
-                boxShadow: isDark
-                  ? '0 4px 16px rgba(0,0,0,0.32)'
-                  : '0 2px 10px rgba(17, 36, 50, 0.04)',
-              }}
-            >
-              {RIP_VFX_OPTIONS.map((opt) => {
-                const selected = opt.id === activeRipVfx;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    title={opt.hint}
-                    onClick={() => handleSelectRipVfx(opt.id)}
-                    className="inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold tracking-[-0.01em] transition-all cursor-pointer"
-                    style={{
-                      background: selected
-                        ? isDark
-                          ? opt.accent
-                          : PARALLAX_PALETTE.ink
-                        : 'transparent',
-                      color: selected
-                        ? '#ffffff'
-                        : isDark
-                          ? 'rgba(244, 247, 251, 0.72)'
-                          : PARALLAX_PALETTE.muted,
-                    }}
-                  >
-                    <span aria-hidden="true">{opt.icon}</span>
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Subtle Gesture Hint */}
-          <p
-            className="text-center text-[11px] font-medium tracking-[-0.01em]"
-            style={{
-              color: isDark ? 'rgba(244, 247, 251, 0.58)' : PARALLAX_PALETTE.muted,
-            }}
-          >
+          <p className="hidden sm:block text-center text-[12px] text-[var(--ink-muted)]">
             {demoRunning
-              ? '自动演示进行中 · 点击任意处接管手动交互'
+              ? '自动演示中，点击任意位置即可接管交互'
               : beat === 'sealed'
-                ? `${RIP_VFX_OPTIONS.find((o) => o.id === activeRipVfx)?.hint ?? meta.hint} · 拖包身 360° 赏包背封条`
+                ? activeVfxMeta?.hint ?? meta.hint
                 : meta.hint}
           </p>
         </div>
       )}
 
-      {/* Weighted 3-Edition Cover Carousel Controls (visible in Beat 1 Sealed Pack) */}
+      {/* Weighted Cover Edition Arrows (Beat 1 Sealed Pack) */}
       {beat === 'sealed' && !hideChrome && coverEditions.length > 1 && (
         <>
           <button
             type="button"
             aria-label="切换上一版卡包封面"
             onClick={() => handleCycleEdition(-1)}
-            className="absolute top-1/2 left-5 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border backdrop-blur-md transition-all hover:scale-105 active:scale-95 cursor-pointer"
-            style={{
-              background: isDark ? 'rgba(13, 19, 34, 0.72)' : 'rgba(255, 255, 255, 0.88)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : PARALLAX_PALETTE.edge,
-              color: isDark ? '#f2f6fc' : PARALLAX_PALETTE.ink,
-              boxShadow: isDark
-                ? '0 4px 18px rgba(0, 0, 0, 0.38)'
-                : '0 3px 12px rgba(17, 36, 50, 0.08)',
-            }}
+            className="glass-surface glass-interactive btn-tactile pill-round absolute top-1/2 left-4 sm:left-6 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--ink-primary)] cursor-pointer"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <IconChevronLeft size={16} />
           </button>
 
           <button
             type="button"
             aria-label="切换下一版卡包封面"
             onClick={() => handleCycleEdition(1)}
-            className="absolute top-1/2 right-5 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border backdrop-blur-md transition-all hover:scale-105 active:scale-95 cursor-pointer"
-            style={{
-              background: isDark ? 'rgba(13, 19, 34, 0.72)' : 'rgba(255, 255, 255, 0.88)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : PARALLAX_PALETTE.edge,
-              color: isDark ? '#f2f6fc' : PARALLAX_PALETTE.ink,
-              boxShadow: isDark
-                ? '0 4px 18px rgba(0, 0, 0, 0.38)'
-                : '0 3px 12px rgba(17, 36, 50, 0.08)',
-            }}
+            className="glass-surface glass-interactive btn-tactile pill-round absolute top-1/2 right-4 sm:right-6 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--ink-primary)] cursor-pointer"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <IconChevronRight size={16} />
           </button>
+        </>
+      )}
 
-          {/* Minimal Cover Edition Pill Indicator at bottom-center above dock */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center">
-            <div
-              className="pointer-events-auto inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold backdrop-blur-md"
-              style={{
-                background: isDark ? 'rgba(13, 19, 34, 0.72)' : 'rgba(255, 255, 255, 0.88)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : PARALLAX_PALETTE.edge,
-                color: isDark ? 'rgba(240, 246, 255, 0.84)' : PARALLAX_PALETTE.muted,
-              }}
-            >
-              <span>封面版本 {editionSlotIdx + 1}/{coverEditions.length}</span>
-              <span className="opacity-40">·</span>
-              <span style={{ color: isDark ? '#ffffff' : PARALLAX_PALETTE.ink }}>
-                {activeCoverCard.title.split('·')[0]?.trim() || activeCoverCard.title}
+      {/* Lower Stage Tray: 6 Pluggable 3D Rip VFX Schemes + Edition Dots (keeps center pack unobstructed) */}
+      {beat === 'sealed' && !hideChrome && (
+        <div
+          className="pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center gap-1.5 px-3"
+          style={{ bottom: 'calc(var(--dock-clearance) - 2px)' }}
+        >
+          {coverEditions.length > 1 && (
+            <div className="pointer-events-auto inline-flex items-center gap-2 text-[11.5px] text-[var(--ink-secondary)] num-tabular">
+              <span>
+                封面 {editionSlotIdx + 1}/{coverEditions.length} ·{' '}
+                <strong className="font-medium text-[var(--ink-primary)]">
+                  {activeCoverCard.title.split('·')[0]?.trim() || activeCoverCard.title}
+                </strong>
               </span>
-              <span className="ml-0.5 flex items-center gap-1">
+              <span className="flex items-center gap-1">
                 {coverEditions.map((_, i) => (
                   <button
                     key={i}
                     type="button"
-                    aria-label={`封面 ${i + 1}`}
+                    aria-label={`切换到封面 ${i + 1}`}
                     onClick={() => {
                       const dir: -1 | 1 = i > editionSlotIdx ? 1 : -1;
                       editionSlotRef.current = i;
                       setEditionSlotIdx(i);
                       engineApiRef.current?.refreshPackSkin(i === editionSlotIdx ? 0 : dir);
                     }}
-                    className="h-1.5 rounded-full transition-all cursor-pointer"
+                    className="pill-round h-1.5 rounded-full cursor-pointer"
                     style={{
-                      width: i === editionSlotIdx ? '14px' : '5px',
+                      width: i === editionSlotIdx ? '16px' : '5px',
                       background:
-                        i === editionSlotIdx
-                          ? PARALLAX_PALETTE.rose
-                          : isDark
-                            ? 'rgba(255,255,255,0.28)'
-                            : 'rgba(11,27,33,0.2)',
+                        i === editionSlotIdx ? 'var(--stage-accent)' : 'var(--border-strong)',
+                      transition: 'width 240ms var(--ease-out-strong), background-color 180ms var(--ease-out)',
                     }}
                   />
                 ))}
               </span>
             </div>
+          )}
+
+          <div
+            role="radiogroup"
+            aria-label="选择 3D 拆包演出特效"
+            className="glass-surface no-scrollbar pill-round pointer-events-auto inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-[var(--border-subtle)] p-1"
+          >
+            {RIP_VFX_OPTIONS.map((opt) => {
+              const selected = opt.id === activeRipVfx;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  title={opt.hint}
+                  onClick={() => handleSelectRipVfx(opt.id)}
+                  className="btn-tactile pill-round inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold tracking-[-0.01em] cursor-pointer"
+                  style={{
+                    background: selected ? 'var(--pill-active-bg)' : 'transparent',
+                    color: selected ? 'var(--pill-active-ink)' : 'var(--ink-secondary)',
+                  }}
+                >
+                  <VfxIcon archetype={opt.id} size={13} />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
-        </>
+        </div>
       )}
     </div>
   );

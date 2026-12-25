@@ -1,16 +1,58 @@
 {
-  "name": "Shadowbox Holo Cards",
-  "short_name": "Holo Cards",
-  "description": "5-Plane 3D Shadowbox Holographic Cards & Foil Booster Packs",
+  "id": "/",
+  "name": "Shadowbox · 立体景箱全息闪卡典藏馆",
+  "short_name": "Shadowbox",
+  "description": "5 平面立体景箱全息闪卡展柜、可形变 3D 铝箔拆包与多工艺镀膜收藏馆",
+  "lang": "zh-Hans",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#070a13",
-  "theme_color": "#070a13",
+  "background_color": "#07090f",
+  "theme_color": "#07090f",
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  },
+  "shortcuts": [
+    {
+      "name": "典藏展柜",
+      "short_name": "展柜",
+      "url": "/?view=cards"
+    },
+    {
+      "name": "铝箔拆包",
+      "short_name": "拆包",
+      "url": "/?view=pack"
+    },
+    {
+      "name": "卡包图鉴",
+      "short_name": "图鉴",
+      "url": "/?view=vault"
+    }
+  ],
   "icons": [
     {
       "src": "/favicon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

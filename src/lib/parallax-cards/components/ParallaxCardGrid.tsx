@@ -631,39 +631,52 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
                 }}
               />
 
-              {/* Subtle Hover/Focus Inspect Button (Surpassing Original `/`: pops into 3D Inspect & Slab Modal) */}
+              {/* Subtle Hover/Focus Inspect Button + Card Caption */}
               {enableInspectAction && onInspectCard && (
                 <button
                   type="button"
-                  aria-label={`Inspect ${card.title} in 3D`}
+                  aria-label={`3D 检视 ${card.title}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (soundEnabledRef.current) defaultParallaxFoley.playInspectPop();
                     onInspectCard(card);
                   }}
-                  className="absolute right-[13%] bottom-[13%] z-10 flex h-7 items-center gap-1 rounded-full border px-2 text-[11px] font-semibold tracking-[-0.01em] transition-all duration-200 cursor-pointer"
+                  className="grid-inspect-btn glass-surface btn-tactile pill-round absolute right-[13%] bottom-[13%] z-10 flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-2.5 text-[12px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)] cursor-pointer"
                   style={{
                     opacity: isHovered ? 1 : 0,
-                    transform: isHovered ? 'translateY(0) scale(1)' : 'translateY(4px) scale(0.94)',
+                    transform: isHovered ? 'translateY(0) scale(1)' : 'translateY(4px) scale(0.95)',
                     pointerEvents: isHovered ? 'auto' : 'none',
-                    background: 'rgba(255, 255, 255, 0.92)',
-                    backdropFilter: 'blur(8px)',
-                    borderColor: PARALLAX_PALETTE.edge,
-                    color: PARALLAX_PALETTE.ink,
-                    boxShadow: '0 4px 12px rgba(11, 27, 33, 0.14)',
+                    transition:
+                      'opacity 180ms var(--ease-out), transform 220ms var(--ease-out-strong), background-color 140ms var(--ease-out)',
                   }}
                 >
-                  <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.6" />
                     <path
-                      d="M7 12.2A5.2 5.2 0 1 0 7 1.8a5.2 5.2 0 0 0 0 10.4ZM14.2 14.2l-3.4-3.4"
+                      d="M7 5v4M5 7h4M10.6 10.6l3.15 3.15"
                       stroke="currentColor"
-                      strokeWidth="1.7"
+                      strokeWidth="1.6"
                       strokeLinecap="round"
                     />
                   </svg>
-                  <span>3D</span>
+                  <span>检视</span>
                 </button>
               )}
+
+              {/* Delicate hover metadata cue below card (desktop hover only) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-[10%] bottom-[2%] z-10 hidden sm:flex items-center justify-center"
+                style={{
+                  opacity: isHovered ? 1 : 0,
+                  transform: isHovered ? 'translateY(0)' : 'translateY(3px)',
+                  transition: 'opacity 180ms var(--ease-out), transform 200ms var(--ease-out-strong)',
+                }}
+              >
+                <span className="truncate rounded-full px-2 py-0.5 text-[11.5px] font-medium text-[var(--ink-secondary)] num-tabular">
+                  {String(card.number).padStart(2, '0')} · {card.title.split('·')[0]?.trim()}
+                </span>
+              </div>
             </div>
           );
         })}
