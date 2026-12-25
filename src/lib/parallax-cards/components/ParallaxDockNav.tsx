@@ -8,18 +8,19 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  DockIconGallery,
+  DockIconMore,
+  DockIconPack,
+  DockIconPlay,
+  DockIconStop,
+  DockIconVault,
   IconCompass,
   IconEyeOff,
   IconGallery,
   IconMoon,
-  IconMore,
-  IconPack,
-  IconPlay,
   IconSliders,
-  IconStop,
   IconSun,
   IconTypography,
-  IconVault,
   IconVolumeOff,
   IconVolumeOn,
 } from '../../../components/Icons';
@@ -194,13 +195,14 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
 
           {PRIMARY_TABS.map((tab) => {
             const active = activeTab === tab.id;
+            const duoCls = active ? 'kubai-duotone-active' : undefined;
             const icon =
               tab.id === 'cards' ? (
-                <IconGallery size={15} />
+                <DockIconGallery size={16} className={duoCls} />
               ) : tab.id === 'pack' ? (
-                <IconPack size={15} />
+                <DockIconPack size={16} className={duoCls} />
               ) : (
-                <IconVault size={15} />
+                <DockIconVault size={16} className={duoCls} />
               );
             return (
               <button
@@ -259,7 +261,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
               }}
             >
               <span style={{ color: 'var(--stage-accent)' }}>
-                {demoRunning ? <IconStop size={12} /> : <IconPlay size={12} />}
+                {demoRunning ? <DockIconStop size={14} /> : <DockIconPlay size={14} />}
               </span>
               <span>{demoRunning ? '停止' : '演示'}</span>
             </button>
@@ -290,7 +292,10 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
               color: activeTab === 'library' ? 'var(--pill-active-ink)' : 'var(--ink-primary)',
             }}
           >
-            <IconMore size={16} />
+            <DockIconMore
+              size={17}
+              className={activeTab === 'library' ? 'kubai-duotone-active' : undefined}
+            />
           </button>
 
           {menuOpen && (

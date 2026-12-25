@@ -14,6 +14,7 @@
     "r2:upload": "node scripts/upload-r2.mjs"
   },
   "dependencies": {
+    "kubai-icons-react": "^0.33.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "^0.188.0"

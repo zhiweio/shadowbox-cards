@@ -213,6 +213,8 @@ export interface ParallaxCardGridProps {
   defaultFlippedIds?: string[];
   onFlipChange?: (card: ParallaxCardItem, flipped: boolean) => void;
   onInspectCard?: (card: ParallaxCardItem) => void;
+  /** Whether primary click on a card opens inspect/spotlight or flips in place (default 'flip') */
+  primaryClickAction?: 'flip' | 'inspect';
   studioTheme?: StudioThemeMode;
   renderMode?: CardRenderMode;
   showTypography?: boolean;
@@ -263,6 +265,8 @@ export interface ParallaxCardViewerProps {
   showTypography?: boolean;
   /** Enable 2.38x Optical Jeweler's Loupe magnifier under pointer */
   loupeEnabled?: boolean;
+  /** Camera framing density: 'cinema' fills ~90% of viewport height for full-stage inspection */
+  framing?: 'standard' | 'cinema';
   studioTheme?: StudioThemeMode;
   soundEnabled?: boolean;
   gyroEnabled?: boolean;

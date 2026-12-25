@@ -45,6 +45,7 @@ export const ParallaxCardViewer: React.FC<ParallaxCardViewerProps> = ({
   renderMode = '3d',
   showTypography = true,
   loupeEnabled = false,
+  framing = 'standard',
   studioTheme = 'gallery',
   soundEnabled = true,
   gyroEnabled = false,
@@ -257,13 +258,19 @@ export const ParallaxCardViewer: React.FC<ParallaxCardViewerProps> = ({
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       const fovRad = (camera.fov * Math.PI) / 180;
-      const calcDist = (targetH: number) => {
-        const distByH = targetH / (2 * Math.tan(fovRad * 0.5));
-        const distByW = (targetH * 0.78) / (2 * Math.tan(fovRad * 0.5) * Math.max(0.55, camera.aspect));
+      const halfTan = Math.tan(fovRad * 0.5);
+      const calcDist = (targetH: number, targetW: number) => {
+        const distByH = targetH / (2 * halfTan);
+        const distByW = targetW / (2 * halfTan * Math.max(0.42, camera.aspect));
         return Math.max(distByH, distByW);
       };
-      rawCamZ = calcDist(3.6);
-      slabCamZ = calcDist(4.85);
+      if (framing === 'cinema') {
+        rawCamZ = calcDist(2.96, 2.16);
+        slabCamZ = calcDist(4.02, 2.74);
+      } else {
+        rawCamZ = calcDist(3.55, 2.68);
+        slabCamZ = calcDist(4.78, 3.35);
+      }
       camera.position.z = rawCamZ + (slabCamZ - rawCamZ) * state.slabLerp;
       camera.updateProjectionMatrix();
     };
@@ -479,7 +486,7 @@ export const ParallaxCardViewer: React.FC<ParallaxCardViewerProps> = ({
       envTex.dispose();
       renderer.dispose();
     };
-  }, [card, deckSize, backMode, interactive]);
+  }, [card, deckSize, backMode, interactive, framing]);
 
   return (
     <div

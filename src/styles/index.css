@@ -76,6 +76,15 @@
   font-family: var(--font-serif);
 }
 
+/* Kubai Icons duotone adaptive body tone (Kubai 023 sec 3b) */
+.kubai-duotone {
+  --kd-b: color-mix(in srgb, currentColor 34%, var(--surface-solid));
+}
+
+.kubai-duotone-active {
+  --kd-b: color-mix(in srgb, currentColor 32%, var(--pill-active-bg));
+}
+
 /* Liquid glass surface primitive (Kubai 010) */
 .glass-surface {
   background: var(--glass-tint);

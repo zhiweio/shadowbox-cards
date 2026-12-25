@@ -30,6 +30,7 @@ import {
 } from '../shaders/shadowShaders';
 import { buildCardTextureBundle, type CardTextureBundle } from '../textures/deckArtGenerator';
 import type { ParallaxCardGridProps, ParallaxCardItem } from '../types';
+import { IconExpand, IconFlip } from '../../../components/Icons';
 
 interface CardRuntimeSlot {
   card: ParallaxCardItem;
@@ -63,6 +64,7 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
   defaultFlippedIds,
   onFlipChange,
   onInspectCard,
+  primaryClickAction = 'flip',
   studioTheme = 'gallery',
   renderMode = '3d',
   showTypography = true,
@@ -352,9 +354,9 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
 
         slot.worldX = (cx / w - 0.5) * visW;
         slot.worldY = (0.5 - cy / h) * visH;
-        // Fill 76% of slot width so shadow & 3D tilt edges have clean museum breathing room
-        const worldCardW = (r.width / w) * visW * 0.78;
-        const worldCardH = (r.height / h) * visH * 0.80;
+        // Generous museum fill (85% / 87%) so every card's artwork reads crisply while preserving 3D tilt room
+        const worldCardW = (r.width / w) * visW * 0.85;
+        const worldCardH = (r.height / h) * visH * 0.87;
         slot.scale = Math.min(worldCardW / CARD_GEOMETRY.width, worldCardH / CARD_GEOMETRY.height);
       });
     };
@@ -498,16 +500,21 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
     };
   }, [cards]);
 
-  // Adaptive gallery layout: 3-card Hero Triptych (3 cols), 7-card Theme Set (4+3), 11-card (4-4-3), 21-card (7x3 / 3x7)
+  // Adaptive gallery layout: 2 cols on mobile portrait so every artwork stays large & legible;
+  // desktop uses 3 cols for 3-card character boxes, 4 cols (4+3) for 7-card sets
   const cols = isMobileAspect
-    ? cards.length <= 3
-      ? Math.max(1, cards.length)
-      : 3
+    ? cards.length <= 1
+      ? 1
+      : 2
     : cards.length <= 3
       ? Math.max(1, cards.length)
-      : cards.length === 21
-        ? 7
-        : 4;
+      : cards.length === 6
+        ? 3
+        : cards.length === 9
+          ? 5
+          : cards.length === 21
+            ? 7
+            : 4;
   const remainder = cards.length % cols;
   const trailingShiftPercent = useMemo(() => {
     if (remainder === 0) return 0;
@@ -561,16 +568,18 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
   );
 
   const boardMaxWidth = isMobileAspect
-    ? cards.length <= 3
-      ? 'min(96vw, 72svh)'
-      : 'min(98vw, 55svh)'
+    ? 'min(96vw, 520px)'
     : cards.length <= 3
-      ? 'min(92vw, 134svh, 1140px)'
-      : cards.length <= 7
-        ? 'min(90vw, 116svh, 1140px)'
-        : cards.length === 21
-          ? 'min(96vw, 152svh, 1360px)'
-          : 'min(90vw, 86svh, 1140px)';
+      ? 'min(94vw, 146svh, 1340px)'
+      : cards.length === 6
+        ? 'min(92vw, 96svh, 1140px)'
+        : cards.length <= 7
+          ? 'min(94vw, 134svh, 1360px)'
+          : cards.length === 9
+            ? 'min(95vw, 142svh, 1360px)'
+            : cards.length === 21
+              ? 'min(96vw, 152svh, 1420px)'
+              : 'min(92vw, 96svh, 1260px)';
 
   return (
     <div
@@ -584,7 +593,7 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
         className="relative grid w-full select-none"
         style={{
           gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-          gap: isMobileAspect ? '4px' : cards.length <= 3 ? '16px' : '8px',
+          gap: isMobileAspect ? '8px' : cards.length <= 3 ? '18px' : '10px',
         }}
       >
         {/* Unified high-DPI WebGL canvas covering entire gallery board */}
@@ -599,6 +608,7 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
           const isTrailingRow = remainder > 0 && idx >= cards.length - remainder;
           const isFlipped = activeFlipped.has(card.id);
           const isHovered = hoveredIdx === idx;
+          const opensSpotlightOnClick = primaryClickAction === 'inspect' && Boolean(onInspectCard);
 
           return (
             <div
@@ -619,54 +629,93 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
                   btnElsRef.current[idx] = el;
                 }}
                 type="button"
-                aria-label={`Flip ${card.title}`}
-                aria-pressed={isFlipped}
-                onClick={() => toggleFlip(card)}
+                aria-label={
+                  opensSpotlightOnClick
+                    ? `单卡大图精赏 ${card.title}`
+                    : `翻转 ${card.title}`
+                }
+                aria-pressed={opensSpotlightOnClick ? undefined : isFlipped}
+                onClick={() => {
+                  if (opensSpotlightOnClick && onInspectCard) {
+                    if (soundEnabledRef.current) defaultParallaxFoley.playInspectPop();
+                    onInspectCard(card);
+                  } else {
+                    toggleFlip(card);
+                  }
+                }}
                 onKeyDown={(e) => handleSlotKeyDown(idx, card, e)}
-                className="absolute inset-[10%] cursor-grab rounded-[14px] bg-transparent transition-shadow active:cursor-grabbing focus:outline-none focus-visible:ring-2"
+                className="absolute inset-[7%] cursor-pointer rounded-[14px] bg-transparent transition-shadow focus:outline-none focus-visible:ring-2"
                 style={{
-                  // Accessible keyboard focus ring matching `--ring: #4068be`
-                  boxShadow: undefined,
                   outlineColor: PARALLAX_PALETTE.focusRing,
                 }}
               />
 
-              {/* Subtle Hover/Focus Inspect Button + Card Caption */}
-              {enableInspectAction && onInspectCard && (
-                <button
-                  type="button"
-                  aria-label={`3D 检视 ${card.title}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (soundEnabledRef.current) defaultParallaxFoley.playInspectPop();
-                    onInspectCard(card);
-                  }}
-                  className="grid-inspect-btn glass-surface btn-tactile pill-round absolute right-[13%] bottom-[13%] z-10 flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-2.5 text-[12px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)] cursor-pointer"
+              {/* Subtle Hover/Touch Micro-Action Pill */}
+              {enableInspectAction && (
+                <div
+                  className="grid-inspect-btn absolute right-[10%] bottom-[10%] z-10 flex items-center gap-1"
                   style={{
                     opacity: isHovered ? 1 : 0,
                     transform: isHovered ? 'translateY(0) scale(1)' : 'translateY(4px) scale(0.95)',
                     pointerEvents: isHovered ? 'auto' : 'none',
                     transition:
-                      'opacity 180ms var(--ease-out), transform 220ms var(--ease-out-strong), background-color 140ms var(--ease-out)',
+                      'opacity 180ms var(--ease-out), transform 220ms var(--ease-out-strong)',
                   }}
                 >
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.6" />
-                    <path
-                      d="M7 5v4M5 7h4M10.6 10.6l3.15 3.15"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span>检视</span>
-                </button>
+                  {opensSpotlightOnClick ? (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={`原地翻转 ${card.title}`}
+                        title="原地翻转 180°"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFlip(card);
+                        }}
+                        className="glass-surface glass-interactive btn-tactile pill-round flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-default)] text-[var(--ink-primary)] cursor-pointer"
+                      >
+                        <IconFlip size={14} />
+                      </button>
+                      {onInspectCard && (
+                        <button
+                          type="button"
+                          aria-label={`单卡大图精赏 ${card.title}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (soundEnabledRef.current) defaultParallaxFoley.playInspectPop();
+                            onInspectCard(card);
+                          }}
+                          className="glass-surface glass-interactive btn-tactile pill-round flex h-8 items-center gap-1 rounded-full border border-[var(--border-default)] px-2.5 text-[12px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)] cursor-pointer"
+                        >
+                          <IconExpand size={13} />
+                          <span>精赏</span>
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    onInspectCard && (
+                      <button
+                        type="button"
+                        aria-label={`3D 检视 ${card.title}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (soundEnabledRef.current) defaultParallaxFoley.playInspectPop();
+                          onInspectCard(card);
+                        }}
+                        className="glass-surface glass-interactive btn-tactile pill-round flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-2.5 text-[12px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)] cursor-pointer"
+                      >
+                        <IconExpand size={13} />
+                        <span>精赏</span>
+                      </button>
+                    )
+                  )}
+                </div>
               )}
 
               {/* Delicate hover metadata cue below card (desktop hover only) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-[10%] bottom-[2%] z-10 hidden sm:flex items-center justify-center"
+                className="pointer-events-none absolute inset-x-[8%] bottom-[1%] z-10 hidden sm:flex items-center justify-center"
                 style={{
                   opacity: isHovered ? 1 : 0,
                   transform: isHovered ? 'translateY(0)' : 'translateY(3px)',

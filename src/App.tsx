@@ -2,10 +2,10 @@
  * Shadowbox Holo Cards — Museum Vitrine & Scalable Collector's Vault
  *
  * Three cohesive spaces sharing one calm top bar & Safari-safe floating dock:
- * - Showcase (`cards`): Live 5-Plane 3D Shadowbox WebGL gallery
+ * - Showcase (`cards`): Dual-mode 展墙 (5-Plane WebGL Grid) ↔ 单卡 (Full-Viewport Cinema Spotlight)
  * - Unpack   (`pack`) : 3D Deformable Foil Booster Pack + 6 Rip VFX + GEM MT 10 Slab
  * - Vault    (`vault`): Scalable daily character pack archive & master card index
- * Plus ⌘K Command Pack Palette, 3D Inspection Room, and Craft Atelier (`library`).
+ * Plus ⌘K Command Pack Palette, Full-Viewport Inspection Modal, and Craft Atelier (`library`).
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -35,8 +35,10 @@ import {
   IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
+  IconGallery,
   IconMoon,
   IconPack,
+  IconSpotlight,
   IconSun,
   IconTypography,
   IconVolumeOff,
@@ -44,8 +46,11 @@ import {
 } from '@/components/Icons';
 import { ProgressiveThumb } from '@/components/ProgressiveThumb';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { SingleCardStage } from '@/components/SingleCardStage';
 import { Tooltip } from '@/components/Tooltip';
 import { VaultArchiveView } from '@/components/VaultArchiveView';
+
+type ShowcaseLayoutMode = 'grid' | 'spotlight';
 
 function getInitialView(): ParallaxDockTab {
   if (typeof window === 'undefined') return 'cards';
@@ -56,6 +61,13 @@ function getInitialView(): ParallaxDockTab {
   if (view === 'vault' || hash.includes('vault')) return 'vault';
   if (view === 'library' || hash.includes('library')) return 'library';
   return 'cards';
+}
+
+function getInitialShowcaseMode(): ShowcaseLayoutMode {
+  if (typeof window === 'undefined') return 'grid';
+  const m = new URLSearchParams(window.location.search).get('mode')?.toLowerCase();
+  if (m === 'spotlight' || m === 'single' || m === 'focus') return 'spotlight';
+  return 'grid';
 }
 
 function getInitialBeat(): PackBeat {
@@ -73,9 +85,16 @@ function isValidPackId(value: string): value is ParallaxPackId {
 }
 
 function getInitialPackId(): ParallaxPackId {
-  if (typeof window === 'undefined') return 'all-chase';
+  if (typeof window === 'undefined') return 'latest-duo';
   const raw = new URLSearchParams(window.location.search).get('pack')?.toLowerCase().trim() ?? '';
   const alias: Record<string, ParallaxPackId> = {
+    latest: 'latest-duo',
+    new: 'latest-duo',
+    duo: 'latest-duo',
+    'nami-shizuka': 'latest-duo',
+    onepiece: 'nami',
+    'one-piece': 'nami',
+    doraemon: 'shizuka',
     chase: 'all-chase',
     noir: 'all-noir',
     pure: 'all-pure',
@@ -87,7 +106,7 @@ function getInitialPackId(): ParallaxPackId {
   };
   const resolved = alias[raw] ?? raw;
   if (isValidPackId(resolved)) return resolved;
-  return 'all-chase';
+  return 'latest-duo';
 }
 
 function getInitialStudioTheme(): StudioThemeMode {
@@ -117,6 +136,9 @@ function getInitialRipVfx(packId: ParallaxPackId): RipVfxArchetype {
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ParallaxDockTab>(getInitialView);
   const [activePackId, setActivePackId] = useState<ParallaxPackId>(getInitialPackId);
+  const [showcaseMode, setShowcaseMode] = useState<ShowcaseLayoutMode>(getInitialShowcaseMode);
+  const [spotlightIdx, setSpotlightIdx] = useState<number>(0);
+
   const [initialBeat] = useState<PackBeat>(getInitialBeat);
   const [studioTheme, setStudioTheme] = useState<StudioThemeMode>(getInitialStudioTheme);
   const [renderMode, setRenderMode] = useState<CardRenderMode>('3d');
@@ -133,9 +155,7 @@ export const App: React.FC = () => {
   // Controlled Grid flipped state
   const [gridFlippedIds, setGridFlippedIds] = useState<Set<string>>(() => new Set());
 
-  // 3D Inspection Room state
-  const [inspectedCard, setInspectedCard] = useState<ParallaxCardItem | null>(null);
-  const [inspectedDeck, setInspectedDeck] = useState<ParallaxCardItem[] | null>(null);
+  // Shared Single-Card Optical Controls (used by both Showcase Spotlight & Vault Inspection Modal)
   const [inspectEncased, setInspectEncased] = useState(false);
   const [inspectFlipped, setInspectFlipped] = useState(false);
   const [inspectLoupe, setInspectLoupe] = useState(false);
@@ -143,6 +163,10 @@ export const App: React.FC = () => {
   const [inspectBackMode, setInspectBackMode] = useState<'collector-back' | 'closeup'>(
     'collector-back',
   );
+
+  // Full-Viewport Modal state (for inspecting cards opened from Vault Archive)
+  const [modalCard, setModalCard] = useState<ParallaxCardItem | null>(null);
+  const [modalDeck, setModalDeck] = useState<ParallaxCardItem[] | null>(null);
 
   const { gyroSupported, requestGyroPermission } = useParallaxTilt({ enabled: false });
 
@@ -161,6 +185,9 @@ export const App: React.FC = () => {
   const activeAccent = activePackTheme.accentRose ?? '#e6335f';
   const isDark = studioTheme === 'obsidian';
 
+  const safeSpotlightIdx = Math.min(spotlightIdx, Math.max(0, activeDeck.length - 1));
+  const spotlightCard = activeDeck[safeSpotlightIdx] ?? activeDeck[0];
+
   // Sync unified CSS theme attribute & dynamic pack accent token to <html>
   useEffect(() => {
     const root = document.documentElement;
@@ -168,11 +195,22 @@ export const App: React.FC = () => {
     root.style.setProperty('--stage-accent', activeAccent);
   }, [studioTheme, activeAccent]);
 
-  const syncUrlParams = useCallback((updates: Record<string, string>) => {
+  const syncUrlParams = useCallback((updates: Record<string, string | null>) => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
-    Object.entries(updates).forEach(([k, v]) => url.searchParams.set(k, v));
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v === null) url.searchParams.delete(k);
+      else url.searchParams.set(k, v);
+    });
     window.history.replaceState({}, '', url.toString());
+  }, []);
+
+  const resetOpticalState = useCallback((card?: ParallaxCardItem) => {
+    setInspectEncased(Boolean(card?.isChase && false)); // start un-encased so raw full-bleed art is maximal!
+    setInspectFlipped(false);
+    setInspectLoupe(false);
+    setInspectFoil(null);
+    setInspectBackMode('collector-back');
   }, []);
 
   const handleToggleStudioTheme = useCallback(() => {
@@ -224,9 +262,21 @@ export const App: React.FC = () => {
     (next: ParallaxDockTab) => {
       setDemoRunning(false);
       setActiveTab(next);
-      syncUrlParams({ view: next });
+      syncUrlParams({ view: next, mode: next === 'cards' && showcaseMode === 'spotlight' ? 'spotlight' : null });
     },
-    [syncUrlParams],
+    [showcaseMode, syncUrlParams],
+  );
+
+  const handleShowcaseModeChange = useCallback(
+    (next: ShowcaseLayoutMode) => {
+      setShowcaseMode(next);
+      if (next === 'spotlight') {
+        resetOpticalState(spotlightCard);
+      }
+      if (!soundMuted) defaultParallaxFoley.playInspectPop();
+      syncUrlParams({ view: 'cards', mode: next === 'spotlight' ? 'spotlight' : null });
+    },
+    [resetOpticalState, soundMuted, spotlightCard, syncUrlParams],
   );
 
   const handlePackChange = useCallback(
@@ -236,11 +286,13 @@ export const App: React.FC = () => {
       setRipVfx(PARALLAX_PACK_CATALOG[nextId].theme.defaultRipVfx ?? 'slash');
       setDemoRunning(false);
       setGridFlippedIds(new Set());
-      setInspectedCard(null);
+      setSpotlightIdx(0);
+      setModalCard(null);
+      resetOpticalState();
       if (!soundMuted) defaultParallaxFoley.playReseal();
       syncUrlParams({ pack: nextId });
     },
-    [soundMuted, syncUrlParams],
+    [resetOpticalState, soundMuted, syncUrlParams],
   );
 
   const handleStepPack = useCallback(
@@ -256,7 +308,8 @@ export const App: React.FC = () => {
     (packId: ParallaxPackId) => {
       handlePackChange(packId);
       setActiveTab('cards');
-      syncUrlParams({ pack: packId, view: 'cards' });
+      setShowcaseMode('grid');
+      syncUrlParams({ pack: packId, view: 'cards', mode: null });
     },
     [handlePackChange, syncUrlParams],
   );
@@ -265,36 +318,38 @@ export const App: React.FC = () => {
     (packId: ParallaxPackId) => {
       handlePackChange(packId);
       setActiveTab('pack');
-      syncUrlParams({ pack: packId, view: 'pack' });
+      syncUrlParams({ pack: packId, view: 'pack', mode: null });
     },
     [handlePackChange, syncUrlParams],
   );
 
-  const handleInspectCard = useCallback(
-    (card: ParallaxCardItem, sourceDeck?: ParallaxCardItem[]) => {
-      setInspectedCard(card);
-      setInspectedDeck(sourceDeck ?? activeDeck);
-      setInspectEncased(Boolean(card.isChase));
-      setInspectFlipped(false);
-      setInspectLoupe(false);
-      setInspectFoil(null);
-      setInspectBackMode('collector-back');
+  // Clicking a card in Showcase Grid transitions smoothly into Full-Viewport Spotlight mode on that card!
+  const handleFocusCardFromGrid = useCallback(
+    (card: ParallaxCardItem) => {
+      const idx = activeDeck.findIndex((c) => c.id === card.id);
+      setSpotlightIdx(idx >= 0 ? idx : 0);
+      resetOpticalState(card);
+      setShowcaseMode('spotlight');
+      syncUrlParams({ view: 'cards', mode: 'spotlight' });
     },
-    [activeDeck],
+    [activeDeck, resetOpticalState, syncUrlParams],
   );
 
+  // Clicking a card in Vault Archive opens the full-viewport SingleCardStage modal
   const handleVaultInspectCard = useCallback(
     (card: ParallaxCardItem, packId: ParallaxPackId) => {
       const packCards = PARALLAX_PACK_CATALOG[packId]?.cards ?? [card];
       if (!soundMuted) defaultParallaxFoley.playInspectPop();
-      handleInspectCard(card, packCards);
+      setModalCard(card);
+      setModalDeck(packCards);
+      resetOpticalState(card);
     },
-    [handleInspectCard, soundMuted],
+    [resetOpticalState, soundMuted],
   );
 
-  const handleCloseInspect = useCallback(() => {
+  const handleCloseModal = useCallback(() => {
     setInspectLoupe(false);
-    setInspectedCard(null);
+    setModalCard(null);
     if (!soundMuted) defaultParallaxFoley.playDropBack();
   }, [soundMuted]);
 
@@ -306,11 +361,15 @@ export const App: React.FC = () => {
         setPaletteOpen((o) => !o);
         return;
       }
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
         return;
       }
       const k = e.key.toLowerCase();
-      if (k === '/' && !inspectedCard && !paletteOpen) {
+      if (k === '/' && !modalCard && !paletteOpen) {
         e.preventDefault();
         setPaletteOpen(true);
       } else if (k === 't') {
@@ -323,13 +382,11 @@ export const App: React.FC = () => {
         handleToggleHideChrome();
       } else if (k === 'm') {
         handleToggleSound();
-      } else if (k === 'l' && inspectedCard) {
-        setInspectLoupe((v) => !v);
-      } else if (k === '[' && !inspectedCard && !paletteOpen) {
+      } else if (k === '[' && !modalCard && !paletteOpen) {
         handleStepPack(-1);
-      } else if (k === ']' && !inspectedCard && !paletteOpen) {
+      } else if (k === ']' && !modalCard && !paletteOpen) {
         handleStepPack(1);
-      } else if (e.key === 'Escape' && hideChrome && !inspectedCard && !paletteOpen) {
+      } else if (e.key === 'Escape' && hideChrome && !modalCard && !paletteOpen) {
         setHideChrome(false);
       }
     };
@@ -342,12 +399,12 @@ export const App: React.FC = () => {
     handleToggleHideChrome,
     handleToggleSound,
     handleStepPack,
-    inspectedCard,
+    modalCard,
     paletteOpen,
     hideChrome,
   ]);
 
-  const isReceded = Boolean(inspectedCard || paletteOpen);
+  const isReceded = Boolean(modalCard || paletteOpen);
   const showPackContext = activeTab === 'cards' || activeTab === 'pack' || activeTab === 'library';
 
   return (
@@ -376,7 +433,7 @@ export const App: React.FC = () => {
             }}
           >
             {/* Left: Brand Wordmark + Scalable Pack Selector */}
-            <div className="pointer-events-auto flex min-w-0 items-center gap-2 sm:gap-3">
+            <div className="pointer-events-auto flex min-w-0 items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => handleTabChange(activeTab === 'cards' ? 'vault' : 'cards')}
@@ -435,7 +492,7 @@ export const App: React.FC = () => {
                         className="h-full w-full"
                       />
                     </div>
-                    <span className="max-w-[136px] sm:max-w-[200px] truncate text-[13px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+                    <span className="max-w-[110px] sm:max-w-[180px] truncate text-[13px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
                       {activePack.name}
                     </span>
                     <span className="hidden lg:inline text-[11.5px] text-[var(--ink-muted)] num-tabular">
@@ -471,18 +528,31 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleTabChange('pack')}
-                  className="glass-surface glass-interactive btn-tactile pill-round hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-3.5 text-[12.5px] font-semibold text-[var(--ink-primary)] cursor-pointer"
+                  className="glass-surface glass-interactive btn-tactile pill-round hidden xl:inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-3.5 text-[12.5px] font-semibold text-[var(--ink-primary)] cursor-pointer"
                 >
-                  <IconPack size={14} className="text-[var(--stage-accent)]" />
+                  <IconPack size={15} className="text-[var(--stage-accent)]" />
                   <span>拆封此包</span>
                 </button>
               )}
             </div>
 
-            {/* Right: Calm Studio Controls (Segmented 3D/2D + Minimal Icon Buttons) */}
+            {/* Right: Showcase View Switch (展墙 ↔ 单卡) + Calm Studio Controls */}
             <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+              {activeTab === 'cards' && (
+                <SegmentedControl<ShowcaseLayoutMode>
+                  ariaLabel="切换展墙总览与单卡大图模式"
+                  surface="glass"
+                  value={showcaseMode}
+                  onChange={handleShowcaseModeChange}
+                  options={[
+                    { value: 'grid', label: '展墙', icon: <IconGallery size={13} /> },
+                    { value: 'spotlight', label: '单卡', icon: <IconSpotlight size={13} /> },
+                  ]}
+                />
+              )}
+
               {(activeTab === 'cards' || activeTab === 'pack') && (
-                <div className="hidden sm:inline-flex">
+                <div className="hidden md:inline-flex">
                   <SegmentedControl<CardRenderMode>
                     ariaLabel="切换 3D 与 2D 渲染对比"
                     surface="glass"
@@ -504,13 +574,13 @@ export const App: React.FC = () => {
                       aria-label={showTypography ? '隐藏表层铭文' : '显示表层铭文'}
                       aria-pressed={showTypography}
                       onClick={handleToggleTypography}
-                      className="btn-tactile btn-tactile-ghost pill-round hidden min-[420px]:inline-flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
+                      className="btn-tactile btn-tactile-ghost pill-round hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
                       style={{
                         color: showTypography ? 'var(--ink-primary)' : 'var(--ink-muted)',
                         background: showTypography ? 'var(--surface-active)' : 'transparent',
                       }}
                     >
-                      <IconTypography size={14} />
+                      <IconTypography size={15} />
                     </button>
                   </Tooltip>
                 )}
@@ -532,7 +602,7 @@ export const App: React.FC = () => {
                     aria-label={soundMuted ? '开启拟物声效' : '静音'}
                     aria-pressed={!soundMuted}
                     onClick={handleToggleSound}
-                    className="btn-tactile btn-tactile-ghost pill-round inline-flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
+                    className="btn-tactile btn-tactile-ghost pill-round hidden min-[420px]:inline-flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
                     style={{
                       color: soundMuted ? 'var(--ink-muted)' : 'var(--ink-primary)',
                     }}
@@ -547,11 +617,11 @@ export const App: React.FC = () => {
 
         {/* Active Space Canvas */}
         <main className="relative h-full w-full">
-          {activeTab === 'cards' && (
+          {activeTab === 'cards' && showcaseMode === 'grid' && (
             <div
-              className="flex h-full w-full flex-col items-center justify-center px-3"
+              className="vault-scroll flex h-full w-full items-center justify-center overflow-y-auto px-3"
               style={{
-                paddingTop: hideChrome ? '12px' : 'calc(var(--header-height) + 6px)',
+                paddingTop: hideChrome ? '12px' : 'calc(var(--header-height) + 4px)',
                 paddingBottom: hideChrome ? '12px' : 'var(--dock-clearance)',
               }}
             >
@@ -559,6 +629,7 @@ export const App: React.FC = () => {
                 key={activePackId}
                 cards={activeDeck}
                 flippedIds={gridFlippedIds}
+                primaryClickAction="inspect"
                 onFlipChange={(card, nextFlipped) => {
                   setGridFlippedIds((prev) => {
                     const next = new Set(prev);
@@ -573,9 +644,44 @@ export const App: React.FC = () => {
                 soundEnabled={!soundMuted}
                 gyroEnabled={gyroEnabled}
                 enableInspectAction
-                onInspectCard={(card) => handleInspectCard(card, activeDeck)}
+                onInspectCard={handleFocusCardFromGrid}
               />
             </div>
+          )}
+
+          {activeTab === 'cards' && showcaseMode === 'spotlight' && spotlightCard && (
+            <SingleCardStage
+              key={`${activePackId}-spotlight`}
+              card={spotlightCard}
+              deck={activeDeck}
+              studioTheme={studioTheme}
+              renderMode={renderMode}
+              showTypography={showTypography}
+              soundMuted={soundMuted}
+              gyroEnabled={gyroEnabled}
+              encased={inspectEncased}
+              flipped={inspectFlipped}
+              loupeEnabled={inspectLoupe}
+              foilOverride={inspectFoil}
+              backMode={inspectBackMode}
+              presentation="embedded"
+              hideChrome={hideChrome}
+              onEncasedChange={setInspectEncased}
+              onFlippedChange={setInspectFlipped}
+              onLoupeChange={setInspectLoupe}
+              onFoilChange={setInspectFoil}
+              onBackModeChange={setInspectBackMode}
+              onRenderModeChange={handleRenderModeChange}
+              onTypographyChange={setShowTypography}
+              onSelectCard={(nextCard) => {
+                const idx = activeDeck.findIndex((c) => c.id === nextCard.id);
+                setSpotlightIdx(idx >= 0 ? idx : 0);
+                setInspectFlipped(false);
+                setInspectLoupe(false);
+                setInspectFoil(null);
+              }}
+              onBackToGrid={() => handleShowcaseModeChange('grid')}
+            />
           )}
 
           {activeTab === 'pack' && (
@@ -663,11 +769,11 @@ export const App: React.FC = () => {
         onSelectAndUnpack={handleOpenPackToUnpack}
       />
 
-      {/* 3D Card Inspection Room */}
-      {inspectedCard && (
+      {/* Full-Viewport 3D Card Inspection Modal (when opened from Vault Archive) */}
+      {modalCard && (
         <CardInspectionModal
-          card={inspectedCard}
-          deck={inspectedDeck ?? activeDeck}
+          card={modalCard}
+          deck={modalDeck ?? activeDeck}
           studioTheme={studioTheme}
           renderMode={renderMode}
           showTypography={showTypography}
@@ -686,13 +792,12 @@ export const App: React.FC = () => {
           onRenderModeChange={handleRenderModeChange}
           onTypographyChange={setShowTypography}
           onSelectCard={(nextCard) => {
-            setInspectedCard(nextCard);
-            setInspectEncased(Boolean(nextCard.isChase));
+            setModalCard(nextCard);
             setInspectFlipped(false);
             setInspectLoupe(false);
             setInspectFoil(null);
           }}
-          onClose={handleCloseInspect}
+          onClose={handleCloseModal}
         />
       )}
     </div>
