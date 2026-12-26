@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import type { PackThemeConfig, ParallaxCardItem } from '../types';
 import { PRINT_INK } from '../tokens/motionTokens';
+import { createCollectorBackTexturePair } from './cardBackArt';
+import type { CardBackEdition } from './cardBackEditions';
 
 /**
  * Exact Star-Dial Emblem (`Bh`) shared by the Foil Booster Pack bottom seal
@@ -498,89 +500,13 @@ export function createSlabHeaderTexture(
 
 /**
  * Engraved holographic foil Collector Backplate (`768x1075`) for 360° Inspect Mode flip.
+ * Delegates to the 12-edition museum artwork engine (`cardBackArt.ts`).
  */
-export function createCollectorBackTexture(card: ParallaxCardItem): THREE.CanvasTexture {
-  const w = 768;
-  const h = 1075;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-
-  const cx = w / 2;
-  const cy = 446;
-  ctx.fillStyle = PRINT_INK.sea;
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = PRINT_INK.brass;
-  ctx.fillStyle = PRINT_INK.brass;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(30, 30, w - 60, h - 60, 28);
-  ctx.stroke();
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(44, 44, w - 88, h - 88);
-
-  const star = new Path2D('M0 -16 Q2 -2 16 0 Q2 2 0 16 Q-2 2 -16 0 Q-2 -2 0 -16Z');
-  for (const x of [80, w - 80]) {
-    for (const y of [80, h - 80]) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.fill(star);
-      ctx.restore();
-    }
-  }
-
-  ctx.save();
-  ctx.translate(cx, cy);
-  for (const r of [196, 232, 244, 268]) {
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  for (let i = 0; i < 120; i++) {
-    const major = i % 15 === 0;
-    ctx.rotate(Math.PI / 60);
-    ctx.fillRect(-1, -267, 2, major ? 34 : i % 5 ? 10 : 21);
-    if (major) {
-      ctx.save();
-      ctx.translate(0, -268);
-      ctx.fill(star);
-      ctx.restore();
-      ctx.beginPath();
-      ctx.moveTo(0, -232);
-      ctx.lineTo(0, -140);
-      ctx.stroke();
-    }
-  }
-  for (let i = 0; i < 3; i++) {
-    ctx.rotate(Math.PI / 3);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 209, 90, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.restore();
-  drawStarDialEmblem(ctx, cx, cy, 1.46, card.isChase ? PRINT_INK.vermilion : PRINT_INK.brass);
-
-  ctx.textAlign = 'center';
-  ctx.font = '600 25px "Shadowbox Mono", ui-monospace, Menlo, monospace';
-  ctx.fillText(card.series.toUpperCase(), cx, 126, w - 192);
-  ctx.fillStyle = PRINT_INK.paper;
-  ctx.font = '600 50px "Shadowbox Display", "Noto Serif SC", "Songti SC", Georgia, serif';
-  ctx.fillText(card.title, cx, 814, w - 160);
-
-  if (card.subtitle) {
-    ctx.font = '500 25px "Shadowbox Sans", "Noto Sans SC", "PingFang SC", sans-serif';
-    ctx.fillText(card.subtitle, cx, 866, w - 160);
-  }
-
-  ctx.fillStyle = PRINT_INK.brass;
-  ctx.fillRect(124, 910, w - 248, 2);
-  ctx.font = '600 26px "Shadowbox Mono", ui-monospace, Menlo, monospace';
-  ctx.fillText(`NO.${String(card.number).padStart(2, '0')}  ·  ${card.rarity}  ·  ${card.code}`, cx, 970, w - 208);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  tex.needsUpdate = true;
-  return tex;
+export function createCollectorBackTexture(
+  card: ParallaxCardItem,
+  edition?: CardBackEdition,
+): THREE.CanvasTexture {
+  const pair = createCollectorBackTexturePair(card, edition);
+  pair.maskTex.dispose();
+  return pair.albedoTex;
 }

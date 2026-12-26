@@ -13,6 +13,12 @@ import {
 } from '@/components/liquid-glass';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
+import {
+  saveCardBackOverride,
+  useCardBack,
+  useCardBackOverride,
+  type CardBackId,
+} from '@/lib/cardBacks';
 import { cardKey, useCollection } from '@/lib/collection';
 import { characterFor } from '@/lib/editions';
 import { foilOptions, foilSamples } from '@/lib/foils';
@@ -26,6 +32,7 @@ import {
   type StudioThemeMode,
 } from '@/lib/parallax-cards/types';
 import { splitCardTitle } from '@/lib/typography';
+import { CardBackPicker } from './CardBackPicker';
 import { CelestialSky } from './CelestialSky';
 import './SingleCardStage.css';
 
@@ -61,6 +68,7 @@ export interface SingleCardStageProps {
   flipped: boolean;
   loupeEnabled: boolean;
   foilOverride: CardFoilFinish | null;
+  backOverride?: CardBackId | null;
   backMode: 'collector-back' | 'closeup';
   presentation?: 'embedded' | 'modal';
   hideChrome?: boolean;
@@ -69,6 +77,7 @@ export interface SingleCardStageProps {
   onFlippedChange: (v: boolean) => void;
   onLoupeChange: (v: boolean) => void;
   onFoilChange: (v: CardFoilFinish | null) => void;
+  onBackOverrideChange?: (v: CardBackId | null) => void;
   onBackModeChange: (v: 'collector-back' | 'closeup') => void;
   onRenderModeChange: (v: CardRenderMode) => void;
   onTypographyChange: (v: boolean) => void;
@@ -79,13 +88,16 @@ export interface SingleCardStageProps {
 
 export function SingleCardStage({
   card, deck, studioTheme, renderMode, showTypography, soundMuted, gyroEnabled, encased,
-  flipped, loupeEnabled, foilOverride, backMode, presentation = 'embedded', hideChrome = false,
+  flipped, loupeEnabled, foilOverride, backOverride, backMode, presentation = 'embedded', hideChrome = false,
   showLayersLink = true,
-  onEncasedChange, onFlippedChange, onLoupeChange, onFoilChange, onBackModeChange,
+  onEncasedChange, onFlippedChange, onLoupeChange, onFoilChange, onBackOverrideChange, onBackModeChange,
   onRenderModeChange, onTypographyChange, onSelectCard, onBackToGrid, onClose,
 }: SingleCardStageProps) {
   const { favorites, toggleFavorite } = useCollection();
   const favorite = favorites.has(cardKey(card));
+  const storedBackOverride = useCardBackOverride(card);
+  const currentBackOverride = backOverride !== undefined ? backOverride : storedBackOverride;
+  const activeBackEdition = useCardBack(card, currentBackOverride);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [flatPreview, setFlatPreview] = useState(false);
@@ -235,7 +247,15 @@ export function SingleCardStage({
             <p>
               <b>{card.rarity}</b>
               <span>{card.code}</span>
-              {!compact && is3D && activeFoilLabel && <span>{activeFoilLabel}</span>}
+              {!compact && is3D && flipped && backMode === 'collector-back' && (
+                <span>
+                  {activeBackEdition.rareBadge ? `${activeBackEdition.rareBadge} · ` : ''}
+                  {activeBackEdition.labelCn}
+                </span>
+              )}
+              {!compact && is3D && !(flipped && backMode === 'collector-back') && activeFoilLabel && (
+                <span>{activeFoilLabel}</span>
+              )}
               {multi && <span>{current + 1} / {deck.length}</span>}
             </p>
           </div>
@@ -283,6 +303,7 @@ export function SingleCardStage({
           card={card} deckSize={deck.length} studioTheme={studioTheme} encased={encased}
           flipped={flipped} onFlippedChange={onFlippedChange} backMode={backMode}
           renderMode={renderMode} showTypography={showTypography} foilOverride={foilOverride}
+          backOverride={currentBackOverride}
           loupeEnabled={loupeEnabled} framing="cinema" soundEnabled={!soundMuted}
           gyroEnabled={gyroEnabled} zoom={zoom} onZoomChange={setZoom}
           minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} onFlatPreviewChange={setFlatPreview}
@@ -464,6 +485,20 @@ export function SingleCardStage({
                 { value: 'closeup', label: '特写背' },
               ]}
               highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+            />
+
+            <h4>典藏卡背</h4>
+            <CardBackPicker
+              card={card}
+              value={currentBackOverride}
+              density="drawer"
+              onChange={(nextId, edition) => {
+                saveCardBackOverride(card, nextId);
+                onBackOverrideChange?.(nextId);
+                onBackModeChange('collector-back');
+                if (!flipped) onFlippedChange(true);
+                if (!soundMuted) defaultParallaxFoley.playShimmer(edition.tier === 'collector-rare');
+              }}
             />
 
             <h4>镀膜工艺</h4>

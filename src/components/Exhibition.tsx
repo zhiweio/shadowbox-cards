@@ -10,6 +10,7 @@ import {
 } from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { cardKey, useCollection } from "@/lib/collection";
+import { useCardBack } from "@/lib/cardBacks";
 import { characterFor, editionEnglish, editionName } from "@/lib/editions";
 import { CHARACTER_PACKS, UNIQUE_MASTER_CARDS } from "@/lib/parallax-cards/presets/packRegistry";
 import { defaultParallaxFoley as foley } from "@/lib/parallax-cards/audio/packFoleySynth";
@@ -62,6 +63,7 @@ export function Exhibition({
   const n = cards.length;
   const grid = layout === 'grid';
   const card = cards[index];
+  const activeBack = useCardBack(card);
   const characterId = characterFor(card).id;
   const album = '/?view=prints&pack=' + characterId + '&card=' + card.code + (pack.id === 'swim' ? '&series=swim' : '');
   const [back, setBack] = useState(false);
@@ -257,7 +259,11 @@ export function Exhibition({
               const outside = Math.abs(offset) > 2;
               const name = characterFor(item).cn;
               const className = 'print-slot pos-' + Math.abs(offset);
-              const style = { '--side': Math.sign(offset), '--print-image': 'url("' + item.coverImageSrc + '")' } as CSSProperties;
+              const style = {
+                '--side': Math.sign(offset),
+                '--print-image': 'url("' + item.coverImageSrc + '")',
+                '--reverse-bg': center ? activeBack.palette.stock : undefined,
+              } as CSSProperties;
               return (
                 <button className={className} data-right={offset > 0} key={turn.current * n + index + offset}
                   aria-current={center || undefined} aria-hidden={outside} tabIndex={center ? 0 : -1}

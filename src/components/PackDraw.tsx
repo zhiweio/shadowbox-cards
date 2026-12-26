@@ -1,8 +1,10 @@
-import { useEffect, useState, type PointerEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react';
 import { ArrowLeftRight, BookOpen, ChevronLeft, ChevronRight, Heart, Package, Sparkles } from './Icons';
 import { GlassButton, GlassCounter } from '@/components/liquid-glass';
+import { resolveCardBack } from '@/lib/cardBacks';
 import { cardKey } from '@/lib/collection';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
+import { getCardBackSvgUrl } from '@/lib/parallax-cards/textures/cardBackArt';
 import type { ParallaxCardItem } from '@/lib/parallax-cards/types';
 import { splitCardTitle } from '@/lib/typography';
 import { FoilPrint, Spark } from './FoilPrint';
@@ -142,9 +144,21 @@ export function PackDraw({
           const wished = fresh && wishes.has(key);
           const name = splitCardTitle(card.title).primary;
           const result = wished ? '心愿达成' : fresh ? '新卡' : '已拥有';
+          const backEdition = resolveCardBack(card);
+          const backIsRare = backEdition.tier === 'collector-rare';
+          const backStyle = {
+            '--pack-back-bg': backEdition.palette.stock,
+            '--pack-back-foil': backEdition.palette.foil,
+            '--pack-back-bright': backEdition.palette.foilBright,
+            '--pack-back-plate': backEdition.palette.plateBg,
+            '--pack-back-ink': backEdition.palette.plateInk,
+            '--pack-back-art': `url("${getCardBackSvgUrl(backEdition.id)}")`,
+          } as CSSProperties;
           return (
-            <button key={key} type="button" className="pack-card" data-shown={shown}
-              aria-label={shown ? `检视 ${name}，${card.rarity}，${result}` : `翻开第 ${index + 1} 张卡`}
+            <button key={key} type="button" className="pack-card" data-shown={shown} data-rare-back={backIsRare || undefined}
+              aria-label={shown
+                ? `检视 ${name}，${card.rarity}，${result}`
+                : `翻开第 ${index + 1} 张卡${backIsRare && backEdition.rareBadge ? `，${backEdition.rareBadge}卡背` : ''}`}
               onPointerMove={stereo ? tilt : undefined} onPointerLeave={clearTilt} onPointerCancel={clearTilt}
               onClick={() => {
                 if (!shown) flip(card);
@@ -155,7 +169,15 @@ export function PackDraw({
               }}>
               <span className="pack-print" aria-hidden="true">
                 <span className="pack-flip">
-                  <span className="pack-face pack-back" />
+                  <span className="pack-face pack-back" data-back-tier={backEdition.tier} style={backStyle}>
+                    <span className="pack-back-sheen" />
+                    {backIsRare && backEdition.rareBadge && (
+                      <span className="pack-back-rare-pill">
+                        <Spark />
+                        <span>{backEdition.rareBadge}</span>
+                      </span>
+                    )}
+                  </span>
                   {shown && (
                     <span className="pack-face pack-front">
                       <FoilPrint card={card} printed={printed} center={false} gyro={false} flipped={false} stereo={false} />
@@ -170,7 +192,15 @@ export function PackDraw({
                     <strong>{name}</strong>
                     <span data-fresh={fresh}>{wished && <Heart size={13} variant="fill" />}{result}</span>
                   </>
-                ) : <span className="pack-invitation"><Sparkles size={15} />翻开</span>}
+                ) : backIsRare && backEdition.rareBadge ? (
+                  <span className="pack-invitation pack-invitation-rare">
+                    <Sparkles size={15} />{backEdition.rareBadge} · 翻开
+                  </span>
+                ) : (
+                  <span className="pack-invitation">
+                    <Sparkles size={15} />{backEdition.labelCn} · 翻开
+                  </span>
+                )}
               </span>}
             </button>
           );

@@ -6,7 +6,11 @@
 
 import * as THREE from 'three';
 import { PRINT_INK } from '../tokens/motionTokens';
-import { createCollectorBackTexture } from './proceduralMaps';
+import {
+  createCollectorBackTexturePair,
+  paintCollectorBackCanvases,
+} from './cardBackArt';
+import type { CardBackEdition } from './cardBackEditions';
 import type { ParallaxCardItem } from '../types';
 
 export interface CardTextureBundle {
@@ -24,6 +28,10 @@ export interface CardTextureBundle {
   /** Composite 2D canvas used for Foil Booster Pack cover rendering */
   coverCanvas: HTMLCanvasElement;
   backTex: THREE.CanvasTexture;
+  backMaskTex: THREE.CanvasTexture;
+  backEdition: CardBackEdition;
+  /** Repaint the collector backplate & optical foil mask in-place without rebuilding front layers */
+  updateBackEdition: (edition: CardBackEdition) => void;
   /** Async promise resolved when any external image layers finish loading */
   ready: Promise<void>;
   /** Resolved with ready. A missing subject or background requires the original cover. */
@@ -420,6 +428,7 @@ function drawCoverComposite(
 export function buildCardTextureBundle(
   card: ParallaxCardItem,
   onAsyncUpdate?: () => void,
+  backEditionOverride?: CardBackEdition,
 ): CardTextureBundle {
   const farCanvas = document.createElement('canvas');
   farCanvas.width = ART_W;
@@ -482,7 +491,9 @@ export function buildCardTextureBundle(
   const foreTex = configureTex(foreCanvas);
   const lineartTex = configureTex(lineartCanvas, true);
   const textTex = configureTex(textCanvas);
-  const backTex = createCollectorBackTexture(card);
+  const backPair = createCollectorBackTexturePair(card, backEditionOverride);
+  const backTex = backPair.albedoTex;
+  const backMaskTex = backPair.maskTex;
 
   const loadTasks: Promise<void>[] = [];
   const missingLayers = new Set<string>();
@@ -566,7 +577,7 @@ export function buildCardTextureBundle(
     loadTasks.push(loadImageIntoCanvas(card.coverImageSrc, coverCanvas, null, 'cover', false));
   }
 
-  return {
+  const bundle: CardTextureBundle = {
     farTex,
     midTex,
     nearTex,
@@ -580,6 +591,20 @@ export function buildCardTextureBundle(
     hasText: Boolean(card.typographyImageSrc),
     coverCanvas,
     backTex,
+    backMaskTex,
+    backEdition: backPair.edition,
+    updateBackEdition: (nextEdition: CardBackEdition) => {
+      if (bundle.backEdition.id === nextEdition.id) return;
+      paintCollectorBackCanvases(
+        backTex.image as HTMLCanvasElement,
+        backMaskTex.image as HTMLCanvasElement,
+        card,
+        nextEdition,
+      );
+      backTex.needsUpdate = true;
+      backMaskTex.needsUpdate = true;
+      bundle.backEdition = nextEdition;
+    },
     missingLayers,
     ready: Promise.all(loadTasks).then(() => undefined),
     dispose: () => {
@@ -590,6 +615,9 @@ export function buildCardTextureBundle(
       lineartTex.dispose();
       textTex.dispose();
       backTex.dispose();
+      backMaskTex.dispose();
     },
   };
+
+  return bundle;
 }

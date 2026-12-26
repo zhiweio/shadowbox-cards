@@ -91,7 +91,7 @@
     padding-bottom: 16px;
   }
   .atelier-editor::-webkit-scrollbar { display: none; }
-  .atelier-editor:not(:has(.foil-picker)) { grid-row: editor-start / apply-end; }
+  .atelier-editor:not(:has(.foil-picker, .back-picker)) { grid-row: editor-start / apply-end; }
 
   .foil-picker {
     display: grid;

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AudioLines, ChevronDown, ChevronLeft, ChevronRight, Rotate3d, Gem,
-  Orbit, RotateCw, RotateCcw, ScanSearch, ShieldCheck, Type, Volume2,
+  Layers, Orbit, RotateCw, RotateCcw, ScanSearch, ShieldCheck, Type, Volume2,
 } from './Icons';
 import {
   GlassActionButton,
@@ -13,6 +13,13 @@ import {
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { toast } from '@/components/liquid-glass/glass-toast';
+import {
+  getCardBackOverride,
+  resolveCardBack,
+  saveCardBackOverride,
+  type CardBackEdition,
+  type CardBackId,
+} from '@/lib/cardBacks';
 import { characterFor, editionName } from '@/lib/editions';
 import { foilOptions, getFinish, saveFinish, foilSamples } from '@/lib/foils';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
@@ -23,6 +30,7 @@ import {
   type CardFoilFinish, type CardRenderMode, type StudioThemeMode,
 } from '@/lib/parallax-cards/types';
 import { splitCardTitle } from '@/lib/typography';
+import { CardBackPicker } from './CardBackPicker';
 import { KineticSerifTitle } from './KineticSerifTitle';
 import '@/styles/atelier.css';
 
@@ -84,7 +92,7 @@ const FOLEY_GROUPS: ReadonlyArray<{
   },
 ];
 
-type AtelierPanel = 'foil' | 'text' | 'motion' | 'sound';
+type AtelierPanel = 'foil' | 'back' | 'text' | 'motion' | 'sound';
 
 function MotionPad({ gyro }: { gyro: boolean }) {
   const { tiltRef, setPointerTarget } = useParallaxTilt({ gyroEnabled: gyro });
@@ -120,6 +128,8 @@ export function CraftAtelierView({
   const [panel, setPanel] = useState<AtelierPanel>('foil');
   const [foil, setFoil] = useState(() => getFinish(card));
   const [savedFoil, setSavedFoil] = useState(() => getFinish(card));
+  const [backId, setBackId] = useState<CardBackId | null>(() => getCardBackOverride(card));
+  const [savedBackId, setSavedBackId] = useState<CardBackId | null>(() => getCardBackOverride(card));
   const [message, setMessage] = useState('');
   const editor = useRef<HTMLDivElement>(null);
   const activeTile = useRef<HTMLButtonElement>(null);
@@ -146,11 +156,14 @@ export function CraftAtelierView({
   const active = foil ?? card.foilFinish;
   const selected = foilOptions.find(option => option.id === active);
   const changed = foil !== savedFoil;
+  const activeBack = resolveCardBack(card, backId);
+  const backChanged = backId !== savedBackId;
   const faceMode = !flipped ? 'front' : detail ? 'closeup' : 'collector-back';
 
   const tabOptions = useMemo(
     () => [
       { value: 'foil' as AtelierPanel, label: '镀膜', icon: <Gem /> },
+      { value: 'back' as AtelierPanel, label: '卡背', icon: <Layers /> },
       { value: 'text' as AtelierPanel, label: '铭文', icon: <Type /> },
       { value: 'motion' as AtelierPanel, label: '视差', icon: <Orbit /> },
       { value: 'sound' as AtelierPanel, label: '声效', icon: <AudioLines /> },
@@ -160,11 +173,16 @@ export function CraftAtelierView({
 
   function step(delta: number) {
     const next = (index + delta + cards.length) % cards.length;
-    const nextFinish = getFinish(cards[next]);
+    const nextCard = cards[next];
+    const nextFinish = getFinish(nextCard);
+    const nextBack = getCardBackOverride(nextCard);
     setZoom(1);
     setFoil(nextFinish);
     setSavedFoil(nextFinish);
-    setFlipped(false);
+    setBackId(nextBack);
+    setSavedBackId(nextBack);
+    setFlipped(panel === 'back');
+    setDetail(false);
     setLens(false);
     setMessage('');
     onSelect(next);
@@ -179,6 +197,15 @@ export function CraftAtelierView({
     if (soundEnabled) defaultParallaxFoley.playShimmer(card.isChase);
   }
 
+  function pickBack(value: CardBackId | null, edition: CardBackEdition) {
+    setBackId(value);
+    setMessage('');
+    setDetail(false);
+    setFlipped(true);
+    if (!stereo) onRenderModeChange('3d');
+    if (soundEnabled) defaultParallaxFoley.playShimmer(edition.tier === 'collector-rare');
+  }
+
   async function applyFinish() {
     await new Promise(resolve => window.setTimeout(resolve, 260));
     const persisted = saveFinish(card, foil);
@@ -187,6 +214,20 @@ export function CraftAtelierView({
     setMessage(persisted ? '已保存，可在展厅查看' : '仅本次浏览有效，当前浏览器无法保存');
     if (soundEnabled) defaultParallaxFoley.playSlabLock();
     toast.success('镀膜工艺已应用', {
+      description: persisted ? `${characterFor(card).cn} · ${label}` : `${label}（仅本次浏览有效）`,
+    });
+  }
+
+  async function applyCardBack() {
+    await new Promise(resolve => window.setTimeout(resolve, 260));
+    const persisted = saveCardBackOverride(card, backId);
+    setSavedBackId(backId);
+    const label = backId
+      ? `${activeBack.rareBadge ? activeBack.rareBadge + ' · ' : ''}${activeBack.labelCn}`
+      : `随卡原配（${activeBack.labelCn}）`;
+    setMessage(persisted ? '已保存，可在展厅与拆包中查看' : '仅本次浏览有效，当前浏览器无法保存');
+    if (soundEnabled) defaultParallaxFoley.playSlabLock();
+    toast.success('卡背样式已应用', {
       description: persisted ? `${characterFor(card).cn} · ${label}` : `${label}（仅本次浏览有效）`,
     });
   }
@@ -209,7 +250,7 @@ export function CraftAtelierView({
             <ParallaxCardViewer
               card={card} deckSize={cards.length} studioTheme={studioTheme}
               encased={slab} backMode={detail ? 'closeup' : 'collector-back'}
-              flipped={flipped} onFlippedChange={setFlipped} foilOverride={foil} renderMode={renderMode}
+              flipped={flipped} onFlippedChange={setFlipped} foilOverride={foil} backOverride={backId} renderMode={renderMode}
               showTypography={showTypography} loupeEnabled={lens} framing="cinema"
               enableZoom zoom={zoom} onZoomChange={setZoom} onFlatPreviewChange={setFlat}
               soundEnabled={soundEnabled} gyroEnabled={gyroEnabled}
@@ -266,7 +307,16 @@ export function CraftAtelierView({
             aria-label="工艺类别"
             size="md"
             value={panel}
-            onValueChange={setPanel}
+            onValueChange={next => {
+              setPanel(next);
+              setMessage('');
+              if (next === 'back') {
+                setDetail(false);
+                setFlipped(true);
+              } else if (next === 'foil') {
+                setFlipped(false);
+              }
+            }}
             options={tabOptions}
             className="w-full"
             highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
@@ -285,6 +335,10 @@ export function CraftAtelierView({
                 </button>
               ))}
             </div>
+          )}
+
+          {panel === 'back' && (
+            <CardBackPicker card={card} value={backId} onChange={pickBack} density="studio" />
           )}
 
           {panel === 'text' && (
@@ -408,6 +462,36 @@ export function CraftAtelierView({
                 onAction={applyFinish}
               >
                 {changed ? '应用到这张卡' : '已应用'}
+              </GlassActionButton>
+            </div>
+          </div>
+        )}
+        {panel === 'back' && (
+          <div className="atelier-apply">
+            <p className="atelier-note" role="status">
+              {message || `${activeBack.rareBadge ? `${activeBack.rareBadge} · ` : ''}${activeBack.labelCn} · ${activeBack.taglineCn}`}
+            </p>
+            <div className="atelier-save">
+              <GlassButton
+                size="lg"
+                icon={<RotateCcw />}
+                iconPosition="start"
+                onClick={() => pickBack(null, resolveCardBack(card, null))}
+                disabled={!backId}
+              >
+                还原
+              </GlassButton>
+              <GlassActionButton
+                size="lg"
+                material="tinted"
+                className="flex-1 bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
+                resetKey={`${card.id}:back:${backId ?? 'auto'}`}
+                pendingLabel="正在应用"
+                successLabel="已应用"
+                disabled={!backChanged}
+                onAction={applyCardBack}
+              >
+                {backChanged ? '应用到这张卡' : '已应用'}
               </GlassActionButton>
             </div>
           </div>

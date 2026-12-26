@@ -40,6 +40,7 @@ import { createSilverCrinkleNormalMap } from '../textures/proceduralMaps';
 import { resolvePackFoilEdition } from '../textures/packEditions';
 import { PackSkinSynthesizer } from '../textures/packSkinSynthesizer';
 import { buildCardTextureBundle, type CardTextureBundle } from '../textures/deckArtGenerator';
+import { resolveCardBack } from '../../cardBacks';
 import {
   createInitialPackDeformState,
   DeformableFoilPack,
@@ -380,7 +381,8 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     scene.add(stackGroup);
 
     const cardRuntimes: PackCardRuntime[] = (wrapperOnly ? [] : cards).map((card, idx) => {
-      const bundle = buildCardTextureBundle(card);
+      const backEdition = resolveCardBack(card);
+      const bundle = buildCardTextureBundle(card, undefined, backEdition);
 
       const crop = card.closeupCrop ?? { cx: 0.5, cy: 0.3, span: 0.42 };
       const foilFinish = card.foilFinish ?? (card.isChase ? 'chase-engraved' : 'enamel');
@@ -409,7 +411,12 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         faceMode: 'front',
       });
 
-      const backMat = createCollectorBackMaterial(bundle.backTex, Boolean(card.isChase));
+      const backMat = createCollectorBackMaterial(
+        bundle.backTex,
+        Boolean(card.isChase),
+        bundle.backMaskTex,
+        bundle.backEdition,
+      );
 
       const group = new THREE.Group();
       const bodyMesh = new THREE.Mesh(sharedBodyGeo, card.isChase ? chaseEdgeMat : stdEdgeMat);

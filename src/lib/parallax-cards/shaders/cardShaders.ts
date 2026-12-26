@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { CARD_GEOMETRY } from '../tokens/motionTokens';
+import { CARD_BACK_EDITIONS, type CardBackEdition } from '../textures/cardBackEditions';
 import type { CardFoilFinish, CardFxProfile, CloseupCropRect } from '../types';
 
 export const FX_PROFILE_INDEX: Record<CardFxProfile, number> = {
@@ -79,9 +80,12 @@ export function createCardFaceGeometry(): THREE.PlaneGeometry {
   return new THREE.PlaneGeometry(CARD_GEOMETRY.width, CARD_GEOMETRY.height, 1, 1);
 }
 
-export function createCardEdgeMaterial(isChase = false): THREE.MeshPhysicalMaterial {
+export function createCardEdgeMaterial(
+  isChase = false,
+  edgeHex?: number,
+): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({
-    color: isChase ? 0xd9a8b8 : 0xbcccd4,
+    color: edgeHex ?? (isChase ? 0xd9a8b8 : 0xbcccd4),
     metalness: 0.85,
     roughness: 0.22,
     clearcoat: 0.65,
@@ -718,20 +722,62 @@ export function createParallaxCardMaterial(
   });
 }
 
+export function syncCollectorBackMaterial(
+  material: THREE.ShaderMaterial,
+  backTexture: THREE.Texture,
+  maskTexture: THREE.Texture | null,
+  edition: CardBackEdition,
+  isChase = false,
+): void {
+  const s = edition.shader;
+  const u = material.uniforms;
+  u.uBackTex.value = backTexture;
+  u.uMaskTex.value = maskTexture ?? backTexture;
+  u.uHasMask.value = maskTexture ? 1.0 : 0.0;
+  u.uSpecial.value = isChase || edition.tier === 'collector-rare' ? 1.0 : 0.0;
+  u.uRareMode.value = s.rareMode;
+  (u.uFoilTintA.value as THREE.Color).set(s.foilTintA);
+  (u.uFoilTintB.value as THREE.Color).set(s.foilTintB);
+  (u.uRimMetal.value as THREE.Color).set(s.rimMetal);
+  (u.uRimGroove.value as THREE.Color).set(s.rimGroove);
+  u.uIridescence.value = s.iridescence;
+  u.uFoilSheen.value = s.foilSheen;
+  u.uReliefStrength.value = s.reliefStrength;
+  u.uStockGrain.value = s.stockGrain;
+  u.uGuillocheFreq.value = s.guillocheFreq;
+  u.uStarlight.value = s.starlight;
+}
+
 export function createCollectorBackMaterial(
   backTexture: THREE.Texture,
   isChase = false,
+  maskTexture: THREE.Texture | null = null,
+  edition: CardBackEdition = CARD_BACK_EDITIONS['celestial-astrolabe'],
 ): THREE.ShaderMaterial {
+  const s = edition.shader;
   return new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     transparent: true,
     side: THREE.FrontSide,
     uniforms: {
       uBackTex: { value: backTexture },
+      uMaskTex: { value: maskTexture ?? backTexture },
+      uHasMask: { value: maskTexture ? 1.0 : 0.0 },
       uLoupe: { value: new THREE.Vector3(0.5, 0.5, 0) },
       uAngle: { value: new THREE.Vector2(0, 0) },
       uPhase: { value: 0 },
-      uSpecial: { value: isChase ? 1.0 : 0.0 },
+      uSpecial: { value: isChase || edition.tier === 'collector-rare' ? 1.0 : 0.0 },
+      uRareMode: { value: s.rareMode },
+      uFoilTintA: { value: new THREE.Color(s.foilTintA) },
+      uFoilTintB: { value: new THREE.Color(s.foilTintB) },
+      uRimMetal: { value: new THREE.Color(s.rimMetal) },
+      uRimGroove: { value: new THREE.Color(s.rimGroove) },
+      uIridescence: { value: s.iridescence },
+      uFoilSheen: { value: s.foilSheen },
+      uReliefStrength: { value: s.reliefStrength },
+      uStockGrain: { value: s.stockGrain },
+      uGuillocheFreq: { value: s.guillocheFreq },
+      uStarlight: { value: s.starlight },
       uEclipse: { value: 0 },
       uFlat2D: { value: 0 },
       uHover: { value: 0 },
@@ -740,10 +786,23 @@ export function createCollectorBackMaterial(
     fragmentShader: /* glsl */ `
       precision highp float;
       uniform sampler2D uBackTex;
+      uniform sampler2D uMaskTex;
+      uniform float uHasMask;
       uniform vec3 uLoupe;
       uniform vec2 uAngle;
       uniform float uPhase;
       uniform float uSpecial;
+      uniform float uRareMode;
+      uniform vec3 uFoilTintA;
+      uniform vec3 uFoilTintB;
+      uniform vec3 uRimMetal;
+      uniform vec3 uRimGroove;
+      uniform float uIridescence;
+      uniform float uFoilSheen;
+      uniform float uReliefStrength;
+      uniform float uStockGrain;
+      uniform float uGuillocheFreq;
+      uniform float uStarlight;
       uniform float uEclipse;
       uniform float uFlat2D;
       uniform float uHover;
@@ -751,6 +810,64 @@ export function createCollectorBackMaterial(
       out vec4 fragColor;
 
       float gauss(float x) { return exp(-x * x); }
+
+      float hash21(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+
+      vec3 spectrum(float t) {
+        return 0.52 + 0.48 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+      }
+
+      float starBurst(vec2 p) {
+        vec2 q = abs(p);
+        float crossArm = exp(-q.x * 16.0 - q.y * 2.5) + exp(-q.y * 16.0 - q.x * 2.5);
+        float core = exp(-dot(q, q) * 20.0);
+        return clamp(crossArm * 0.7 + core * 0.88, 0.0, 1.35);
+      }
+
+      float diamondStarField(vec2 p, vec2 tilt) {
+        float acc = 0.0;
+        vec2 asp = vec2(p.x, p.y * 1.421);
+        for (int l = 0; l < 2; l++) {
+          float fl = float(l);
+          vec2 grid = (asp + tilt * (0.032 + fl * 0.025)) * (22.0 + fl * 16.0);
+          vec2 id = floor(grid);
+          vec2 f = fract(grid) - 0.5;
+          float rnd = hash21(id + fl * 19.7);
+          vec2 off = (vec2(hash21(id * 1.7 + 3.1), hash21(id * 2.3 + 9.7)) - 0.5) * 0.48;
+          float twinkle = pow(0.5 + 0.5 * sin(rnd * 25.0 + tilt.x * 10.5 - tilt.y * 8.0 + uPhase * 2.0), 4.0);
+          acc += step(0.76, rnd) * starBurst((f - off) * 3.8) * twinkle;
+        }
+        return acc;
+      }
+
+      float cosmicVoronoi(vec2 p, vec2 tilt) {
+        vec2 q = (p * vec2(1.0, 1.421) + tilt * 0.028) * 54.0;
+        vec2 id = floor(q);
+        vec2 f = fract(q);
+        float d1 = 9.0;
+        float d2 = 9.0;
+        for (int y = -1; y <= 1; y++) {
+          for (int x = -1; x <= 1; x++) {
+            vec2 g = vec2(float(x), float(y));
+            vec2 o = vec2(hash21(id + g), hash21(id + g + 41.3));
+            float dist = length(g + o - f);
+            if (dist < d1) {
+              d2 = d1;
+              d1 = dist;
+            } else {
+              d2 = min(d2, dist);
+            }
+          }
+        }
+        float edge = 1.0 - smoothstep(0.015, 0.048, d2 - d1);
+        float sparse = step(0.84, hash21(id + 7.4));
+        float twinkle = pow(0.5 + 0.5 * sin(uPhase * 2.0 + hash21(id) * 28.0 + tilt.x * 14.0 - tilt.y * 10.0), 4.0);
+        return edge * sparse * twinkle;
+      }
 
       void main() {
         vec2 p = vUv;
@@ -762,26 +879,131 @@ export function createCollectorBackMaterial(
 
         float active3D = 1.0 - clamp(uFlat2D, 0.0, 1.0);
         float hoverLit = clamp(uHover, 0.0, 1.0);
-        float ring = 0.0;
-        if (uLoupe.z > 0.01) {
-          float radius = 0.22 * uLoupe.z;
-          float dist = length((p - uLoupe.xy) * vec2(1.0, 1.421));
-          if (dist < radius) p = mix(uLoupe.xy, p, 0.42);
-          ring = gauss((dist - radius) / 0.0075) * uLoupe.z;
+
+        // 2.38x Sapphire Optical Jeweler's Loupe magnifying BOTH albedo & foil relief map
+        float lensOpen = clamp(uLoupe.z, 0.0, 1.0);
+        float inLens = 0.0;
+        float lensRing = 0.0;
+        float lensShadow = 0.0;
+        float lensGlint = 0.0;
+        if (lensOpen > 0.01) {
+          vec2 dLens = vec2(p.x - uLoupe.x, (p.y - uLoupe.y) * 1.421);
+          float rLens = length(dLens);
+          float lensR = 0.22 * lensOpen;
+          if (rLens < lensR) {
+            inLens = 1.0;
+            float rNorm = rLens / max(lensR, 0.001);
+            float magInv = mix(0.42, 0.48, rNorm * rNorm);
+            p = clamp(uLoupe.xy + (vUv - uLoupe.xy) * magInv, vec2(0.004), vec2(0.996));
+            vec2 glintDelta = dLens - vec2(-0.075, 0.085) * lensOpen;
+            lensGlint = exp(-dot(glintDelta, glintDelta) * 190.0) * 0.26 * lensOpen;
+          }
+          lensShadow = exp(-pow((rLens - (lensR + 0.012)) / 0.014, 2.0)) * 0.45 * lensOpen;
+          lensRing = exp(-pow((rLens - lensR) / 0.0075, 2.0)) * lensOpen;
         }
+
         vec3 base = texture(uBackTex, p).rgb;
-        float v = dot(p, vec2(1.0, 0.51)) - 0.74 - uAngle.x * 0.95 - uAngle.y * 0.22;
-        vec3 irid = 0.56 + 0.44 * cos(vec3(0.4, 2.9, 5.1) + v * 11.0 + uAngle.y * 4.0);
-        float line = gauss((v + 0.06) * 12.0);
-        vec3 metal = mix(vec3(0.75), 0.51 + (0.36 + 0.1 * hoverLit) * irid + 0.2 * cos(22.0 * v) + 0.31 * line, active3D);
+        vec3 mask = uHasMask > 0.5 ? texture(uMaskTex, p).rgb : vec3(0.55, 0.4, 0.0);
+        float foilMask = mask.r;
+        float reliefH = mask.g;
+        float inlayMask = mask.b;
 
-        vec2 uv = (p - 0.5) * vec2(1.0, 1.42);
-        float rings = 0.5 + 0.5 * cos(length(uv) * 280.0);
-        float sheen = gauss((v - 0.1) * 5.0) * (0.22 + 0.16 * uSpecial) * (1.0 + 0.32 * hoverLit) * active3D;
-        base += irid * (sheen * (0.4 + 0.6 * rings) + 0.06 * line * active3D) * (0.25 + 0.75 * base);
+        // Screen-space emboss bevel micro-normals from engraved relief height
+        vec2 grad = vec2(dFdx(reliefH), dFdy(reliefH));
+        vec3 bumpN = normalize(vec3(-grad * (22.0 + 12.0 * inLens) * uReliefStrength, 1.0));
+        vec3 lightDir = normalize(vec3(-uAngle.x * 0.85 + 0.34, -uAngle.y * 0.7 + 0.46, 0.84));
+        float bevelDot = dot(bumpN, lightDir);
+        float bevelSpec = clamp((bevelDot - 0.72) * 3.4, -0.25, 1.15) * (0.45 + 0.55 * hoverLit);
 
-        base = mix(base, vec3(0.96, 0.99, 1.0), ring * 0.9);
-        vec3 rim = mix(metal, vec3(0.026, 0.067, 0.095), smoothstep(0.008 - aa, 0.010 + aa, d));
+        // Primary metallic specular wave + fine guilloché micro-diffraction
+        float v = dot(p, vec2(0.86, 0.51)) - 0.70 - uAngle.x * 0.92 - uAngle.y * 0.26 + 0.06 * sin(uPhase);
+        vec3 irid = 0.56 + 0.44 * cos(vec3(0.4, 2.9, 5.1) + v * 10.5 + uAngle.y * 3.6);
+        float mainBand = gauss((v - 0.04) * 4.4);
+        float sharpLine = gauss((v + 0.07) * 15.0);
+        float backFill = gauss((v + 0.34) * 6.0);
+
+        // Medallion-centered polar coordinates (cy = 448 / 1075 from top => 1.0 - 0.4167 = 0.5833)
+        vec2 medUv = (p - vec2(0.5, 0.5833)) * vec2(1.0, 1.421);
+        float medR = length(medUv);
+        float medAng = atan(medUv.y, medUv.x);
+        float guilloche = 0.5 + 0.5 * cos(medR * uGuillocheFreq + medAng * 6.0);
+
+        // 1. Subtle tactile cotton / velvet / urushi surface grain on non-foil card stock
+        float weave = sin(p.x * 540.0) * sin(p.y * 760.0) * 0.5 + 0.5;
+        float stockGloss = gauss((v - 0.14) * 3.4) * (0.045 + 0.035 * hoverLit) * (1.0 - foilMask * 0.75);
+        base *= 1.0 + (weave - 0.5) * 0.048 * uStockGrain * active3D;
+        base += mix(vec3(0.95, 0.97, 1.0), uFoilTintA, 0.32) * stockGloss * active3D;
+
+        // 2. Precision hot-foil stamping luster strictly anchored to foilMask
+        vec3 foilColor = mix(uFoilTintA, uFoilTintB, 0.5 + 0.5 * sin(v * 5.2 + p.y * 2.2));
+        vec3 foilSpecCol = mix(foilColor, irid, clamp(uIridescence * 0.52, 0.0, 0.65));
+        float foilCatch = (mainBand * 0.44 + sharpLine * 0.34 + backFill * 0.14) * (0.65 + 0.35 * guilloche);
+        float foilBoost = uFoilSheen * (1.0 + 0.30 * hoverLit) * active3D;
+        base += foilSpecCol * foilMask * (foilCatch * 0.78 + max(bevelSpec, 0.0) * 0.38) * foilBoost * (0.38 + 0.62 * (1.0 - base * 0.48));
+        base *= 1.0 + min(bevelSpec, 0.0) * 0.24 * foilMask * active3D;
+
+        // 3. Bespoke 4 Collector Rare Optical Inlay Shaders (uRareMode = 1..4)
+        int rm = int(uRareMode + 0.5);
+        if (rm > 0 && active3D > 0.05) {
+          float rareGain = (0.82 + 0.42 * hoverLit) * active3D;
+          if (rm == 1) {
+            // RARE I: Eclipse Orrery — rotating anisotropic 24K solar corona + lunar phase sweep
+            float coronaSweep = pow(0.5 + 0.5 * cos(medAng * 2.0 - uAngle.x * 4.2 + uAngle.y * 2.6 + uPhase), 3.0);
+            float ringWave = 0.5 + 0.5 * cos(medR * 440.0 - uAngle.x * 12.0);
+            vec3 solarCol = mix(vec3(1.0, 0.87, 0.46), vec3(1.0, 0.52, 0.34), clamp(1.0 - mainBand, 0.0, 1.0));
+            base += solarCol * inlayMask * (0.28 + 0.62 * coronaSweep + 0.26 * sharpLine) * (0.7 + 0.3 * ringWave) * rareGain;
+            float dust = diamondStarField(p, uAngle) * (0.25 + 0.75 * inlayMask);
+            base += vec3(1.0, 0.93, 0.74) * dust * 0.36 * uStarlight * rareGain;
+          } else if (rm == 2) {
+            // RARE II: Imperial Phoenix — kingfisher-feather (Tian-tsui) turquoise-emerald-gold iridescence
+            float shift = p.x * 1.1 - p.y * 0.7 + uAngle.x * 1.25 - uAngle.y * 0.75 + 0.2 * sin(uPhase);
+            vec3 tianTsui = mix(
+              mix(vec3(0.08, 0.82, 0.78), vec3(0.24, 0.58, 1.0), 0.5 + 0.5 * sin(shift * 5.4)),
+              vec3(1.0, 0.90, 0.52),
+              pow(mainBand, 1.6) * 0.55
+            );
+            float silk = 0.5 + 0.5 * sin((p.x * 0.7 + p.y * 0.7) * 290.0);
+            base += tianTsui * inlayMask * (0.24 + 0.56 * mainBand + 0.28 * sharpLine) * (0.72 + 0.28 * silk) * rareGain;
+            float glint = diamondStarField(p, uAngle) * (0.2 + 0.8 * foilMask);
+            base += vec3(1.0, 0.94, 0.72) * glint * 0.32 * uStarlight * rareGain;
+          } else if (rm == 3) {
+            // RARE III: Prism Seraph — Mother-of-Pearl pastel thin-film nacre + diamond starlight
+            float arc = p.x * 0.92 + p.y * 0.48 + dot(p - 0.5, p - 0.5) * 0.5 - uAngle.x * 0.85 + uAngle.y * 0.45 + 0.1 * sin(uPhase);
+            vec3 nacre = mix(vec3(0.95, 0.98, 1.0), spectrum(arc * 1.4 + 0.15), 0.55);
+            float nacreBand = 0.22 + 0.52 * gauss((arc - 0.58) * 3.0) + 0.32 * sharpLine;
+            base += nacre * inlayMask * nacreBand * 0.42 * rareGain * (1.0 - base * 0.42);
+            float stars = diamondStarField(p, uAngle) * (0.4 + 0.6 * inlayMask);
+            base += mix(vec3(1.0), spectrum(arc * 2.0), 0.42) * stars * 0.58 * uStarlight * rareGain;
+          } else {
+            // RARE IV: Astral Sovereign — cosmic aurora prism + Voronoi starfield + rotating dodecagram
+            float auroraArg = p.x * 0.75 - p.y * 0.68 + 0.18 * sin(p.y * 7.0 + uPhase) - uAngle.x * 0.95 + uAngle.y * 0.52;
+            vec3 aurora = spectrum(auroraArg * 1.35 + 0.55);
+            float auroraBand = gauss((auroraArg + 0.08) * 3.1) + 0.55 * gauss((auroraArg - 0.24) * 5.8);
+            float dodeca = pow(0.5 + 0.5 * cos(medAng * 6.0 + uAngle.x * 3.0 - uPhase), 2.0);
+            base += aurora * inlayMask * (0.26 + 0.62 * auroraBand + 0.28 * dodeca) * rareGain;
+            float vStars = cosmicVoronoi(p, uAngle) * (1.0 - foilMask * 0.5);
+            float dStars = diamondStarField(p, uAngle) * (0.35 + 0.65 * inlayMask);
+            base += mix(vec3(0.84, 0.94, 1.0), aurora, 0.45) * (vStars * 0.55 + dStars * 0.52 * uStarlight) * rareGain;
+          }
+        } else if (uStarlight > 0.05 && active3D > 0.05) {
+          float subtleGlint = diamondStarField(p, uAngle) * foilMask;
+          base += uFoilTintA * subtleGlint * 0.24 * uStarlight * (0.5 + 0.5 * hoverLit) * active3D;
+        }
+
+        // Sapphire Jeweler's Loupe bezel + curved glass specular glint
+        base = mix(base, base * 0.44, clamp(lensShadow, 0.0, 0.52));
+        base += vec3(0.92, 0.97, 1.0) * lensGlint;
+        base = mix(base, mix(vec3(0.96, 0.99, 1.0), irid, 0.35), clamp(lensRing * 0.92, 0.0, 0.92));
+
+        // Edition-Matched Double-Beveled Metallic SDF Rim
+        float rimLine = gauss((v + 0.06) * 13.0);
+        vec3 metalTint = mix(uRimMetal, irid, clamp(uIridescence * 0.45, 0.08, 0.55));
+        vec3 metal = mix(
+          uRimMetal * 0.92,
+          clamp(metalTint * (0.76 + 0.26 * hoverLit) + 0.16 * cos(22.0 * v) + 0.32 * rimLine, 0.0, 1.15),
+          active3D
+        );
+        vec3 rim = mix(metal, uRimGroove, smoothstep(0.008 - aa, 0.010 + aa, d));
         rim = mix(rim, metal, smoothstep(0.013 - aa, 0.014 + aa, d) * (1.0 - smoothstep(0.017 - aa, 0.018 + aa, d)));
         float innerMask = smoothstep(0.019 - aa, 0.020 + aa, d);
         fragColor = vec4(mix(rim, base, innerMask) * (1.0 - 0.56 * uEclipse), outerAlpha);

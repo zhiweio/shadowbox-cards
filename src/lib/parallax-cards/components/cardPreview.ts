@@ -72,11 +72,11 @@ export function createCardPreview(
     const y = Math.round(height * (1 - pose.lensY));
     const r = Math.round(width * pose.lensRadius);
     const tile = !back && pose.foil ? foilTile(pose.foil) : null;
-    const key = [back, pose.closeup, pose.typography, tile && pose.foil, r, r && x, r && y, loaded, imageReady].join(',');
+    const key = [back, back && bundle.backEdition.id, pose.closeup, pose.typography, tile && pose.foil, r, r && x, r && y, loaded, imageReady].join(',');
     if (previous === key) return;
     previous = key;
 
-    ctx.fillStyle = PRINT_INK.sea;
+    ctx.fillStyle = back ? bundle.backEdition.palette.stock : PRINT_INK.sea;
     ctx.fillRect(0, 0, width, height);
     if (back) {
       ctx.drawImage(bundle.backTex.image, 0, 0, width, height);

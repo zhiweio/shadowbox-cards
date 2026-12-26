@@ -130,7 +130,7 @@
     opacity: .12;
     filter: blur(3px);
   }
-  .fan:has(.pos-0 .foil-object[data-reverse=true]) .pos-0::before { background: var(--print-sea); }
+  .fan:has(.pos-0 .foil-object[data-reverse=true]) .pos-0::before { background: var(--reverse-bg, var(--print-sea)); }
   .fan .pos-0 .foil-object {
     --print-depth: 0 3px 4px rgb(var(--shadow-ink) / 18%), 0 12px 24px -10px rgb(var(--shadow-ink) / 34%), 0 32px 44px -18px rgb(var(--shadow-ink) / 25%);
   }

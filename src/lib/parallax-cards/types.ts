@@ -5,6 +5,8 @@
  * 3D/2D Toggle, Fake-out Upgrade, Laser Grading & Graded Acrylic Slab Library.
  */
 
+import type { CardBackId } from './textures/cardBackEditions';
+
 export type CardRarity = 'R' | 'SR' | 'SSR' | 'CHASE';
 
 export type StudioThemeMode = 'gallery' | 'obsidian';
@@ -173,6 +175,8 @@ export interface ParallaxCardItem {
   foregroundFit?: 'exact' | 'contain-figure';
   fxProfile: CardFxProfile;
   foilFinish?: CardFoilFinish;
+  /** Optional explicit curated collector card back edition ID */
+  cardBackId?: CardBackId;
   closeupCrop?: CloseupCropRect;
   palette: CardPalette;
   sceneMotif?:
@@ -272,6 +276,8 @@ export interface ParallaxCardViewerProps {
   onFlippedChange?: (flipped: boolean) => void;
   /** Live override for real-time 11-craft foil selector */
   foilOverride?: CardFoilFinish | null;
+  /** Live override for curated collector card back edition */
+  backOverride?: CardBackId | null;
   /** Real-time 3D WebGL vs pure 2D flat card comparison toggle */
   renderMode?: CardRenderMode;
   /** Toggle zero-parallax glass surface typography overlay (default true) */

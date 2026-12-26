@@ -259,7 +259,78 @@
     overflow: hidden;
     box-shadow: var(--shadow-md);
   }
-  .pack-back { background-image: url('../assets/pack-seal.svg'); background-size: cover; background-position: center; }
+  .pack-back {
+    background-color: var(--pack-back-bg, var(--print-sea));
+    background-image: var(--pack-back-art, url('../assets/pack-seal.svg'));
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 0 0 1px var(--pack-back-foil, var(--print-brass)), var(--shadow-md);
+    container-type: inline-size;
+  }
+  .pack-back[data-back-tier='collector-rare'] {
+    box-shadow:
+      0 0 0 1.5px var(--pack-back-foil, var(--print-brass)),
+      0 0 26px -4px color-mix(in srgb, var(--pack-back-foil, var(--print-brass)) 58%, transparent),
+      var(--shadow-lg);
+  }
+  .pack-back-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    mix-blend-mode: screen;
+  }
+  .pack-back-sheen::before {
+    content: '';
+    position: absolute;
+    top: -40%;
+    left: 44%;
+    width: 13%;
+    height: 180%;
+    background: var(--pack-back-bright, var(--print-paper));
+    filter: blur(4cqw);
+    opacity: 0;
+    transform: translateX(-480%) rotate(26deg);
+    transition: opacity .26s var(--ease-out), transform .42s var(--ease-flight);
+  }
+  .pack-back[data-back-tier='collector-rare'] .pack-back-sheen::before {
+    opacity: .34;
+    animation: pack-rare-sweep 4.6s var(--ease-in-out) infinite;
+  }
+  @media (hover: hover) {
+    .pack-card[data-shown=false]:hover .pack-back-sheen::before {
+      opacity: .42;
+      transform: translateX(480%) rotate(26deg);
+    }
+  }
+  .pack-back-rare-pill {
+    position: absolute;
+    top: 7.5%;
+    left: 50%;
+    translate: -50% 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 1.8cqw;
+    padding: 1.5cqw 4.5cqw;
+    border-radius: 999px;
+    background: var(--pack-back-plate, var(--print-sea));
+    color: var(--pack-back-bright, var(--print-brass));
+    border: 1px solid var(--pack-back-foil, var(--print-brass));
+    font: 700 4.6cqw/1.15 var(--font-sans);
+    letter-spacing: .12em;
+    white-space: nowrap;
+    box-shadow: 0 1cqw 3cqw rgb(4 10 28 / 45%);
+  }
+  .pack-back-rare-pill svg {
+    width: 4.2cqw;
+    color: var(--pack-back-foil, var(--print-brass));
+    flex: none;
+  }
+  @keyframes pack-rare-sweep {
+    0%, 52%, 100% { transform: translateX(-560%) rotate(26deg); opacity: 0; }
+    68% { opacity: .44; }
+    86% { transform: translateX(560%) rotate(26deg); opacity: 0; }
+  }
   .pack-front { transform: rotateY(180deg); }
   .pack-caption {
     margin-top: 18px;
@@ -279,6 +350,7 @@
   }
   .pack-caption span { gap: 4px; }
   .pack-caption span[data-fresh=true], .pack-invitation { color: var(--sky-accent); font-weight: 640; }
+  .pack-caption .pack-invitation-rare { color: var(--gold); }
   .pack-caption > :not(.pack-invitation) { animation: pack-label-in .35s var(--ease-flight) .15s both; }
   .pack-sparks { position: absolute; inset: 0; pointer-events: none; }
   .pack-sparks i {

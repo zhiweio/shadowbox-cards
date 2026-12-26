@@ -55,6 +55,7 @@ export {
   createCardFaceGeometry,
   createCollectorBackMaterial,
   createParallaxCardMaterial,
+  syncCollectorBackMaterial,
 } from './shaders/cardShaders';
 export {
   attachStudioLights,
@@ -62,7 +63,30 @@ export {
   createStudioEnvironment,
 } from './shaders/shadowShaders';
 
-// Procedural Maps, Foil Pack Wrapper, Slab Header & Multi-Layer Art Composer
+// Procedural Maps, Foil Pack Wrapper, Slab Header, 12 Card Backs & Multi-Layer Art Composer
+export {
+  ALL_CARD_BACKS,
+  ATELIER_CARD_BACKS,
+  CARD_BACK_EDITIONS,
+  COLLECTOR_RARE_CARD_BACKS,
+  isCardBackId,
+  resolveDefaultCardBack,
+  resolveMatchBoardCardBack,
+  type AtelierCardBackId,
+  type CardBackEdition,
+  type CardBackId,
+  type CardBackPalette,
+  type CardBackRareBadge,
+  type CardBackShaderStyle,
+  type CardBackTier,
+  type CollectorRareCardBackId,
+} from './textures/cardBackEditions';
+export {
+  createCollectorBackTexturePair,
+  getCardBackSvgUrl,
+  paintCollectorBackCanvases,
+  type CollectorBackTexturePair,
+} from './textures/cardBackArt';
 export {
   createCollectorBackTexture,
   createFoilPackBackTexture,

@@ -154,12 +154,18 @@
     overflow: hidden;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
-    border: 1px solid var(--print-brass);
+    border: 1px solid var(--match-back-foil, var(--print-brass));
     transition: visibility 0s linear .054s;
   }
   .match-tile[data-up='false'] .match-face,
   .match-tile[data-up='true'] .match-back { visibility: hidden; }
-  .match-back { background: var(--print-sea) url('../assets/pack-seal.svg') center / cover no-repeat; }
+  .match-back {
+    background-color: var(--match-back-bg, var(--print-sea));
+    background-image: var(--match-back-art, url('../assets/pack-seal.svg'));
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
   .match-face { transform: rotateY(180deg); }
 
   .match-picture {

@@ -143,24 +143,131 @@
 }
 .foil-reverse {
   transform:rotateY(180deg) translateZ(1px);
-  background:var(--print-sea) url('../assets/pack-seal.svg') center / cover no-repeat;
-  color:var(--trim);
+  background-color:var(--reverse-bg, var(--print-sea));
+  background-image:var(--reverse-art, url('../assets/pack-seal.svg'));
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  color:var(--reverse-ink, var(--trim));
   font-family:var(--font-display);
   text-align:center;
   overflow:hidden;
+  box-shadow:0 0 0 .75px var(--reverse-foil, var(--print-brass)),var(--print-depth);
 }
-.reverse-imprint,.reverse-brand {
+.foil-reverse::after {
+  border-color:color-mix(in srgb,var(--reverse-foil, var(--print-brass)) 68%,transparent);
+  box-shadow:inset 0 0 0 .35cqw color-mix(in srgb,var(--reverse-bright, var(--trim)) 42%,transparent);
+}
+.foil-reverse[data-back-tier='collector-rare'] {
+  box-shadow:
+    0 0 0 1px var(--reverse-foil, var(--print-brass)),
+    0 0 22px -4px color-mix(in srgb,var(--reverse-foil, var(--print-brass)) 52%,transparent),
+    var(--print-depth);
+}
+.reverse-sheen {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  mix-blend-mode:screen;
+  z-index:1;
+}
+.reverse-sheen::before,
+.reverse-sheen::after {
+  content:'';
+  position:absolute;
+  top:-42%;
+  height:184%;
+  opacity:.14;
+  transition:transform .18s ease-out,opacity .22s;
+}
+.reverse-sheen::before {
+  left:43%;
+  width:11%;
+  background:var(--reverse-bright, var(--print-paper));
+  filter:blur(3.5cqw);
+  transform:translateX(calc(var(--tilt-x) * 440% + var(--tilt-y) * 180%)) rotate(27deg);
+}
+.reverse-sheen::after {
+  left:55%;
+  width:4.5%;
+  background:var(--reverse-foil, var(--print-brass));
+  filter:blur(2cqw);
+  transform:translateX(calc(var(--tilt-x) * 490% + var(--tilt-y) * 200%)) rotate(27deg);
+}
+[data-tilting=true] .reverse-sheen::before {opacity:.42}
+[data-tilting=true] .reverse-sheen::after {opacity:.34}
+.foil-reverse[data-back-tier='collector-rare'] .reverse-sheen::before {
+  opacity:.24;
+  animation:reverse-rare-glint 5.6s var(--ease-in-out) infinite;
+}
+[data-tilting=true] .foil-reverse[data-back-tier='collector-rare'] .reverse-sheen::before {
+  animation:none;
+  opacity:.52;
+}
+@keyframes reverse-rare-glint {
+  0%,58%,100% {transform:translateX(-640%) rotate(27deg);opacity:0}
+  72% {opacity:.36}
+  88% {transform:translateX(640%) rotate(27deg);opacity:0}
+}
+.reverse-imprint,.reverse-brand,.reverse-rare-crest {
   position:absolute;
   left:50%;
   translate:-50% 0;
-  background:var(--print-sea);
-  padding:.9cqw 4cqw;
-  border-block:1px solid var(--print-brass);
+  z-index:2;
+  background:var(--reverse-plate, var(--print-sea));
+  color:var(--reverse-ink, var(--print-paper));
+  border-block:1px solid var(--reverse-foil, var(--print-brass));
+  box-shadow:0 .6cqw 2cqw rgb(4 10 28 / 38%);
 }
-.reverse-imprint {top:78%;display:grid;gap:.8cqw;min-width:64%}
-.reverse-title {font-weight:650;font-size:5.25cqw;letter-spacing:.06em}
-.reverse-code {font:500 2.9cqw/1.45 var(--font-mono);letter-spacing:.12em}
-.reverse-brand {top:10%;font-size:5.6cqw;line-height:1.2;font-weight:720;letter-spacing:-.04em}
+.reverse-brand {
+  top:9.2%;
+  display:grid;
+  gap:.45cqw;
+  padding:.95cqw 4.4cqw;
+  min-width:54%;
+  border-radius:1.4cqw;
+  border-inline:1px solid color-mix(in srgb,var(--reverse-foil, var(--print-brass)) 55%,transparent);
+}
+.reverse-brand > span {font-size:5.1cqw;line-height:1.15;font-weight:720;letter-spacing:-.02em;color:var(--reverse-ink, var(--print-paper))}
+.reverse-brand > small {font:600 2.75cqw/1.25 var(--font-sans);letter-spacing:.18em;padding-left:.18em;color:var(--reverse-sub, var(--print-brass))}
+.reverse-rare-crest {
+  top:8.4%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:1.6cqw;
+  padding:1.1cqw 3.8cqw;
+  border-radius:999px;
+  border:1.25px solid var(--reverse-foil, var(--print-brass));
+  white-space:nowrap;
+  box-shadow:
+    0 0 0 .5cqw color-mix(in srgb,var(--reverse-plate, var(--print-sea)) 88%,transparent),
+    0 .8cqw 2.4cqw rgb(4 10 28 / 46%);
+}
+.reverse-rare-crest svg {width:3.2cqw;color:var(--reverse-bright, var(--print-brass));flex:none}
+.reverse-rare-crest > span {font:700 3.1cqw/1.15 var(--font-sans);letter-spacing:.14em;color:var(--reverse-bright, var(--print-brass))}
+.reverse-rare-crest > small {
+  font:600 2.85cqw/1.15 var(--font-display);
+  letter-spacing:.1em;
+  color:var(--reverse-ink, var(--print-paper));
+  padding-left:1.4cqw;
+  border-left:1px solid color-mix(in srgb,var(--reverse-foil, var(--print-brass)) 52%,transparent);
+}
+.reverse-imprint {
+  top:76.5%;
+  display:grid;
+  gap:.9cqw;
+  min-width:66%;
+  padding:1.4cqw 4.2cqw;
+  border-radius:2cqw;
+  border-inline:1px solid color-mix(in srgb,var(--reverse-foil, var(--print-brass)) 55%,transparent);
+}
+.reverse-title {font-weight:660;font-size:5.05cqw;letter-spacing:.06em;color:var(--reverse-ink, var(--print-paper))}
+.reverse-code {font:550 2.85cqw/1.4 var(--font-mono);letter-spacing:.12em;color:var(--reverse-sub, var(--print-brass))}
+@media (prefers-reduced-motion:reduce) {
+  .foil-reverse[data-back-tier='collector-rare'] .reverse-sheen::before {animation:none;opacity:0}
+}
 @supports (corner-shape:superellipse(1.25)) {
   .foil-side,.foil-side::after,.foil-picture,.print-slot {corner-shape:superellipse(1.25)}
 }

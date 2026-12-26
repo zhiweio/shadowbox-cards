@@ -44,6 +44,12 @@ import {
   GlassPopoverTitle,
   GlassPopoverTrigger,
 } from '@/components/liquid-glass/glass-popover';
+import {
+  getCardBackOverride,
+  saveCardBackOverride,
+  useCardBack,
+  type CardBackId,
+} from '@/lib/cardBacks';
 import { foilOptions, foilSamples, getFinish } from '@/lib/foils';
 import { defaultParallaxFoley as foley } from '@/lib/parallax-cards/audio/packFoleySynth';
 import { useParallaxTilt } from '@/lib/parallax-cards/physics/useParallaxTilt';
@@ -61,6 +67,7 @@ import {
   type ParallaxPackId,
 } from '../lib/parallax-cards/presets/sevenPacksCatalog';
 import { editions as printEditions } from '../lib/printIndex.json';
+import { CardBackPicker } from './CardBackPicker';
 import { CelestialSky } from './CelestialSky';
 import { SurfaceDialog } from './SurfaceDialog';
 import '../styles/prints.css';
@@ -284,6 +291,8 @@ export default function PrintAlbum() {
   const [encased, setEncased] = useState(false);
   const [showTypography, setShowTypography] = useState(true);
   const [foilOverride, setFoilOverride] = useState<CardFoilFinish | null>(() => getFinish(activeCard));
+  const [backOverride, setBackOverride] = useState<CardBackId | null>(() => getCardBackOverride(activeCard));
+  const activeBackEdition = useCardBack(activeCard, backOverride);
   const [foilOpen, setFoilOpen] = useState(false);
   const [flatPreview, setFlatPreview] = useState(false);
   const [fullscreen3d, setFullscreen3d] = useState(false);
@@ -341,6 +350,7 @@ export default function PrintAlbum() {
     setFlipped(false);
     setLoupe(false);
     setFoilOverride(getFinish(activeCard));
+    setBackOverride(getCardBackOverride(activeCard));
     setFoilOpen(false);
   }, [activeCard]);
 
@@ -544,6 +554,7 @@ export default function PrintAlbum() {
                           renderMode="3d"
                           showTypography={showTypography}
                           foilOverride={foilOverride}
+                          backOverride={backOverride}
                           flipped={flipped}
                           onFlippedChange={setFlipped}
                           backMode={backMode}
@@ -625,24 +636,40 @@ export default function PrintAlbum() {
                   <div className="print-holo-actions">
                     <GlassPopover open={foilOpen} onOpenChange={setFoilOpen} from="top" tempo="quick">
                       <GlassPopoverTrigger
-                        aria-label={'切换镀膜工艺，当前为' + activeFoilLabel}
-                        title={'切换 11 种全息镀膜工艺（当前：' + activeFoilLabel + '）'}
+                        aria-label={
+                          flipped && backMode === 'collector-back'
+                            ? '切换卡背样式，当前为' + activeBackEdition.labelCn
+                            : '切换镀膜工艺，当前为' + activeFoilLabel
+                        }
+                        title={
+                          flipped && backMode === 'collector-back'
+                            ? '切换 12 款典藏卡背（当前：' + activeBackEdition.labelCn + '）'
+                            : '切换 11 种全息镀膜工艺（当前：' + activeFoilLabel + '）'
+                        }
                         className={`print-foil-trigger !h-9 !gap-1.5 !px-3 !text-xs !font-semibold ${
-                          foilOverride ? 'glass-pill-active' : ''
+                          foilOverride || backOverride ? 'glass-pill-active' : ''
                         }`}
                       >
                         <Sparkles size={14} />
-                        <span>{activeFoilLabel}</span>
+                        <span>
+                          {flipped && backMode === 'collector-back'
+                            ? activeBackEdition.labelCn
+                            : activeFoilLabel}
+                        </span>
                       </GlassPopoverTrigger>
                       <GlassPopoverContent
                         over="edge"
                         side="bottom"
                         align="center"
-                        className="print-foil-popover w-[min(21.5rem,calc(100vw-1.5rem))] !p-3.5"
+                        className="print-foil-popover w-[min(22rem,calc(100vw-1.5rem))] !p-3.5"
                       >
                         <div className="print-foil-head">
-                          <GlassPopoverTitle className="!text-sm">全息镀膜与观赏面</GlassPopoverTitle>
-                          <span className="print-foil-current">{activeFoilLabel}</span>
+                          <GlassPopoverTitle className="!text-sm">
+                            {flipped && backMode === 'collector-back' ? '典藏卡背与观赏面' : '全息镀膜与观赏面'}
+                          </GlassPopoverTitle>
+                          <span className="print-foil-current">
+                            {flipped && backMode === 'collector-back' ? activeBackEdition.labelCn : activeFoilLabel}
+                          </span>
                           <GlassPopoverClose
                             aria-label="关闭工艺面板"
                             className="!h-7 !w-7 shrink-0 !p-0"
@@ -662,28 +689,43 @@ export default function PrintAlbum() {
                           options={faceOptions}
                           highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
                         />
-                        <div role="group" aria-label="镀膜工艺" className="print-foil-grid glass-scroll">
-                          {foilOptions.map((option) => (
-                            <button
-                              type="button"
-                              key={option.id ?? 'original'}
-                              aria-pressed={foilOverride === option.id}
-                              onClick={() => {
-                                setFoilOverride(option.id);
-                                if (flipped && backMode === 'collector-back') setFlipped(false);
-                                if (!soundMuted) foley.playInspectPop();
+                        {flipped && backMode === 'collector-back' ? (
+                          <div className="max-h-[min(46dvh,320px)] overflow-auto pr-0.5 glass-scroll">
+                            <CardBackPicker
+                              card={activeCard}
+                              value={backOverride}
+                              density="compact"
+                              onChange={(nextId, edition) => {
+                                saveCardBackOverride(activeCard, nextId);
+                                setBackOverride(nextId);
+                                if (!soundMuted) foley.playShimmer(edition.tier === 'collector-rare');
                               }}
-                            >
-                              <i
-                                aria-hidden="true"
-                                style={{ background: option.id ? foilSamples[option.id] : undefined }}
+                            />
+                          </div>
+                        ) : (
+                          <div role="group" aria-label="镀膜工艺" className="print-foil-grid glass-scroll">
+                            {foilOptions.map((option) => (
+                              <button
+                                type="button"
+                                key={option.id ?? 'original'}
+                                aria-pressed={foilOverride === option.id}
+                                onClick={() => {
+                                  setFoilOverride(option.id);
+                                  if (flipped && backMode === 'collector-back') setFlipped(false);
+                                  if (!soundMuted) foley.playInspectPop();
+                                }}
                               >
-                                {!option.id && <img src={activeCard.coverImageSrc} alt="" />}
-                              </i>
-                              <span>{option.label}</span>
-                            </button>
-                          ))}
-                        </div>
+                                <i
+                                  aria-hidden="true"
+                                  style={{ background: option.id ? foilSamples[option.id] : undefined }}
+                                >
+                                  {!option.id && <img src={activeCard.coverImageSrc} alt="" />}
+                                </i>
+                                <span>{option.label}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </GlassPopoverContent>
                     </GlassPopover>
 
@@ -926,6 +968,7 @@ export default function PrintAlbum() {
                 flipped={flipped}
                 loupeEnabled={loupe}
                 foilOverride={foilOverride}
+                backOverride={backOverride}
                 backMode={backMode}
                 presentation="modal"
                 showLayersLink={false}
@@ -933,6 +976,7 @@ export default function PrintAlbum() {
                 onFlippedChange={setFlipped}
                 onLoupeChange={setLoupe}
                 onFoilChange={setFoilOverride}
+                onBackOverrideChange={setBackOverride}
                 onBackModeChange={setBackMode}
                 onRenderModeChange={(mode: CardRenderMode) => setHolo3d(mode === '3d')}
                 onTypographyChange={setShowTypography}

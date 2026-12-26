@@ -14,6 +14,7 @@ import {
   createCardFaceGeometry,
   createCollectorBackMaterial,
   createParallaxCardMaterial,
+  syncCollectorBackMaterial,
 } from '../shaders/cardShaders';
 import {
   attachStudioLights,
@@ -21,6 +22,13 @@ import {
   createStudioEnvironment,
 } from '../shaders/shadowShaders';
 import { buildCardTextureBundle } from '../textures/deckArtGenerator';
+import {
+  CARD_BACK_EDITIONS,
+  isCardBackId,
+  resolveDefaultCardBack,
+  type CardBackEdition,
+} from '../textures/cardBackEditions';
+import { useCardBack } from '../../cardBacks';
 import { createGradedAcrylicSlab } from '../physics/gradedSlabBuilder';
 import type { ParallaxCardViewerProps } from '../types';
 import { createCardPreview } from './cardPreview';
@@ -61,6 +69,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
   flipped = false,
   onFlippedChange,
   foilOverride = null,
+  backOverride,
   renderMode = '3d',
   showTypography = true,
   loupeEnabled = false,
@@ -97,6 +106,18 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
 
   const foilOverrideRef = useRef(foilOverride);
   foilOverrideRef.current = foilOverride;
+
+  const resolvedBackEdition = useCardBack(card, backOverride);
+  const backEditionRef = useRef<CardBackEdition>(resolvedBackEdition);
+  backEditionRef.current = resolvedBackEdition;
+
+  const backControlRef = useRef<{
+    setBackEdition: (edition: CardBackEdition) => void;
+  } | null>(null);
+
+  useEffect(() => {
+    backControlRef.current?.setBackEdition(resolvedBackEdition);
+  }, [resolvedBackEdition]);
 
   const renderModeRef = useRef(renderMode);
   renderModeRef.current = renderMode;
@@ -227,11 +248,20 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     scene.add(shadowMesh);
 
     const [title, subtitle] = card.title.split(' · ');
-    const bundle = buildCardTextureBundle({
-      ...card,
-      title, subtitle,
-      coverImageSrc: undefined,
-    });
+    const initialBackEdition = backEditionRef.current
+      ?? (backOverride && isCardBackId(backOverride)
+        ? CARD_BACK_EDITIONS[backOverride]
+        : resolveDefaultCardBack(card));
+    const bundle = buildCardTextureBundle(
+      {
+        ...card,
+        title,
+        subtitle: card.subtitle || subtitle,
+        coverImageSrc: undefined,
+      },
+      undefined,
+      initialBackEdition,
+    );
     const drawPreview = createCardPreview(preview, card, bundle);
     let layersReady = false;
     let usePreview = !gpu || gpu.lost;
@@ -242,7 +272,15 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       layersReady = true;
     });
     // The custom GLSL output is display-referred, so sample the artwork in its original sRGB values.
-    for (const tex of [bundle.farTex, bundle.midTex, bundle.nearTex, bundle.foreTex, bundle.textTex, bundle.backTex]) {
+    for (const tex of [
+      bundle.farTex,
+      bundle.midTex,
+      bundle.nearTex,
+      bundle.foreTex,
+      bundle.textTex,
+      bundle.backTex,
+      bundle.backMaskTex,
+    ]) {
       tex.colorSpace = THREE.NoColorSpace;
     }
     const crop = card.closeupCrop ?? { cx: 0.5, cy: 0.3, span: 0.42 };
@@ -250,7 +288,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
 
     const bodyGeo = createCardExtrudeGeometry();
     const faceGeo = createCardFaceGeometry();
-    const edgeMat = createCardEdgeMaterial(Boolean(card.isChase));
+    const edgeMat = createCardEdgeMaterial(Boolean(card.isChase), bundle.backEdition.shader.edgeHex);
     const material = {
       ...bundle,
       parallaxScale: card.parallaxDepth ?? 1.0,
@@ -267,7 +305,26 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     const closeupMat = createParallaxCardMaterial({ ...material, faceMode: 'closeup', hasFore: false, hasText: false });
     frontMat.defines.CARD_INSPECTION = 1;
     closeupMat.defines.CARD_INSPECTION = 1;
-    const collectorMat = createCollectorBackMaterial(bundle.backTex, Boolean(card.isChase));
+    const collectorMat = createCollectorBackMaterial(
+      bundle.backTex,
+      Boolean(card.isChase),
+      bundle.backMaskTex,
+      bundle.backEdition,
+    );
+
+    backControlRef.current = {
+      setBackEdition: (nextEdition: CardBackEdition) => {
+        bundle.updateBackEdition(nextEdition);
+        syncCollectorBackMaterial(
+          collectorMat,
+          bundle.backTex,
+          bundle.backMaskTex,
+          nextEdition,
+          Boolean(card.isChase),
+        );
+        edgeMat.color.setHex(nextEdition.shader.edgeHex);
+      },
+    };
 
     const assembly = new THREE.Group();
     const cardGroup = new THREE.Group();
@@ -956,6 +1013,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       window.cancelAnimationFrame(rafId);
       if (pendingFlipTimer !== null) window.clearTimeout(pendingFlipTimer);
       zoomControlRef.current = null;
+      backControlRef.current = null;
       ro.disconnect();
       wrap.removeEventListener('wheel', onWheel);
       wrap.removeEventListener('pointerdown', onPointerDown);

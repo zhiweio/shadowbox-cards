@@ -6,6 +6,8 @@ import { cardKey, collectCard, useCollection } from '@/lib/collection';
 import { dealRound, flipCard, localDay, pairCounts, personalBest, prizeFor, recordWin, type MatchMode } from '@/lib/match';
 import { defaultParallaxFoley as sound } from '@/lib/parallax-cards/audio/packFoleySynth';
 import { UNIQUE_MASTER_CARDS } from '@/lib/parallax-cards/presets/packRegistry';
+import { getCardBackSvgUrl } from '@/lib/parallax-cards/textures/cardBackArt';
+import { resolveMatchBoardCardBack } from '@/lib/parallax-cards/textures/cardBackEditions';
 import type { ParallaxCardItem } from '@/lib/parallax-cards/types';
 import { splitCardTitle } from '@/lib/typography';
 import '@/styles/match.css';
@@ -94,6 +96,18 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
   const expired = !!day && day !== today;
   const done = matched.size === pairs;
   const untouched = !moves && !open.length;
+  const boardBack = useMemo(
+    () => resolveMatchBoardCardBack(day ? `daily-${day}` : `free-${pairs}-${deal}`),
+    [day, pairs, deal],
+  );
+  const boardBackStyle = useMemo(
+    () => ({
+      '--match-back-bg': boardBack.palette.stock,
+      '--match-back-foil': boardBack.palette.foil,
+      '--match-back-art': `url("${getCardBackSvgUrl(boardBack.id)}")`,
+    }) as CSSProperties,
+    [boardBack],
+  );
 
   const modeOptions = useMemo(
     () =>
@@ -257,7 +271,7 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
           </div>
         </div>
 
-        <div key={deal} className="match-board" role="group" aria-label="翻牌区">
+        <div key={deal} className="match-board" role="group" aria-label={`翻牌区，本局卡背：${boardBack.labelCn}`} style={boardBackStyle}>
           {board.map((card, index) => {
             const paired = matched.has(card);
             const revealed = paired || open.includes(index);

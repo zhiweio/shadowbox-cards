@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Sparkle } from './Icons';
+import { useCardBack } from '@/lib/cardBacks';
 import { characterFor } from '@/lib/editions';
 import { foilSamples, getFinish } from '@/lib/foils';
+import { getCardBackSvgUrl } from '@/lib/parallax-cards/textures/cardBackArt';
 import type { ParallaxCardItem } from '@/lib/parallax-cards/types';
 import { splitCardTitle } from '@/lib/typography';
 import '@/styles/foil.css';
@@ -52,6 +54,19 @@ interface PrintProps {
 export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }: PrintProps) {
   const { cn, en } = characterFor(card);
   const finish = getFinish(card);
+  const backEdition = useCardBack(card);
+  const backArtUrl = center ? getCardBackSvgUrl(backEdition.id) : '';
+  const backIsRare = backEdition.tier === 'collector-rare';
+  const backVars = {
+    '--reverse-bg': backEdition.palette.stock,
+    '--reverse-plate': backEdition.palette.plateBg,
+    '--reverse-ink': backEdition.palette.plateInk,
+    '--reverse-sub': backEdition.palette.plateSub,
+    '--reverse-foil': backEdition.palette.foil,
+    '--reverse-bright': backEdition.palette.foilBright,
+    '--reverse-gem': backEdition.palette.gem,
+    '--reverse-art': backArtUrl ? `url("${backArtUrl}")` : undefined,
+  } as CSSProperties;
   const plate = useRef<HTMLSpanElement>(null);
   const [failed, setFailed] = useState(false);
   const [tilting, setTilting] = useState(false);
@@ -140,13 +155,32 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
             </span>
           </>}
         </span>
-        {center && <span className="foil-side foil-reverse">
-          <span className="reverse-brand" lang="en">Shadowbox</span>
-          <span className="reverse-imprint">
-            <span className="reverse-title">{splitCardTitle(card.title).primary}</span>
-            <span className="reverse-code">{card.code}　{card.rarity}</span>
+        {center && (
+          <span
+            className="foil-side foil-reverse"
+            data-back-tier={backEdition.tier}
+            data-back-id={backEdition.id}
+            style={backVars}
+          >
+            <span className="reverse-sheen" aria-hidden="true" />
+            {backIsRare && backEdition.rareBadge ? (
+              <span className="reverse-rare-crest">
+                <Spark />
+                <span>{backEdition.rareBadge}</span>
+                <small>{backEdition.labelCn}</small>
+              </span>
+            ) : (
+              <span className="reverse-brand">
+                <span lang="en">Shadowbox</span>
+                <small>{backEdition.labelCn}</small>
+              </span>
+            )}
+            <span className="reverse-imprint">
+              <span className="reverse-title">{splitCardTitle(card.title).primary}</span>
+              <span className="reverse-code">{card.code}　{card.rarity}</span>
+            </span>
           </span>
-        </span>}
+        )}
       </span>
     </span>
   );
