@@ -55,6 +55,8 @@
     margin-top: 3px;
     line-height: 1.3;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .inspection-head b { color: var(--sky-accent); font-weight: 740; }
   .inspection-head p > span { display: flex; align-items: center; }

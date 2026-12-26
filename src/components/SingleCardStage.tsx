@@ -106,6 +106,7 @@ export function SingleCardStage({
   const dark = studioTheme === 'obsidian';
   const accentHex = dark ? '#ffcf58' : '#2462eb';
   const barSize = compact ? 'md' : 'lg';
+  const toolSize = compact ? 'sm' : 'lg';
   const iconSquare = compact ? 'w-10 !px-0' : 'w-12 !px-0';
   const is3D = renderMode === '3d';
   const activeFoilId = foilOverride ?? card.foilFinish ?? (card.isChase ? 'chase-engraved' : 'enamel');
@@ -234,7 +235,7 @@ export function SingleCardStage({
             <p>
               <b>{card.rarity}</b>
               <span>{card.code}</span>
-              {is3D && activeFoilLabel && <span>{activeFoilLabel}</span>}
+              {!compact && is3D && activeFoilLabel && <span>{activeFoilLabel}</span>}
               {multi && <span>{current + 1} / {deck.length}</span>}
             </p>
           </div>
@@ -329,8 +330,8 @@ export function SingleCardStage({
             />
           )}
 
-          <GlassButtonGroup aria-label="精赏工具" size={barSize} className="inspection-tools-group">
-            <GlassButtonGroup aria-label="光学缩放" size={barSize}>
+          <GlassButtonGroup aria-label="精赏工具" size={toolSize} className="inspection-tools-group">
+            <GlassButtonGroup aria-label="光学缩放" size={toolSize}>
               <GlassButtonGroupItem
                 aria-label="缩小"
                 title="缩小 (−)"
@@ -341,7 +342,7 @@ export function SingleCardStage({
                 <Minus />
               </GlassButtonGroupItem>
               <GlassButtonGroupItem
-                className="inspection-dial !px-2.5"
+                className={`inspection-dial ${compact ? '!px-1.5' : '!px-2.5'}`}
                 aria-label={`当前缩放 ${zoomPercent}%，点击${zoomPercent === 100 ? '放大' : '还原'}`}
                 title="左右拖动缩放，按 0 还原"
                 onPointerDown={event => {
@@ -379,7 +380,7 @@ export function SingleCardStage({
               </GlassButtonGroupItem>
             </GlassButtonGroup>
 
-            <GlassButtonGroup aria-label="检视操作" size={barSize}>
+            <GlassButtonGroup aria-label="检视操作" size={toolSize}>
               {compact && (
                 <GlassButtonGroupItem
                   onClick={() => changeRenderMode(is3D ? '2d' : '3d')}
@@ -389,7 +390,7 @@ export function SingleCardStage({
                   className={`!px-2 !gap-1 ${is3D ? 'glass-pill-active' : ''}`}
                 >
                   {is3D ? <Sparkles /> : <Layers />}
-                  <span className="text-xs font-bold">{is3D ? '3D' : '2D'}</span>
+                  <span className="text-[11px] font-bold">{is3D ? '3D' : '2D'}</span>
                 </GlassButtonGroupItem>
               )}
               <GlassButtonGroupItem
