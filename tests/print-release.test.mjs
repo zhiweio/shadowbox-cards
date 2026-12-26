@@ -89,6 +89,7 @@ test('only the approved edition can be uploaded and an existing immutable object
 test('manifest replacement requires both the planned digest and the current ETag', async () => {
   const { request } = fixture()
   assert.equal((await request(manifest, '{}')).status, 412)
+  assert.equal((await request(manifest, '{}', { 'if-match': 'W/"abcd"' })).status, 412)
   assert.equal((await request(manifest, '{}', { 'if-match': '"1234"' })).status, 412)
   assert.equal((await request(manifest, '[]', { 'if-match': '"abcd"' })).status, 412)
   assert.equal((await request(manifest, '{}', { 'if-match': '"abcd"' })).status, 200)

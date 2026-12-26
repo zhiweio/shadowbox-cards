@@ -121,7 +121,8 @@ async function upload(mode, delta) {
     throw Error('Invalid or expired sync session')
   const endpoint = 'https://' + name + '.zhiweio.workers.dev/'
   const headers = { Authorization: token }
-  const get = () => send(endpoint + key, { headers })
+  // Edge compression can weaken the R2 ETag. If-Match requires its strong form.
+  const get = () => send(endpoint + key, { headers: { ...headers, 'Accept-Encoding': 'identity' } })
   const before = await get()
   const etag = before.headers.get('etag')
   const current = await before.json()
@@ -154,9 +155,10 @@ async function upload(mode, delta) {
     return
   }
   const proof = read(base + receipt)
-  if (proof.files !== files(delta).length || proof.manifest !== digest(data) || !etag)
+  if (proof.files !== files(delta).length || proof.manifest !== digest(data))
     throw Error('Upload unfinished')
   if (!isDeepStrictEqual(current, JSON.parse(data))) {
+    if (!etag || !/^"[0-9a-f-]+"$/.test(etag)) throw Error('Missing strong manifest ETag')
     if (!isDeepStrictEqual(current, read(base + name + '-previous.json')))
       throw Error('Remote changed. Rebuild the manifest.')
     await put(key, data, { 'Content-Type': 'application/json', 'If-Match': etag })
