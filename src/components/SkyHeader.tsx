@@ -1,32 +1,19 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import Gallery from 'kubai-icons-react/line/icons/gallery-horizontal';
-import Cards from 'kubai-icons-react/line/icons/gamepad';
-import Book from 'kubai-icons-react/line/icons/book-open';
-import Gem from 'kubai-icons-react/line/icons/gem';
 import {
-  ChevronRight, Compass, EyeOff, Layers3,
-  Moon, Search, Settings, Sun, Type, Volume2, VolumeX, X,
-} from 'lucide-react';
+  BookOpen, ChevronRight, Compass, EyeOff, GalleryHorizontal, Gamepad, Gem, Layers,
+  Moon, Package, Search, Settings, Sun, ToggleIcon, Type, Volume2, VolumeX, X,
+} from './Icons';
 import type { Page } from '@/lib/navigation';
 import { Tooltip } from './Tooltip';
 import { SurfaceDialog } from './SurfaceDialog';
 
 const sections = [
-  ['cards', '卡牌展厅', Gallery],
-  ['pack', '拆卡包', PackMark],
-  ['match', '翻牌挑战', Cards],
-  ['vault', '我的卡册', Book],
+  ['cards', '卡牌展厅', GalleryHorizontal],
+  ['pack', '拆卡包', Package],
+  ['match', '翻牌挑战', Gamepad],
+  ['vault', '我的卡册', BookOpen],
   ['library', '工艺坊', Gem],
 ] as const;
-
-export function PackMark({ size = 21 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeWidth="1.7" stroke="currentColor" strokeLinejoin="round" aria-hidden>
-      <path d="M4.5 2h15l-.55 3.5v13l.55 3.5h-15l.55-3.5v-13ZM5 5.5h14m-14 13h14" />
-      <path d="M12 7.4c.75 3.1 1.4 3.8 4.3 4.6-2.9.8-3.55 1.5-4.3 4.6-.75-3.1-1.4-3.8-4.3-4.6 2.9-.8 3.55-1.5 4.3-4.6Z" fill="currentColor" strokeWidth=".55"/>
-    </svg>
-  );
-}
 
 interface HeaderProps {
   page: Page;
@@ -140,7 +127,7 @@ export function SkyHeader({ page, viewKey, dark, muted, onPage, onSearch, onThem
         onFocusCapture={event => { if (event.target.matches(':focus-visible')) dock.expand(); }}>
         {sections.map(([id, label, Icon]) => (
           <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => select(id)}>
-            {Icon === PackMark ? <PackMark size={20}/> : <Icon size={20} variant="line-duo" strokeWidth={2} trigger="none" aria-hidden/>}
+            <Icon size={20} variant="line-duo" strokeWidth={2} />
             <span>{label}</span>
           </button>
         ))}
@@ -151,10 +138,10 @@ export function SkyHeader({ page, viewKey, dark, muted, onPage, onSearch, onThem
         </Tooltip>
         <i aria-hidden/>
         <Tooltip label={sound} shortcut="M">
-          <button aria-label={sound} onClick={onSound}>{muted ? <VolumeX size={21}/> : <Volume2 size={21}/>}</button>
+          <button aria-label={sound} onClick={onSound}><ToggleIcon active={muted} on={VolumeX} off={Volume2} size={21}/></button>
         </Tooltip>
         <Tooltip label={theme} shortcut="T">
-          <button aria-label={theme} onClick={onTheme}>{dark ? <Sun size={21}/> : <Moon size={21}/>}</button>
+          <button aria-label={theme} onClick={onTheme}><ToggleIcon active={dark} on={Sun} off={Moon} size={21}/></button>
         </Tooltip>
         <Tooltip label="设置与玩法">
           <button aria-label="设置与玩法" onClick={onSettings} aria-haspopup="dialog"><Settings size={21}/></button>
@@ -185,7 +172,7 @@ export function Preferences(props: SettingsProps) {
   const switches = [
     ['夜景', Moon, props.dark, props.onTheme, 'T'],
     ['交互音效', Volume2, !props.muted, props.onSound, 'M'],
-    ['立体视差', Layers3, props.stereo, props.onStereo, '2'],
+    ['立体视差', Layers, props.stereo, props.onStereo, '2'],
     ['卡面铭文', Type, props.printed, props.onPrint, 'X'],
     ['随设备倾斜', Compass, props.gyro, props.onGyro, ''],
   ] as const;
@@ -205,17 +192,17 @@ export function Preferences(props: SettingsProps) {
           );
         })}
         {props.gyroDenied && <p role="status">暂时无法使用陀螺仪，请在浏览器中允许访问动作与方向。</p>}
-        {props.onHide && <button className="preference-item" onClick={props.onHide}>
+        {props.onHide && <button className="preference-item" data-kubai-trigger onClick={props.onHide}>
           <span><EyeOff/>隐藏界面</span><span><kbd>H</kbd><ChevronRight/></span>
         </button>}
         <details>
-          <summary>怎么集齐卡牌？</summary>
+          <summary><ChevronRight size={16} />怎么集齐卡牌？</summary>
           <p>每次免费拆出三张不同的卡。只要当前卡包还没集齐，就至少有一张新卡。点爱心许愿，未获得的心愿卡在抽取时有三倍权重。</p>
           <p>翻牌挑战中，记住位置并找出所有配对。通关会优先送出一张还未获得的心愿卡。</p>
           <p>相同画面在不同卡包中只计一张。进度、心愿、镀膜和最佳步数保存在当前浏览器，清除网站数据会清空记录。</p>
         </details>
         <details>
-          <summary>手势与快捷键</summary>
+          <summary><ChevronRight size={16} />手势与快捷键</summary>
           <p>左右拖动或按方向键切卡，点击中央卡牌放大。精赏时双击或双指缩放，按 F 翻面，L 打开放大镜，0 重置缩放。</p>
           <p>按 [ 和 ] 切换卡包，按 / 或 ⌘ K 搜索。按 G 切换展墙，按 H 隐藏或恢复界面，Esc 返回。</p>
         </details>

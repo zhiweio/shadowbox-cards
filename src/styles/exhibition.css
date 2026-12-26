@@ -33,7 +33,7 @@
   transition:transform .3s var(--ease-flight),color .25s;
 }
 .edition-title {position:relative;letter-spacing:.13em;padding-left:.13em}
-.edition-title svg {position:absolute;top:50%;right:-.5em;transform:translateY(-36%);width:.42em;height:.42em;stroke-width:2;transition:transform .28s}
+.edition-title svg {position:absolute;top:50%;right:-.5em;transform:translateY(-36%);width:.42em;height:.42em}
 .heading-rule {
   display:flex;
   align-items:center;
@@ -44,11 +44,9 @@
 .heading-rule:last-child {transform:rotate(180deg)}
 .heading-rule::before {content:'';flex:1;height:1px;background:currentColor;opacity:.72}
 .heading-rule::after {content:'';order:-1;width:5px;aspect-ratio:1;rotate:45deg;border:1px solid currentColor}
-.heading-rule svg {width:.4em;transition:transform .45s var(--ease-flight)}
+.heading-rule svg {width:.4em}
 @media (hover:hover) {
   .edition-heading button:hover {color:var(--sky-accent)}
-  .edition-heading button:hover .heading-rule svg {transform:rotate(90deg) scale(1.25)}
-  .edition-heading button:hover .edition-title svg {transform:translateY(-10%)}
 }
 .edition-heading button:active {transform:scale(.97)}
 .edition-heading p {
@@ -187,13 +185,7 @@
 .star-water svg {position:absolute;bottom:6%;left:16%;width:1.65%}
 .star-water svg:last-child {left:auto;right:20%;bottom:8%;width:1.2%}
 .stage-arrow {position:absolute;top:50%;translate:0 -50%;z-index:5;width:clamp(46px,3.95vw,64px)}
-.stage-arrow svg {width:48%;height:48%;stroke-width:1.6;transition:translate .28s var(--ease-flight)}
-@media (hover:hover) {
-  .stage-arrow.prev:hover svg {translate:-2px 0}
-  .stage-arrow.next:hover svg {translate:2px 0}
-  .launch-pack:hover .cta-star {transform:rotate(90deg) scale(1.3)}
-  .launch-pack:hover svg:first-child {transform:rotate(-9deg)}
-}
+.stage-arrow svg {width:48%;height:48%}
 .stage-arrow.prev {left:calc(var(--gutter) + var(--safe-left))}
 .stage-arrow.next {right:calc(var(--gutter) + var(--safe-right))}
 .stage-foot {
@@ -210,13 +202,9 @@
 .star-pages>span:last-child {color:var(--ink-muted)}
 .page-points {display:flex;align-items:center;max-width:min(58vw,420px)}
 .page-points button {height:34px;width:clamp(15px,1.52vw,24px);display:grid;place-items:center;position:relative;color:var(--ink-secondary)}
-.page-points button i {display:block;width:6px;height:6px;border-radius:50%;opacity:.63;background:currentColor;transition:transform .35s var(--ease-flight),opacity .2s}
-@media (hover:hover) {
-  .page-points button:hover i {opacity:1;transform:scale(1.5);color:var(--sky-accent)}
-}
-.page-points button:active i {opacity:1;transform:scale(.8);color:var(--sky-accent)}
-.page-points button[aria-current] i {opacity:1;color:var(--sky-accent)}
-.page-points button[aria-current] i {width:13px;height:15px;transform:scale(1.08);clip-path:polygon(50% 0,64% 34%,100% 50%,64% 65%,50% 100%,36% 65%,0 50%,36% 34%)}
+.page-points svg {position:absolute;pointer-events:none}
+.page-points .kubai-icon-dot {opacity:.63;transition:opacity .2s}
+.page-points button:is(:hover,:focus-visible,[aria-current]) svg {opacity:1;color:var(--sky-accent)}
 .stage-commands,.view-tools {display:flex;justify-content:center;align-items:center}
 .stage-commands {gap:16px;--action:clamp(50px,6.9dvh,62px)}
 .stage-commands .icon-disc {width:var(--action);height:var(--action)}
@@ -251,7 +239,6 @@
   gap:12px;
   font-weight:650;
 }
-.launch-pack svg {transition:transform .32s var(--ease-flight)}
 .cta-star {width:12px;position:absolute;right:10%;top:21%;color:var(--on-accent);opacity:.9}
 .launch-pack::after {content:'';position:absolute;inset:3px;border:1px solid currentColor;opacity:.28;border-radius:inherit;pointer-events:none}
 .stage-controls {
@@ -361,7 +348,7 @@
   .page-points {max-width:min(68vw,360px)}
   .page-points button {width:clamp(24px,7.3vw,36px);height:40px}
   .page-points button[data-outside=true] {display:none}
-  .page-points button[data-more=true] i {width:4px;height:4px}
+  .page-points button[data-more=true] svg {width:16px;height:16px}
 }
 [data-quiet=true] .fan {--face:min(33vw,65cqh)}
 @media (orientation:portrait) {

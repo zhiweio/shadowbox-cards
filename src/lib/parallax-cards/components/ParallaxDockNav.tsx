@@ -14,15 +14,15 @@ import {
   DockIconPlay,
   DockIconStop,
   DockIconVault,
-  IconCompass,
-  IconEyeOff,
-  IconGallery,
-  IconMoon,
-  IconSliders,
-  IconSun,
-  IconTypography,
-  IconVolumeOff,
-  IconVolumeOn,
+  Compass,
+  EyeOff,
+  LayoutGrid,
+  Moon,
+  Sliders,
+  Sun,
+  Type,
+  VolumeX,
+  Volume2,
 } from '../../../components/Icons';
 import { ToggleSwitch } from '../../../components/ToggleSwitch';
 import type { CardRenderMode, StudioThemeMode } from '../types';
@@ -311,7 +311,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                     onChange={onToggleStudioTheme}
                     label="暗夜展柜模式"
                     shortcut="T"
-                    icon={isDark ? <IconMoon size={14} /> : <IconSun size={14} />}
+                    icon={isDark ? <Moon size={14} /> : <Sun size={14} />}
                   />
                 )}
 
@@ -321,7 +321,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                     onChange={onToggleRenderMode}
                     label="5 平面立体景箱"
                     shortcut="2"
-                    icon={<IconGallery size={14} />}
+                    icon={<LayoutGrid size={14} />}
                   />
                 )}
 
@@ -331,7 +331,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                     onChange={onToggleTypography}
                     label="玻璃表层铭文"
                     shortcut="X"
-                    icon={<IconTypography size={14} />}
+                    icon={<Type size={14} />}
                   />
                 )}
 
@@ -341,7 +341,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                     onChange={onToggleSound}
                     label="拟物声效"
                     shortcut="M"
-                    icon={soundMuted ? <IconVolumeOff size={14} /> : <IconVolumeOn size={14} />}
+                    icon={soundMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                   />
                 )}
 
@@ -350,7 +350,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                     checked={gyroEnabled}
                     onChange={onToggleGyro}
                     label="陀螺仪视差"
-                    icon={<IconCompass size={14} />}
+                    icon={<Compass size={14} />}
                   />
                 )}
               </div>
@@ -369,7 +369,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                     className="btn-tactile btn-tactile-ghost squircle flex w-full items-center justify-between rounded-[var(--radius-md)] px-3 py-2.5 text-left text-[var(--type-0)] font-medium text-[var(--ink-primary)] cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5">
-                      <IconEyeOff size={15} className="text-[var(--ink-secondary)]" />
+                      <EyeOff size={15} className="text-[var(--ink-secondary)]" />
                       <span>纯净录屏模式</span>
                     </span>
                     <kbd
@@ -395,7 +395,7 @@ export const ParallaxDockNav: React.FC<ParallaxDockNavProps> = ({
                   className="btn-tactile btn-tactile-ghost squircle flex w-full items-center justify-between rounded-[var(--radius-md)] px-3 py-2.5 text-left text-[var(--type-0)] font-medium text-[var(--ink-primary)] cursor-pointer"
                 >
                   <span className="flex items-center gap-2.5">
-                    <IconSliders size={15} className="text-[var(--ink-secondary)]" />
+                    <Sliders size={15} className="text-[var(--ink-secondary)]" />
                     <span>工艺与声学工坊</span>
                   </span>
                   <span className="text-[var(--type--1)] text-[var(--ink-muted)]">工坊</span>

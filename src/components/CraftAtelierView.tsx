@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  AudioLines, Check, ChevronDown, ChevronLeft, ChevronRight, FlipHorizontal2, Gem,
-  Orbit, RefreshCw, RotateCcw, ScanSearch, ShieldCheck, Type, Volume2,
-} from 'lucide-react';
+  AudioLines, Check, ChevronDown, ChevronLeft, ChevronRight, Rotate3d, Gem,
+  Orbit, RotateCw, RotateCcw, ScanSearch, ShieldCheck, Type, Volume2,
+} from './Icons';
 import { characterFor, editionName } from '@/lib/editions';
 import { foilOptions, getFinish, saveFinish, foilSamples } from '@/lib/foils';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
@@ -182,7 +182,7 @@ export function CraftAtelierView({
             </button>}
           </div>
           <div className="atelier-quick">
-            <button aria-pressed={flipped} onClick={() => { setLens(false); setFlipped(!flipped); }}><FlipHorizontal2/>翻面</button>
+            <button aria-pressed={flipped} onClick={() => { setLens(false); setFlipped(!flipped); }}><Rotate3d/>翻面</button>
             <button aria-pressed={lens} onClick={() => { setFlipped(false); setLens(!lens); }}><ScanSearch/>放大镜</button>
             <button aria-pressed={slab} onClick={() => { setSlab(!slab); if (soundEnabled) defaultParallaxFoley.playSlabLock(); }}><ShieldCheck/>评级壳</button>
           </div>
@@ -210,7 +210,7 @@ export function CraftAtelierView({
             <button className="letter-sample" onClick={() => setReplay(replay + 1)} aria-label="重播铭文动效">
               <KineticSerifTitle text={primary} slices={5} as="span" key={replay} externalShearPx={shear * 12}/>
               <span>{secondary}</span>
-              <RefreshCw size={16}/>
+              <RotateCw size={16}/>
             </button>
             <label className="shear-control">字形错位
               <input type="range" value={shear} min="-1" max="1" step=".01" onChange={event => setShear(Number(event.target.value))}/>

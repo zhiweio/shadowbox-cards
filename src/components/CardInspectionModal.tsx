@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, type ComponentProps } from 'react';
 import type { CardFoilFinish } from '@/lib/parallax-cards/types';
+import { LoaderCircle } from './Icons';
 import { SurfaceDialog } from './SurfaceDialog';
 import { getFinish } from '@/lib/foils';
 
@@ -19,7 +20,7 @@ export function CardInspectionModal(props: InspectionProps) {
 
   return (
     <SurfaceDialog className="inspection-dialog" label={'精赏 ' + props.card.title.split('·')[0]} onDismiss={props.onClose}>
-      <Suspense fallback={<div className="sky-loading" role="status">正在展开卡牌</div>}>
+      <Suspense fallback={<div className="sky-loading" role="status"><LoaderCircle size={28}/>正在展开卡牌</div>}>
         <SingleCardStage
           {...props}
           presentation="modal"

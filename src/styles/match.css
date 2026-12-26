@@ -35,7 +35,7 @@
   letter-spacing: .04em;
 }
 
-.match-heading h1 svg { width: 1.3em; }
+.match-heading h1 svg { color: var(--gold); --kl-fill: var(--print-brass); }
 .match-heading p {
   margin-top: 12px;
   color: var(--ink-secondary);
@@ -87,7 +87,7 @@
 
 .match-score span { gap: 4px; white-space: nowrap; }
 .match-score strong { font-size: 24px; line-height: 1.2; color: var(--ink-primary); }
-.match-score svg { color: var(--ink-primary); fill: var(--print-brass); }
+.match-score svg { color: var(--ink-primary); --kl-fill: var(--print-brass); }
 .match-feedback svg { color: var(--danger); }
 
 .match-feedback {

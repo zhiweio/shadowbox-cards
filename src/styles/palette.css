@@ -60,7 +60,7 @@
 .pack-palette:has(input:focus) .pack-result[data-cursor=true] { background: var(--surface-active); }
 .palette-select { min-width: 0; flex: 1; gap: 16px; text-align: left; padding-block: 8px; white-space: normal; }
 .palette-select strong { gap: 6px; font-size: 16px; line-height: 1.55; }
-.palette-select strong svg { color: var(--sky-accent); stroke-width: 2.6; }
+.palette-select strong svg { color: var(--sky-accent); }
 .palette-select small { font-size: 13px; color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
 .palette-select img {
   width: 44px;

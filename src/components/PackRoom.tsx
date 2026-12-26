@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  ArrowLeftRight, ArrowUpRight, Boxes, ChevronLeft, ChevronRight, Gem, Heart, Orbit,
-  PackageOpen, Play, Scissors, Slice, Sparkle, Square, Zap,
-} from 'lucide-react';
+  ArrowLeftRight, ArrowUpRight, ChevronLeft, ChevronRight, Heart, Package, Play, Sparkle, Stop, VfxIcon,
+} from './Icons';
 import { cardKey, collectPack, drawPack, useCollection } from '@/lib/collection';
 import { editionName } from '@/lib/editions';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
@@ -25,12 +24,12 @@ interface PackRoomProps extends ParallaxPackExperienceProps {
 }
 
 const effects = {
-  slash: { icon: Slice, name: '刀光', ms: 590 },
-  lightning: { icon: Zap, name: '雷霆', ms: 730 },
-  voxel: { icon: Boxes, name: '像素', ms: 1040 },
-  crystal: { icon: Gem, name: '晶碎', ms: 790 },
-  vortex: { icon: Orbit, name: '星门', ms: 830 },
-  classic: { icon: Scissors, name: '撕条', ms: 540 },
+  slash: { name: '刀光', ms: 590 },
+  lightning: { name: '雷霆', ms: 730 },
+  voxel: { name: '像素', ms: 1040 },
+  crystal: { name: '晶碎', ms: 790 },
+  vortex: { name: '星门', ms: 830 },
+  classic: { name: '撕条', ms: 540 },
 };
 
 const demoStages: Record<PackBeat, string> = {
@@ -230,7 +229,7 @@ export function PackRoom({
         {!hideChrome && (demoRunning ? (
           <footer className="pack-demo">
             <p><strong>{demoStages[demoBeat]}</strong>演示卡不计入卡册</p>
-            <button type="button" className="sky-glass" onClick={toggleDemo}><Square size={14} fill="currentColor" />结束演示</button>
+            <button type="button" className="sky-glass" onClick={toggleDemo}><Stop size={14} variant="fill" />结束演示</button>
           </footer>
         ) : (
           <div className="pack-menu">
@@ -244,7 +243,7 @@ export function PackRoom({
               <p>每包 {Math.min(cards.length, 3)} 张不重复{complete ? '，本套已集齐' : '，至少 1 张新卡'}</p>
               <button type="button" className="pack-progress" onClick={onOpenAlbum} disabled={!sealed}
                 aria-label={`查看卡册，${title}已收集 ${beforeDraw} / ${cards.length} 张`}>
-                <span>{complete ? <Sparkle fill="currentColor" size={16} /> : null} 已收集
+                <span>{complete ? <Sparkle variant="fill" size={16} /> : null} 已收集
                   <b>{beforeDraw}</b> / {cards.length}<ArrowUpRight size={15} /></span>
                 <span className="pack-meter" aria-hidden="true">
                   {cards.map((card, index) => <i key={card.id} data-lit={index < beforeDraw} />)}
@@ -254,7 +253,7 @@ export function PackRoom({
             <div className="pack-tools">
               <div className="pack-effects" role="group" aria-label="拆包特效">
                 {RIP_VFX_OPTIONS.map(option => {
-                  const { icon: Icon, name } = effects[option.id];
+                  const { name } = effects[option.id];
                   return (
                     <button type="button" key={option.id} aria-pressed={effect === option.id}
                       title={option.label} disabled={!sealed} onClick={() => {
@@ -262,20 +261,20 @@ export function PackRoom({
                         onRipVfxChange?.(option.id);
                         if (soundEnabled && option.id !== effect) defaultParallaxFoley.playInspectPop();
                       }}>
-                      <Icon size={21} strokeWidth={1.8} />{name}
+                      <VfxIcon archetype={option.id} size={21} variant="solid-tint" />{name}
                     </button>
                   );
                 })}
               </div>
               <div className="pack-actions">
                 <button type="button" className="sky-primary" disabled={!sealed} onClick={open}>
-                  <PackageOpen size={21} />{sealed ? '立即拆包' : '正在拆包'}
+                  <Package size={21} />{sealed ? '立即拆包' : '正在拆包'}
                 </button>
                 {!fallback && <button type="button" className="sky-glass" disabled={!sealed} onClick={toggleDemo}
                   title="观看拆包演示，不计入卡册"><Play size={16} />演示</button>}
               </div>
               <p className="pack-hint">
-                {wishing && sealed ? <><Heart size={15} fill="currentColor" />横划封口拆包，心愿卡更容易抽中</>
+                {wishing && sealed ? <><Heart size={15} variant="fill" trigger="parent" />横划封口拆包，心愿卡更容易抽中</>
                   : fallback ? '横划或点按卡包拆开' : '横划封口拆包，拖动包身旋转'}
               </p>
             </div>

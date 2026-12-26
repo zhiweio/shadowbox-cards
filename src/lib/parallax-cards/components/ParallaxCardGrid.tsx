@@ -30,7 +30,7 @@ import {
 } from '../shaders/shadowShaders';
 import { buildCardTextureBundle, type CardTextureBundle } from '../textures/deckArtGenerator';
 import type { ParallaxCardGridProps, ParallaxCardItem } from '../types';
-import { IconExpand, IconFlip } from '../../../components/Icons';
+import { Expand, Rotate3d } from '../../../components/Icons';
 
 interface CardRuntimeSlot {
   card: ParallaxCardItem;
@@ -676,7 +676,7 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
                         }}
                         className="glass-surface glass-interactive btn-tactile pill-round flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-default)] text-[var(--ink-primary)] cursor-pointer"
                       >
-                        <IconFlip size={14} />
+                        <Rotate3d size={14} />
                       </button>
                       {onInspectCard && (
                         <button
@@ -689,7 +689,7 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
                           }}
                           className="glass-surface glass-interactive btn-tactile pill-round flex h-8 items-center gap-1 rounded-full border border-[var(--border-default)] px-2.5 text-[var(--type--1)] font-semibold tracking-[var(--tracking-ui)] text-[var(--ink-primary)] cursor-pointer"
                         >
-                          <IconExpand size={13} />
+                          <Expand size={13} />
                           <span>精赏</span>
                         </button>
                       )}
@@ -706,7 +706,7 @@ export const ParallaxCardGrid: React.FC<ParallaxCardGridProps> = ({
                         }}
                         className="glass-surface glass-interactive btn-tactile pill-round flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-2.5 text-[var(--type--1)] font-semibold tracking-[var(--tracking-ui)] text-[var(--ink-primary)] cursor-pointer"
                       >
-                        <IconExpand size={13} />
+                        <Expand size={13} />
                         <span>精赏</span>
                       </button>
                     )

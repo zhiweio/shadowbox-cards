@@ -1,259 +1,171 @@
-/**
- * Unified Animated Icon Set powered by `kubai-icons-react` (kubai087/kubai-icons)
- * Direct per-icon subpath imports guarantee minimal bundle size and instant builds.
- * - Toolbar & control icons use `kubai-icons-react/line` (`strokeWidth={1.65}`, `trigger="auto"`).
- * - Bottom dock navigation uses `kubai-icons-react/duotone` (`trigger="auto"`, `--kd-b` adaptive tone).
- */
+import { useEffect, useState } from 'react';
+import type { KubaiIconComponent, KubaiIconProps } from 'kubai-icons-react';
+import KubaiArrowLeft from 'kubai-icons-react/line/icons/arrow-left';
+import KubaiArrowLeftRight from 'kubai-icons-react/line/icons/arrow-left-right';
+import KubaiArrowUpRight from 'kubai-icons-react/line/icons/arrow-up-right';
+import KubaiAudioLines from 'kubai-icons-react/line/icons/audio-lines';
+import KubaiBlocks from 'kubai-icons-react/line/icons/blocks';
+import KubaiBookOpen from 'kubai-icons-react/line/icons/book-open';
+import KubaiCalendarDays from 'kubai-icons-react/line/icons/calendar-days';
+import KubaiCheck from 'kubai-icons-react/line/icons/check';
+import KubaiChevronDown from 'kubai-icons-react/line/icons/chevron-down';
+import KubaiChevronLeft from 'kubai-icons-react/line/icons/chevron-left';
+import KubaiChevronRight from 'kubai-icons-react/line/icons/chevron-right';
+import KubaiCompass from 'kubai-icons-react/line/icons/compass';
+import KubaiCopy from 'kubai-icons-react/line/icons/copy';
+import KubaiDot from 'kubai-icons-react/line/icons/dot';
+import KubaiExpand from 'kubai-icons-react/line/icons/expand';
+import KubaiEye from 'kubai-icons-react/line/icons/eye';
+import KubaiEyeOff from 'kubai-icons-react/line/icons/eye-off';
+import KubaiFlame from 'kubai-icons-react/line/icons/flame';
+import KubaiGalleryHorizontal from 'kubai-icons-react/line/icons/gallery-horizontal';
+import KubaiGalleryHorizontalEnd from 'kubai-icons-react/line/icons/gallery-horizontal-end';
+import KubaiGamepad from 'kubai-icons-react/line/icons/gamepad';
+import KubaiGem from 'kubai-icons-react/line/icons/gem';
+import KubaiGift from 'kubai-icons-react/line/icons/gift';
+import KubaiHeart from 'kubai-icons-react/line/icons/heart';
+import KubaiImageOff from 'kubai-icons-react/line/icons/image-off';
+import KubaiLayers from 'kubai-icons-react/line/icons/layers';
+import KubaiLayoutGrid from 'kubai-icons-react/line/icons/layout-grid';
+import KubaiLoaderCircle from 'kubai-icons-react/line/icons/loader-circle';
+import KubaiMinus from 'kubai-icons-react/line/icons/minus';
+import KubaiMoon from 'kubai-icons-react/line/icons/moon';
+import KubaiOrbit from 'kubai-icons-react/line/icons/orbit';
+import KubaiPackage from 'kubai-icons-react/line/icons/package';
+import KubaiPlay from 'kubai-icons-react/line/icons/play';
+import KubaiPlus from 'kubai-icons-react/line/icons/plus';
+import KubaiRotate3d from 'kubai-icons-react/line/icons/rotate-3d';
+import KubaiRotateCcw from 'kubai-icons-react/line/icons/rotate-ccw';
+import KubaiRotateCw from 'kubai-icons-react/line/icons/rotate-cw';
+import KubaiScalpel from 'kubai-icons-react/line/icons/scalpel';
+import KubaiScan from 'kubai-icons-react/line/icons/scan';
+import KubaiScanSearch from 'kubai-icons-react/line/icons/scan-search';
+import KubaiScissors from 'kubai-icons-react/line/icons/scissors';
+import KubaiSearch from 'kubai-icons-react/line/icons/search';
+import KubaiSettings from 'kubai-icons-react/line/icons/settings';
+import KubaiShieldCheck from 'kubai-icons-react/line/icons/shield-check';
+import KubaiShuffle from 'kubai-icons-react/line/icons/shuffle';
+import KubaiSliders from 'kubai-icons-react/line/icons/sliders';
+import KubaiSparkle from 'kubai-icons-react/line/icons/sparkle';
+import KubaiSparkles from 'kubai-icons-react/line/icons/sparkles';
+import KubaiStop from 'kubai-icons-react/line/icons/stop';
+import KubaiSun from 'kubai-icons-react/line/icons/sun';
+import KubaiTrophy from 'kubai-icons-react/line/icons/trophy';
+import KubaiType from 'kubai-icons-react/line/icons/type';
+import KubaiVolume2 from 'kubai-icons-react/line/icons/volume-2';
+import KubaiVolumeX from 'kubai-icons-react/line/icons/volume-x';
+import KubaiX from 'kubai-icons-react/line/icons/x';
+import KubaiZap from 'kubai-icons-react/line/icons/zap';
 
-import React from 'react';
-import ArrowUpRight from 'kubai-icons-react/line/icons/arrow-up-right';
-import Check from 'kubai-icons-react/line/icons/check';
-import ChevronDown from 'kubai-icons-react/line/icons/chevron-down';
-import ChevronLeft from 'kubai-icons-react/line/icons/chevron-left';
-import ChevronRight from 'kubai-icons-react/line/icons/chevron-right';
-import Compass from 'kubai-icons-react/line/icons/compass';
-import Cube from 'kubai-icons-react/line/icons/cube';
-import Expand from 'kubai-icons-react/line/icons/expand';
-import EyeOff from 'kubai-icons-react/line/icons/eye-off';
-import Focus from 'kubai-icons-react/line/icons/focus';
-import Frame from 'kubai-icons-react/line/icons/frame';
-import GalleryHorizontal from 'kubai-icons-react/line/icons/gallery-horizontal';
-import Gem from 'kubai-icons-react/line/icons/gem';
-import LayoutGrid from 'kubai-icons-react/line/icons/layout-grid';
-import Library from 'kubai-icons-react/line/icons/library';
-import Minus from 'kubai-icons-react/line/icons/minus';
-import Moon from 'kubai-icons-react/line/icons/moon';
-import MoreHorizontal from 'kubai-icons-react/line/icons/more-horizontal';
-import Orbit from 'kubai-icons-react/line/icons/orbit';
-import Package from 'kubai-icons-react/line/icons/package';
-import PanelRight from 'kubai-icons-react/line/icons/panel-right';
-import Play from 'kubai-icons-react/line/icons/play';
-import Plus from 'kubai-icons-react/line/icons/plus';
-import Rotate3d from 'kubai-icons-react/line/icons/rotate-3d';
-import RotateCcw from 'kubai-icons-react/line/icons/rotate-ccw';
-import RotateCw from 'kubai-icons-react/line/icons/rotate-cw';
-import Scissors from 'kubai-icons-react/line/icons/scissors';
-import Search from 'kubai-icons-react/line/icons/search';
-import Sliders from 'kubai-icons-react/line/icons/sliders';
-import Sparkle from 'kubai-icons-react/line/icons/sparkle';
-import Stop from 'kubai-icons-react/line/icons/stop';
-import Sun from 'kubai-icons-react/line/icons/sun';
-import Type from 'kubai-icons-react/line/icons/type';
-import Volume2 from 'kubai-icons-react/line/icons/volume-2';
-import VolumeX from 'kubai-icons-react/line/icons/volume-x';
-import X from 'kubai-icons-react/line/icons/x';
-import Zap from 'kubai-icons-react/line/icons/zap';
-import ZoomIn from 'kubai-icons-react/line/icons/zoom-in';
-import ZoomOut from 'kubai-icons-react/line/icons/zoom-out';
-
-import DuoLayoutGrid from 'kubai-icons-react/duotone/icons/layout-grid';
-import DuoLibrary from 'kubai-icons-react/duotone/icons/library';
-import DuoMoreHorizontal from 'kubai-icons-react/duotone/icons/more-horizontal';
-import DuoPackage from 'kubai-icons-react/duotone/icons/package';
+import DuoGallery from 'kubai-icons-react/duotone/icons/layout-grid';
+import DuoMore from 'kubai-icons-react/duotone/icons/more-horizontal';
+import DuoPack from 'kubai-icons-react/duotone/icons/package';
 import DuoPlay from 'kubai-icons-react/duotone/icons/play';
 import DuoStop from 'kubai-icons-react/duotone/icons/stop';
+import DuoVault from 'kubai-icons-react/duotone/icons/library';
+import type { RipVfxArchetype } from '@/lib/parallax-cards/types';
 
-import type { RipVfxArchetype } from '@/lib/parallax-cards';
+type IconProps = Pick<KubaiIconProps, 'size' | 'className' | 'strokeWidth' | 'variant' | 'hover' | 'title'> & {
+  trigger?: 'auto' | 'parent';
+};
 
-export interface IconProps {
-  size?: number;
-  className?: string;
+// Kubai's auto trigger skips dots, checks and chevrons. Bind those and field icons to their parent.
+function animated(Glyph: KubaiIconComponent, trigger: IconProps['trigger'] = 'auto') {
+  return function AnimatedIcon(props: IconProps) {
+    return <Glyph trigger={trigger} strokeWidth={1.8} {...props} />;
+  };
 }
 
-const lineProps = (size: number, className?: string) => ({
-  size,
-  strokeWidth: 1.65,
-  trigger: 'auto' as const,
-  className: className ? `shrink-0 ${className}` : 'shrink-0',
-});
+export const ArrowLeft = animated(KubaiArrowLeft);
+export const ArrowLeftRight = animated(KubaiArrowLeftRight);
+export const ArrowUpRight = animated(KubaiArrowUpRight);
+export const AudioLines = animated(KubaiAudioLines);
+export const Blocks = animated(KubaiBlocks);
+export const BookOpen = animated(KubaiBookOpen);
+export const CalendarDays = animated(KubaiCalendarDays);
+export const Check = animated(KubaiCheck, 'parent');
+export const ChevronDown = animated(KubaiChevronDown, 'parent');
+export const ChevronLeft = animated(KubaiChevronLeft, 'parent');
+export const ChevronRight = animated(KubaiChevronRight, 'parent');
+export const Compass = animated(KubaiCompass);
+export const Copy = animated(KubaiCopy);
+export const Dot = animated(KubaiDot, 'parent');
+export const Expand = animated(KubaiExpand);
+export const Eye = animated(KubaiEye);
+export const EyeOff = animated(KubaiEyeOff);
+export const Flame = animated(KubaiFlame);
+export const GalleryHorizontal = animated(KubaiGalleryHorizontal);
+export const GalleryHorizontalEnd = animated(KubaiGalleryHorizontalEnd);
+export const Gamepad = animated(KubaiGamepad);
+export const Gem = animated(KubaiGem);
+export const Gift = animated(KubaiGift);
+export const Heart = animated(KubaiHeart);
+export const ImageOff = animated(KubaiImageOff);
+export const Layers = animated(KubaiLayers);
+export const LayoutGrid = animated(KubaiLayoutGrid);
+export const LoaderCircle = animated(KubaiLoaderCircle, 'parent');
+export const Minus = animated(KubaiMinus);
+export const Moon = animated(KubaiMoon);
+export const Orbit = animated(KubaiOrbit);
+export const Package = animated(KubaiPackage);
+export const Play = animated(KubaiPlay);
+export const Plus = animated(KubaiPlus);
+export const Rotate3d = animated(KubaiRotate3d);
+export const RotateCcw = animated(KubaiRotateCcw);
+export const RotateCw = animated(KubaiRotateCw);
+export const Scalpel = animated(KubaiScalpel);
+export const Scan = animated(KubaiScan);
+export const ScanSearch = animated(KubaiScanSearch);
+export const Scissors = animated(KubaiScissors);
+export const Search = animated(KubaiSearch, 'parent');
+export const Settings = animated(KubaiSettings);
+export const ShieldCheck = animated(KubaiShieldCheck);
+export const Shuffle = animated(KubaiShuffle);
+export const Sliders = animated(KubaiSliders);
+export const Sparkle = animated(KubaiSparkle);
+export const Sparkles = animated(KubaiSparkles);
+export const Stop = animated(KubaiStop);
+export const Sun = animated(KubaiSun);
+export const Trophy = animated(KubaiTrophy);
+export const Type = animated(KubaiType);
+export const Volume2 = animated(KubaiVolume2);
+export const VolumeX = animated(KubaiVolumeX);
+export const X = animated(KubaiX);
+export const Zap = animated(KubaiZap);
 
-const duoProps = (size: number, className?: string) => ({
-  size,
-  trigger: 'auto' as const,
-  className: className ? `shrink-0 ${className}` : 'shrink-0',
-});
+export const DockIconGallery = animated(DuoGallery);
+export const DockIconMore = animated(DuoMore);
+export const DockIconPack = animated(DuoPack);
+export const DockIconPlay = animated(DuoPlay);
+export const DockIconStop = animated(DuoStop);
+export const DockIconVault = animated(DuoVault);
 
-/* Line Animated Icons (Toolbar, Header, Vault, Inspection, Atelier) */
-export const IconGallery: React.FC<IconProps> = ({ size = 16, className }) => (
-  <LayoutGrid {...lineProps(size, className)} />
-);
+type IconComponent = ReturnType<typeof animated>;
 
-export const IconSpotlight: React.FC<IconProps> = ({ size = 16, className }) => (
-  <GalleryHorizontal {...lineProps(size, className)} />
-);
-
-export const IconPack: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Package {...lineProps(size, className)} />
-);
-
-export const IconVault: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Library {...lineProps(size, className)} />
-);
-
-export const IconPlay: React.FC<IconProps> = ({ size = 14, className }) => (
-  <Play {...lineProps(size, className)} />
-);
-
-export const IconStop: React.FC<IconProps> = ({ size = 14, className }) => (
-  <Stop {...lineProps(size, className)} />
-);
-
-export const IconSearch: React.FC<IconProps> = ({ size = 15, className }) => (
-  <Search {...lineProps(size, className)} />
-);
-
-export const IconClose: React.FC<IconProps> = ({ size = 15, className }) => (
-  <X {...lineProps(size, className)} />
-);
-
-export const IconChevronLeft: React.FC<IconProps> = ({ size = 16, className }) => (
-  <ChevronLeft {...lineProps(size, className)} />
-);
-
-export const IconChevronRight: React.FC<IconProps> = ({ size = 16, className }) => (
-  <ChevronRight {...lineProps(size, className)} />
-);
-
-export const IconChevronDown: React.FC<IconProps> = ({ size = 14, className }) => (
-  <ChevronDown {...lineProps(size, className)} />
-);
-
-export const IconCheck: React.FC<IconProps> = ({ size = 14, className }) => (
-  <Check {...lineProps(size, className)} />
-);
-
-export const IconMore: React.FC<IconProps> = ({ size = 16, className }) => (
-  <MoreHorizontal {...lineProps(size, className)} />
-);
-
-export const IconSun: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Sun {...lineProps(size, className)} />
-);
-
-export const IconMoon: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Moon {...lineProps(size, className)} />
-);
-
-export const IconVolumeOn: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Volume2 {...lineProps(size, className)} />
-);
-
-export const IconVolumeOff: React.FC<IconProps> = ({ size = 16, className }) => (
-  <VolumeX {...lineProps(size, className)} />
-);
-
-export const IconLoupe: React.FC<IconProps> = ({ size = 16, className }) => (
-  <ZoomIn {...lineProps(size, className)} />
-);
-
-export const IconZoomIn: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Plus {...lineProps(size, className)} />
-);
-
-export const IconZoomOut: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Minus {...lineProps(size, className)} />
-);
-
-export const IconZoomOutGlass: React.FC<IconProps> = ({ size = 16, className }) => (
-  <ZoomOut {...lineProps(size, className)} />
-);
-
-export const IconResetView: React.FC<IconProps> = ({ size = 15, className }) => (
-  <RotateCcw {...lineProps(size, className)} />
-);
-
-export const IconFocus: React.FC<IconProps> = ({ size = 15, className }) => (
-  <Focus {...lineProps(size, className)} />
-);
-
-export const IconSlab: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Frame {...lineProps(size, className)} />
-);
-
-export const IconFlip: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Rotate3d {...lineProps(size, className)} />
-);
-
-export const IconTypography: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Type {...lineProps(size, className)} />
-);
-
-export const IconEyeOff: React.FC<IconProps> = ({ size = 16, className }) => (
-  <EyeOff {...lineProps(size, className)} />
-);
-
-export const IconSliders: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Sliders {...lineProps(size, className)} />
-);
-
-export const IconCompass: React.FC<IconProps> = ({ size = 16, className }) => (
-  <Compass {...lineProps(size, className)} />
-);
-
-export const IconArrowUpRight: React.FC<IconProps> = ({ size = 15, className }) => (
-  <ArrowUpRight {...lineProps(size, className)} />
-);
-
-export const IconRefresh: React.FC<IconProps> = ({ size = 15, className }) => (
-  <RotateCw {...lineProps(size, className)} />
-);
-
-export const IconExpand: React.FC<IconProps> = ({ size = 15, className }) => (
-  <Expand {...lineProps(size, className)} />
-);
-
-export const IconPanelRight: React.FC<IconProps> = ({ size = 16, className }) => (
-  <PanelRight {...lineProps(size, className)} />
-);
-
-export const IconSparkle: React.FC<IconProps> = ({ size = 15, className }) => (
-  <Sparkle {...lineProps(size, className)} />
-);
-
-/* Duotone Animated Icons for the Floating Bottom Capsule Dock (Kubai 023 sec 3b) */
-export const DockIconGallery: React.FC<IconProps> = ({ size = 17, className }) => (
-  <DuoLayoutGrid {...duoProps(size, className)} />
-);
-
-export const DockIconPack: React.FC<IconProps> = ({ size = 17, className }) => (
-  <DuoPackage {...duoProps(size, className)} />
-);
-
-export const DockIconVault: React.FC<IconProps> = ({ size = 17, className }) => (
-  <DuoLibrary {...duoProps(size, className)} />
-);
-
-export const DockIconPlay: React.FC<IconProps> = ({ size = 14, className }) => (
-  <DuoPlay {...duoProps(size, className)} />
-);
-
-export const DockIconStop: React.FC<IconProps> = ({ size = 14, className }) => (
-  <DuoStop {...duoProps(size, className)} />
-);
-
-export const DockIconMore: React.FC<IconProps> = ({ size = 17, className }) => (
-  <DuoMoreHorizontal {...duoProps(size, className)} />
-);
-
-/* 6 Pluggable Rip VFX Animated Icons (kubai-icons-react/line) */
-export const VfxIcon: React.FC<{ archetype: RipVfxArchetype; size?: number; className?: string }> = ({
-  archetype,
-  size = 15,
-  className,
-}) => {
-  switch (archetype) {
-    case 'slash':
-      return <Scissors {...lineProps(size, className)} />;
-    case 'lightning':
-      return <Zap {...lineProps(size, className)} />;
-    case 'voxel':
-      return <Cube {...lineProps(size, className)} />;
-    case 'crystal':
-      return <Gem {...lineProps(size, className)} />;
-    case 'vortex':
-      return <Orbit {...lineProps(size, className)} />;
-    case 'classic':
-    default:
-      return <Package {...lineProps(size, className)} />;
-  }
+type ToggleIconProps = Omit<IconProps, 'hover'> & {
+  active: boolean;
+  on: IconComponent;
+  off: IconComponent;
 };
+
+// A tap starts motion on the outgoing icon. Pulse the incoming glyph, then release it for hover.
+export function ToggleIcon({ active, on, off, ...props }: ToggleIconProps) {
+  const [previous, setPrevious] = useState(active);
+  useEffect(() => setPrevious(active), [active]);
+  const Icon = active ? on : off;
+  return <Icon {...props} hover={active !== previous} />;
+}
+
+const effectIcons = {
+  slash: Scalpel,
+  lightning: Zap,
+  voxel: Blocks,
+  crystal: Gem,
+  vortex: Orbit,
+  classic: Scissors,
+} satisfies Record<RipVfxArchetype, IconComponent>;
+
+export function VfxIcon({ archetype, ...props }: IconProps & { archetype: RipVfxArchetype }) {
+  const Icon = effectIcons[archetype];
+  return <Icon {...props} />;
+}

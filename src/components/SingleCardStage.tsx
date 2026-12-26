@@ -1,8 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
-  ChevronLeft, ChevronRight, FlipHorizontal2, Heart, Minus, Plus, ScanSearch,
-  ShieldCheck, SlidersHorizontal, X,
-} from 'lucide-react';
+  ChevronLeft, ChevronRight, Rotate3d, Heart, Minus, Plus, ScanSearch,
+  ShieldCheck, Sliders, X,
+} from './Icons';
 import { cardKey, useCollection } from '@/lib/collection';
 import { foilOptions, foilSamples } from '@/lib/foils';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
@@ -207,7 +207,7 @@ export function SingleCardStage({
           <button type="button" className="icon-disc inspection-heart" aria-pressed={favorite}
             aria-label={favorite ? '移出心愿' : '加入心愿'} title={favorite ? '移出心愿' : '加入心愿'}
             onClick={() => toggleFavorite(card)}>
-            <Heart size={20} fill={favorite ? 'currentColor' : 'none'} />
+            <Heart size={20} variant="solid-tint" />
           </button>
         </header>
       )}
@@ -277,7 +277,7 @@ export function SingleCardStage({
                 onClick={() => applyZoom(zoom * 1.22)}><Plus size={17} /></button>
             </div>
             <button type="button" onClick={toggleFlip} aria-pressed={flipped} title="翻面 (F)">
-              <FlipHorizontal2 size={19} />翻面
+              <Rotate3d size={19} />翻面
             </button>
             <button type="button" onClick={toggleLoupe} aria-pressed={loupeEnabled} title="2.38× 放大镜 (L)">
               <ScanSearch size={19} />放大镜
@@ -287,7 +287,7 @@ export function SingleCardStage({
             </button>
             <button type="button" ref={settingsTrigger} aria-expanded={showDrawer}
               aria-controls={showDrawer ? drawerId : undefined} onClick={() => setDrawerOpen(true)}>
-              <SlidersHorizontal size={18} />工艺
+              <Sliders size={18} />工艺
             </button>
           </div>
         </footer>

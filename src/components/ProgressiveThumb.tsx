@@ -1,4 +1,4 @@
-import { ImageOff } from 'lucide-react';
+import { ImageOff } from './Icons';
 import React, { useEffect, useRef, useState } from 'react';
 
 interface ProgressiveThumbProps {
@@ -76,7 +76,7 @@ export const ProgressiveThumb: React.FC<ProgressiveThumbProps> = ({
       {failed ? (
         <span className="grid h-full w-full place-items-center text-[var(--ink-muted)]"
           role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={!alt}>
-          <ImageOff size={20} aria-hidden="true" />
+          <ImageOff size={20} hover />
         </span>
       ) : (
         <img

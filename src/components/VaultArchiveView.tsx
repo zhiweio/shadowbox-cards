@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, Heart, Layers, PackageOpen, Search, X } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, Heart, Layers, Package, Search, X } from './Icons';
 import { cardKey, useCollection } from '@/lib/collection';
 import { editionName, matchEditions, searchPacks } from '@/lib/editions';
 import type { AlbumFilter } from '@/lib/navigation';
@@ -51,19 +51,15 @@ function searchCards(query: string, rarity: 'ALL' | CardRarity, keys: Iterable<s
 
 function AlbumSeal({ count }: { count: number }) {
   return (
-    <svg className="album-seal" viewBox="0 0 84 84" aria-hidden="true">
-      <circle cx="42" cy="42" r="38" fill="var(--surface-1)" stroke="var(--border-strong)" strokeWidth="4" />
-      <circle cx="42" cy="42" r="38" fill="none" stroke="currentColor" strokeWidth="4"
-        transform="rotate(-90 42 42)" pathLength={total} strokeDasharray={total}
-        strokeDashoffset={total - count} strokeLinecap="round" />
-      <circle cx="42" cy="42" r="33" fill="var(--print-sea)" />
-      <path d="M13 57Q20 45 30 52Q32 47 41 48T53 57Q61 48 71 57A33 33 0 0 1 13 57Z" fill="var(--print-paper)" />
-      <path d="M17 55Q29 54 49 42T70 21" fill="none" stroke="var(--print-wax)" strokeWidth="4" strokeLinecap="round" />
-      <path d="M42 13 47 30 63 36 47 42 42 60 36 42 20 36 36 30Z" fill="var(--print-brass)" />
-      <path d="M42 13V36H63L47 42 42 60V36H20L36 30Z" fill="var(--print-paper)" />
-      <path d="M26 17 28 22 33 24 28 26 26 31 24 26 19 24 24 22Z" fill="var(--print-brass)" />
-      <circle cx="61" cy="46" r="2" fill="var(--print-paper)" />
-    </svg>
+    <span className="album-seal" aria-hidden="true">
+      <svg viewBox="0 0 84 84">
+        <circle cx="42" cy="42" r="38" fill="var(--print-sea)" stroke="var(--border-strong)" strokeWidth="4" />
+        <circle cx="42" cy="42" r="38" fill="none" stroke="currentColor" strokeWidth="4"
+          transform="rotate(-90 42 42)" pathLength={total} strokeDasharray={total}
+          strokeDashoffset={total - count} strokeLinecap="round" />
+      </svg>
+      <BookOpen size="52%" variant="line-duo" trigger="parent" hover />
+    </span>
   );
 }
 
@@ -78,7 +74,7 @@ function FilterSelect<T extends string>({ label, value, change, children }: {
       <select aria-label={label} value={value} onChange={event => change(event.target.value as T)}>
         {children}
       </select>
-      <ChevronDown size={15} aria-hidden="true" />
+      <ChevronDown size={15} />
     </label>
   );
 }
@@ -110,7 +106,7 @@ function AlbumPack({ pack, current, count, preview, open }: {
         </span>
       </button>
       <button type="button" className="sky-glass album-open" onClick={open} aria-label={`拆包 ${name}`}>
-        <PackageOpen size={16} aria-hidden="true" />拆包
+        <Package size={16} />拆包
       </button>
     </article>
   );
@@ -200,7 +196,7 @@ export function VaultArchiveView({
           </p>
           <button type="button" className="sky-primary album-cta" onClick={() => onOpenPackToUnpack(suggested)}
             title={`拆包 ${editionName(suggested)}`}>
-            <PackageOpen size={18} aria-hidden="true" />去拆包
+            <Package size={18} />去拆包
           </button>
         </header>
         {!persistent && <p role="status">浏览器无法保存进度，关闭页面后本次收集记录会丢失。</p>}
@@ -222,7 +218,7 @@ export function VaultArchiveView({
               event.preventDefault();
               search.current?.blur();
             }}>
-              <Search size={17} aria-hidden="true" />
+              <Search size={17} />
               <input ref={search} type="search" value={query} onChange={event => setQuery(event.target.value)}
                 placeholder={viewingPacks ? '搜索套组' : '搜索卡牌'} enterKeyHint="search"
                 title={viewingPacks ? '按套组、角色或编号搜索' : '按卡名、角色或编号搜索'}
@@ -231,7 +227,7 @@ export function VaultArchiveView({
                 <button type="button" aria-label="清空搜索" onClick={() => {
                   setQuery('');
                   search.current?.focus();
-                }}><X size={16} aria-hidden="true" /></button>
+                }}><X size={16} /></button>
               )}
             </form>
             {viewingPacks ? (
@@ -267,11 +263,11 @@ export function VaultArchiveView({
         <div className={filtered && !empty ? 'album-results' : 'sr-only'}>
           <span role="status">{viewingPacks ? `${packs.length} 个套组` : `${cards.length} 张卡牌`}</span>
           {filtered && !empty && (
-            <button type="button" onClick={() => resetFilters()}><X size={14} aria-hidden="true" />清除筛选</button>
+            <button type="button" onClick={() => resetFilters()}><X size={14} />清除筛选</button>
           )}
         </div>
         {empty ? (
-          <section className="album-empty">
+          <section className="album-empty" data-kubai-trigger>
             {noWishes ? <Heart /> : noCards ? <Layers /> : <Search />}
             <h2>{noWishes ? '还没有心愿卡' : noCards ? '还没获得卡牌' : '没有匹配的结果'}</h2>
             <p>{noWishes ? '点亮卡旁的爱心，拆包时更容易抽到它。' :
@@ -297,7 +293,7 @@ export function VaultArchiveView({
               const title = splitCardTitle(card.title).primary;
               return (
                 <article key={key} className="album-card">
-                  <button type="button" className="album-inspect" onClick={() => onInspectCard(card, packId)}
+                  <button type="button" className="album-inspect" data-kubai-trigger onClick={() => onInspectCard(card, packId)}
                     aria-label={`查看 ${title}，${characterCn}，${card.rarity}，${card.code}，${hasCard ? '已获得' : '未获得'}`}>
                     <span className="album-art">
                       <ProgressiveThumb src={card.coverImageSrc ?? ''} className="album-print" alt="" />
@@ -311,12 +307,12 @@ export function VaultArchiveView({
                   <button type="button" className="album-heart" aria-pressed={liked}
                     aria-label={`${liked ? '移出心愿' : '加入心愿'} ${title}`}
                     title={liked ? '移出心愿' : '加入心愿，提高抽中机会'} onClick={() => toggleFavorite(card)}>
-                    <Heart size={19} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
+                    <Heart size={19} variant="solid-tint" />
                   </button>
                   {mode === 'favorites' && !hasCard && (
                     <button type="button" className="sky-glass album-open" onClick={() => onOpenPackToUnpack(packId)}
                       aria-label={`去拆 ${editionName(packId)}，抽取 ${title}`}>
-                      <PackageOpen size={16} aria-hidden="true" />去拆包
+                      <Package size={16} />去拆包
                     </button>
                   )}
                 </article>

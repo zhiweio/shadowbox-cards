@@ -53,7 +53,7 @@ import {
   type ParallaxPackExperienceProps,
   type RipVfxArchetype,
 } from '../types';
-import { IconChevronLeft, IconChevronRight, VfxIcon } from '../../../components/Icons';
+import { ChevronLeft, ChevronRight, VfxIcon } from '../../../components/Icons';
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -2248,7 +2248,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
             onClick={() => handleCycleEdition(-1)}
             className="glass-surface glass-interactive btn-tactile pill-round absolute top-1/2 left-4 sm:left-6 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--ink-primary)] cursor-pointer"
           >
-            <IconChevronLeft size={16} />
+            <ChevronLeft size={16} />
           </button>
 
           <button
@@ -2257,7 +2257,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
             onClick={() => handleCycleEdition(1)}
             className="glass-surface glass-interactive btn-tactile pill-round absolute top-1/2 right-4 sm:right-6 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--ink-primary)] cursor-pointer"
           >
-            <IconChevronRight size={16} />
+            <ChevronRight size={16} />
           </button>
         </>
       )}

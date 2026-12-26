@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Check, ChevronRight, Search, X } from 'lucide-react';
+import { Check, ChevronRight, Search, X } from './Icons';
 import { cardKey, useCollection } from '@/lib/collection';
 import { editionName, searchPacks } from '@/lib/editions';
 import type { Page } from '@/lib/navigation';
@@ -88,10 +88,10 @@ export function CommandPackPalette({
           return (
             <div key={pack.id} ref={i === cursor ? activeRow : undefined} className="pack-result"
               id={'result-' + pack.id} role="option" aria-selected={isActive} data-cursor={i === cursor}>
-              <button className="palette-select" onClick={() => onSelectPack(pack.id)} aria-label={destination + ' ' + title}>
+              <button className="palette-select" data-kubai-trigger onClick={() => onSelectPack(pack.id)} aria-label={destination + ' ' + title}>
                 <img src={pack.coverCard.coverImageSrc} alt="" loading="lazy" decoding="async" width="44" height="62"/>
                 <span>
-                  <strong>{title} {isActive && <Check aria-label="当前卡包" size={16}/>}</strong>
+                  <strong>{title} {isActive && <Check title="当前卡包" size={16} strokeWidth={2.6}/>}</strong>
                   <small>{pack.meta.collection}　已收集 {count} / {pack.cards.length}</small>
                 </span>
                 {page === 'pack' && <ChevronRight size={18}/>}

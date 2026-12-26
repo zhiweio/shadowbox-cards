@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Sparkle } from './Icons';
 import { characterFor } from '@/lib/editions';
 import { foilSamples, getFinish } from '@/lib/foils';
 import type { ParallaxCardItem } from '@/lib/parallax-cards/types';
@@ -6,11 +7,7 @@ import { splitCardTitle } from '@/lib/typography';
 import '@/styles/foil.css';
 
 export function Spark({ className = '' }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M12 0c1.7 9.4 2.6 10.3 12 12-9.4 1.7-10.3 2.6-12 12C10.3 14.6 9.4 13.7 0 12 9.4 10.3 10.3 9.4 12 0Z"/>
-    </svg>
-  );
+  return <Sparkle className={className} variant="fill" />;
 }
 
 function Filigree() {

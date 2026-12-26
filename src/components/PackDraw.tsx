@@ -1,5 +1,5 @@
 import { useEffect, useState, type PointerEvent } from 'react';
-import { ArrowLeftRight, BookOpen, ChevronLeft, ChevronRight, Heart, PackageOpen, Sparkles } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, ChevronLeft, ChevronRight, Heart, Package, Sparkles } from './Icons';
 import { cardKey } from '@/lib/collection';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
 import type { ParallaxCardItem } from '@/lib/parallax-cards/types';
@@ -115,7 +115,7 @@ export function PackDraw({
           <p><button type="button" onClick={() => onReset(false)} aria-label={`返回${title}卡包`}>
             <ChevronLeft size={15} />{title}
           </button><span>已收集 {visibleCount} / {total}</span></p>
-          <h1 aria-live="polite">
+          <h1 aria-live="polite" data-kubai-trigger>
             <Spark />{status}<Spark />
           </h1>
           <p>{hint}</p>
@@ -156,7 +156,7 @@ export function PackDraw({
                 {shown ? (
                   <>
                     <strong>{name}</strong>
-                    <span data-fresh={fresh}>{wished && <Heart size={13} fill="currentColor" />}{result}</span>
+                    <span data-fresh={fresh}>{wished && <Heart size={13} variant="fill" />}{result}</span>
                   </>
                 ) : <span className="pack-invitation"><Sparkles size={15} />翻开</span>}
               </span>}
@@ -169,7 +169,7 @@ export function PackDraw({
           {complete ? (
             <>
               <button type="button" className="sky-glass" onClick={onOpenAlbum}><BookOpen size={18} />查看卡册</button>
-              <button type="button" className="sky-primary" onClick={() => onReset(true)}><PackageOpen size={19} />再拆一包</button>
+              <button type="button" className="sky-primary" onClick={() => onReset(true)}><Package size={19} />再拆一包</button>
               <button type="button" className="pack-text" onClick={onChoosePack}><ArrowLeftRight size={16} />换卡包</button>
             </>
           ) : (

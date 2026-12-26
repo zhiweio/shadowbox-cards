@@ -215,7 +215,6 @@
   font-size: 14px;
   font-weight: 600;
 }
-.pack-text svg { transition: transform .22s var(--ease-flight); }
 .pack-progress {
   margin-top: clamp(16px, 3cqh, 28px);
   gap: 16px;
@@ -267,8 +266,8 @@
   background: var(--surface-active);
   box-shadow: inset 0 0 0 1px currentColor;
 }
-.pack-effects button[aria-pressed=true] svg { fill: var(--print-brass); }
-.pack-effects svg { transition: transform .25s var(--ease-overshoot); }
+.pack-effects svg { --kl-fill: transparent; transition: transform .25s var(--ease-overshoot); }
+.pack-effects button[aria-pressed=true] svg { --kl-fill: var(--print-brass); }
 .pack-effects button:active { transform: scale(.93); }
 .pack-actions { gap: 12px; }
 .pack-tools .pack-actions { margin-top: clamp(20px, 4cqh, 36px); }
@@ -306,7 +305,7 @@
   font-size: clamp(32px, 3.6cqw, 48px);
   margin-block: 4px 8px;
 }
-.pack-heading h1 svg { color: var(--print-brass); stroke: var(--gold); stroke-width: .6; width: .58em; }
+.pack-heading h1 svg { color: var(--print-brass); width: .58em; }
 .pack-heading p { color: var(--ink-secondary); font-size: 15px; font-weight: 540; line-height: 1.4; }
 .pack-heading p:first-child { display: flex; align-items: center; justify-content: center; }
 .pack-heading p button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--sky-accent); }
@@ -418,7 +417,6 @@
   .pack-effects button[aria-pressed=false]:not(:disabled):hover { background: var(--surface-hover); color: var(--sky-accent); }
   .pack-effects button:not(:disabled):hover svg { transform: translateY(-2px) scale(1.15); }
   .pack-progress:hover, .pack-text:hover, .pack-heading button:hover { color: var(--ink-primary); }
-  .pack-text:hover svg { transform: rotate(180deg); }
   .pack-card:hover .pack-print { transform: translateY(-6px); }
 }
 .pack-card:active .pack-print { transform: scale(.97); }

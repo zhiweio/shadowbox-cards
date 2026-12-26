@@ -64,6 +64,7 @@
   position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
 }
 .foil-placeholder {display:grid;place-content:center;justify-items:center;gap:6cqw;font:600 5.8cqw var(--font-display);color:var(--print-paper)}
+.kubai-icon-sparkle {height:auto}
 .foil-placeholder svg {width:18cqw}
 .foil-planes {opacity:0;transition:opacity .28s}
 [data-tilting=true] .foil-planes[data-ready=true] {opacity:1}

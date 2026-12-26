@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { BookHeart, CalendarDays, Check, ChevronRight, Compass, Copy, Flame, Gift, RotateCcw, Trophy } from 'lucide-react';
+import { BookOpen, CalendarDays, Check, ChevronRight, Compass, Copy, Flame, Gift, RotateCcw, Sparkles, Trophy } from './Icons';
 import { collectCard, useCollection } from '@/lib/collection';
 import { dealRound, flipCard, localDay, pairCounts, personalBest, prizeFor, recordWin, type MatchMode } from '@/lib/match';
 import { defaultParallaxFoley as sound } from '@/lib/parallax-cards/audio/packFoleySynth';
@@ -45,7 +45,7 @@ function CopyResult({ day, moves, longest }: { day: string; moves: number; longe
   }
   return (
     <button type="button" className="match-copy" onClick={copy}>
-      {state === 'copied' ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
+      {state === 'copied' ? <Check size={15} hover /> : <Copy size={15} />}
       {state === 'copied' ? '已复制' : '复制成绩'}
     </button>
   );
@@ -167,16 +167,7 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
           <header className="match-heading">
             <h1>
               {done ? '全部配对！' : day ? '每日挑战' : '翻牌挑战'}
-              <svg viewBox="0 0 68 48" aria-hidden="true" fill="none">
-                <g strokeLinecap="round">
-                  <path d="M5 32Q18 16 43 17" stroke="var(--map-ink)" strokeWidth="4" />
-                  <path d="M12 38Q26 24 42 23" stroke="var(--print-wax)" strokeWidth="3" />
-                </g>
-                <path d="M42 3 48 15 61 19 49 25 45 39 38 27 25 23 37 16Z"
-                  stroke="var(--print-paper)" strokeWidth="3" strokeLinejoin="round" fill="var(--print-brass)" />
-                <path d="M42 3 43 21 61 19 49 25 45 39 43 21 25 23 37 16Z" fill="var(--map-brass)" />
-                <path d="M59 30 61 35 66 37 61 39 59 44 57 39 52 37 57 35Z" fill="var(--print-wax)" />
-              </svg>
+              <Sparkles key={String(done)} size=".92em" variant="solid-tint" trigger="parent" hover />
             </h1>
             <p>{done ? result : instructions}</p>
           </header>
@@ -184,19 +175,19 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
             {modes.map(size => (
               <button type="button" key={size} aria-pressed={mode === size}
                 onClick={() => { if (mode !== size || expired) again(size); }}>
-                {size === 'daily' ? <><CalendarDays size={15} aria-hidden />每日</> : `${size} 对`}
+                {size === 'daily' ? <><CalendarDays size={15} />每日</> : `${size} 对`}
               </button>
             ))}
           </div>
           <div className="match-score">
             <span>已配对 <strong>{matched.size}</strong> / {pairs}</span>
             <span>步数 <strong>{moves}</strong></span>
-            <span title={day ? '本日最佳步数' : '本难度最佳步数'}><Trophy size={16} aria-hidden="true" />最佳 <strong>{best ?? '—'}</strong></span>
+            <span title={day ? '本日最佳步数' : '本难度最佳步数'}><Trophy size={16} variant="solid-tint" trigger="parent" />最佳 <strong>{best ?? '—'}</strong></span>
           </div>
           <div className="match-feedback">
             <span role="status" aria-live="polite" aria-atomic="true">
               <span className="sr-only">{done ? '全部配对。' : ''}已配对 {matched.size} 对，用了 {moves} 步。</span>
-              <FeedbackIcon size={18} aria-hidden="true" />
+              <FeedbackIcon size={18} trigger="parent" hover />
               {hint}
             </span>
             {day && done && <CopyResult day={day} moves={moves} longest={longest} />}
@@ -205,15 +196,15 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
             <button type="button" className="match-prize" onClick={() => onInspectCard(prize, [...new Set([prize, ...matched])])}>
               <CardPicture card={prize} />
               <span><small>新卡已入册</small>{splitCardTitle(prize.title).primary}</span>
-              <ChevronRight size={18} aria-hidden="true" />
+              <ChevronRight size={18} />
             </button>
           )}
           <div className="match-actions">
             <button type="button" className={done ? 'sky-primary' : 'sky-glass'} onClick={() => again(mode)}>
-              <RotateCcw size={17} aria-hidden="true" />{expired ? '今日新题' : done ? '再来一局' : '重新开始'}
+              <RotateCcw size={17} />{expired ? '今日新题' : done ? '再来一局' : '重新开始'}
             </button>
             {done && <button type="button" className="sky-glass" onClick={onOpenAlbum}>
-              <BookHeart size={17} aria-hidden="true" />去卡册
+              <BookOpen size={17} />去卡册
             </button>}
           </div>
         </div>
@@ -232,7 +223,7 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
                   <span className="match-back" />
                   <span className="match-face">
                     <CardPicture key={card.id} card={card} />
-                    {paired && <span className="match-gem"><Check size={15} strokeWidth={3} /></span>}
+                    {paired && <span className="match-gem"><Check size={15} strokeWidth={3} hover /></span>}
                   </span>
                 </span>
               </button>

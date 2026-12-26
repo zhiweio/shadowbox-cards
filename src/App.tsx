@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
-import { Eye } from 'lucide-react';
+import { Eye, LoaderCircle } from '@/components/Icons';
 import { defaultParallaxFoley as foley } from '@/lib/parallax-cards/audio/packFoleySynth';
 import { useParallaxTilt } from '@/lib/parallax-cards/physics/useParallaxTilt';
 import { getEnrichedPack } from '@/lib/parallax-cards/presets/packRegistry';
@@ -221,7 +221,7 @@ export default function App() {
           : <SkyHeader page={page} viewKey={[page, layout, pack].join('/')} muted={soundMuted} dark={dark} onPage={openPage}
               onSound={toggleSound} onTheme={toggleTheme} onSearch={() => setPanel('search')} onSettings={() => setPanel('settings')}/>}
         <main>
-          <Suspense fallback={<div className="sky-loading" role="status">载入中</div>}>
+          <Suspense fallback={<div className="sky-loading" role="status"><LoaderCircle size={28}/>载入中</div>}>
             {page === 'cards' && <Exhibition
               key={pack} pack={edition} index={index} layout={layout}
               stereo={renderMode === '3d'} printed={showTypography} gyro={gyroEnabled}

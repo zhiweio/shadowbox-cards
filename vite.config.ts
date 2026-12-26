@@ -63,7 +63,6 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('node_modules/three/build/three.core')) return 'three-core';
           if (id.includes('node_modules/three/')) return 'three-renderer';
-          if (id.includes('node_modules/lucide-react/')) return 'icons';
           if (id.includes('node_modules/react')) return 'react-vendor';
         },
       },

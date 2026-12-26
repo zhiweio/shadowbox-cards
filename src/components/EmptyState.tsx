@@ -1,10 +1,5 @@
-/**
- * Shared Empty State Primitive (Kubai 022)
- * Uses a self-contained CSS-variable wireframe SVG, calm state title,
- * single-sentence guidance, and one secondary action button.
- */
-
 import React from 'react';
+import { Layers } from './Icons';
 
 interface EmptyStateProps {
   title: string;
@@ -30,42 +25,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       size === 'page' ? 'py-16 px-6' : 'py-8 px-4'
     } ${className}`}
   >
-    <svg
-      width={size === 'page' ? 96 : 80}
-      height={size === 'page' ? 72 : 60}
-      viewBox="0 0 80 60"
-      fill="none"
-      aria-hidden="true"
-      className="mb-4"
-    >
-      <rect
-        x="14"
-        y="8"
-        width="32"
-        height="44"
-        rx="6"
-        fill="var(--surface-1)"
-        stroke="var(--border-default)"
-        strokeWidth="1"
-      />
-      <rect x="19" y="14" width="22" height="18" rx="3" fill="var(--wireframe-slot)" />
-      <rect x="19" y="36" width="16" height="3.5" rx="1.75" fill="var(--wireframe-title)" />
-      <rect x="19" y="42.5" width="12" height="3" rx="1.5" fill="var(--wireframe-bar)" />
-
-      <rect
-        x="34"
-        y="12"
-        width="32"
-        height="40"
-        rx="6"
-        fill="var(--surface-2)"
-        stroke="var(--border-default)"
-        strokeWidth="1"
-      />
-      <rect x="39" y="18" width="22" height="16" rx="3" fill="var(--wireframe-slot)" />
-      <rect x="39" y="38" width="18" height="3.5" rx="1.75" fill="var(--wireframe-bar)" />
-      <rect x="39" y="44" width="11" height="3" rx="1.5" fill="var(--wireframe-slot)" />
-    </svg>
+    <Layers className="mb-4 text-[var(--ink-secondary)]" size={size === 'page' ? 64 : 48}
+      variant="solid-tint" trigger="parent" hover />
 
     <h3 className="type-heading text-[var(--ink-primary)]">
       {title}

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Expand, GalleryHorizontalEnd, Heart, LayoutGrid, Scan, Shuffle } from "lucide-react";
+import {
+  ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Dot, Expand, GalleryHorizontalEnd,
+  Heart, LayoutGrid, Package, Scan, Shuffle, Sparkle, ToggleIcon,
+} from "./Icons";
 import { cardKey, useCollection } from "@/lib/collection";
 import { characterFor, editionEnglish, editionName } from "@/lib/editions";
 import { defaultParallaxFoley as foley } from "@/lib/parallax-cards/audio/packFoleySynth";
 import { FoilPrint, Spark } from "./FoilPrint";
-import { PackMark } from "./SkyHeader";
 import { Tooltip } from "./Tooltip";
 import "@/styles/exhibition.css";
 import type { EnrichedPackEntry } from '@/lib/parallax-cards/presets/packRegistry';
@@ -192,9 +194,9 @@ export function Exhibition({
     <section className="exhibition" data-layout={layout} aria-label="卡牌展厅">
       {!hidden && <div className="edition-heading">
         <h1>
-          <button onClick={onChoosePack} aria-haspopup="dialog" aria-label={'切换卡包，当前为' + editionName(pack.id)}>
+          <button data-kubai-trigger onClick={onChoosePack} aria-haspopup="dialog" aria-label={'切换卡包，当前为' + editionName(pack.id)}>
             <span className="heading-rule"><Spark/></span>
-            <span className="edition-title">{editionName(pack.id)}<ChevronDown size={19}/></span>
+            <span className="edition-title">{editionName(pack.id)}<ChevronDown size={19} strokeWidth={2}/></span>
             <span className="heading-rule"><Spark/></span>
           </button>
         </h1>
@@ -238,8 +240,8 @@ export function Exhibition({
             })}
           </div>
           {!hidden && <>
-            <button className="icon-disc stage-arrow prev" aria-label="上一张" onClick={() => step(-1)}><ChevronLeft/></button>
-            <button className="icon-disc stage-arrow next" aria-label="下一张" onClick={() => step(1)}><ChevronRight/></button>
+            <button className="icon-disc stage-arrow prev" aria-label="上一张" onClick={() => step(-1)}><ChevronLeft strokeWidth={1.6}/></button>
+            <button className="icon-disc stage-arrow next" aria-label="下一张" onClick={() => step(1)}><ChevronRight strokeWidth={1.6}/></button>
           </>}
         </div>
       )}
@@ -259,7 +261,9 @@ export function Exhibition({
                   onClick={() => {
                     const diff = i - index;
                     step(Math.abs(diff) > n / 2 ? diff - Math.sign(diff) * n : diff);
-                  }}><i/></button>
+                  }}>
+                  {i === index ? <Sparkle size={16} variant="fill" hover/> : <Dot/>}
+                </button>
               ))}
             </div>
             <span>{formatIndex(n)}</span>
@@ -268,11 +272,11 @@ export function Exhibition({
         <div className="stage-commands">
           {!grid && <Tooltip label={wishLabel} side="top">
             <button className="icon-disc wish-action" aria-label={wishLabel} aria-pressed={wished} onClick={wish}>
-              <Heart size={22} fill={wished ? 'currentColor' : 'none'}/>
+              <Heart size={22} variant="solid-tint"/>
             </button>
           </Tooltip>}
           <button className="sky-primary launch-pack" onClick={onUnpack}>
-            <PackMark size={23}/>拆开卡包<Spark className="cta-star"/>
+            <Package size={23}/>拆开卡包<Spark className="cta-star"/>
           </button>
           {!grid && <Tooltip label={flipLabel} shortcut="F" side="top">
             <button className="icon-disc" aria-label={flipLabel} aria-pressed={back} onClick={flip}>
@@ -293,7 +297,7 @@ export function Exhibition({
             </Tooltip>}
             <Tooltip label={modeHint} shortcut="G" side="top">
               <button className="layout-switch" aria-label={modeHint} onClick={() => onLayout(grid ? 'carousel' : 'grid')}>
-                {grid ? <GalleryHorizontalEnd/> : <LayoutGrid/>}
+                <ToggleIcon active={grid} on={GalleryHorizontalEnd} off={LayoutGrid}/>
               </button>
             </Tooltip>
             {!grid && <Tooltip label="放大查看" side="top">

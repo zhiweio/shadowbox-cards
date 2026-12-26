@@ -47,10 +47,15 @@
 }
 
 .album-seal {
+  display: grid;
+  place-items: center;
   flex: none;
   width: clamp(64px, 6vw, 84px);
   color: var(--sky-accent);
 }
+
+.album-seal svg { grid-area: 1 / 1; }
+.album-seal .kubai-icon { color: var(--print-paper); --kl-light: var(--print-brass); }
 
 .album-heading { margin-right: auto; }
 

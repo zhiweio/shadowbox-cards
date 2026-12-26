@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "kubai-icons-react": "^0.33.1",
-    "lucide-react": "^1.96.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "^0.188.0"
