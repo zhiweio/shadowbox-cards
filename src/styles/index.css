@@ -1,7 +1,9 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="obsidian"], [data-theme="obsidian"] *));
+@layer theme, base, shadowbox, utilities;
 @import "./fonts.css";
 @import "./tokens.css";
-@import "./sky.css";
+@import "./sky.css" layer(shadowbox);
 
 @layer base {
   *,
@@ -85,7 +87,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  :focus-visible {
+  :focus-visible:not([data-glass-host], [data-glass-host] *, [data-glass-popup], [data-glass-popup] *) {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }

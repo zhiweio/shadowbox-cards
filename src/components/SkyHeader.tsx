@@ -1,11 +1,30 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import {
   BookOpen, ChevronRight, Compass, EyeOff, GalleryHorizontal, Gamepad, Gem, Layers,
   Moon, Package, Search, Settings, Sun, ToggleIcon, Type, Volume2, VolumeX, X,
 } from './Icons';
 import type { Page } from '@/lib/navigation';
+import {
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+  GlassTabs,
+} from '@/components/liquid-glass';
+import { GlassTabBar } from '@/components/liquid-glass/glass-tab-bar';
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
+import {
+  GlassAccordion,
+  GlassAccordionContent,
+  GlassAccordionItem,
+  GlassAccordionTrigger,
+} from '@/components/liquid-glass/glass-accordion';
+import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { Tooltip } from './Tooltip';
-import { SurfaceDialog } from './SurfaceDialog';
 
 const sections = [
   ['cards', '卡牌展厅', GalleryHorizontal],
@@ -22,136 +41,140 @@ interface HeaderProps {
   muted: boolean;
   onPage: (page: Page) => void;
   onSearch: () => void;
-  onTheme: () => void;
+  onTheme: (anchor?: Element | null) => void;
   onSound: () => void;
   onSettings: () => void;
 }
 
+const MOBILE_DOCK_QUERY = '(max-width: 800px) and (min-height: 531px), (max-width: 800px) and (orientation: portrait)';
+const COMPACT_HEADER_QUERY = '(max-width: 1120px), ((max-height: 530px) and (orientation: landscape))';
 const scrollAreas = '.album-scroll, .exhibition-scroll, .atelier-editor, .pack-room, .match-room';
 
-function useDock(viewKey: string) {
-  const nav = useRef<HTMLElement>(null);
-  const [folded, setFolded] = useState(false);
-  const expand = useRef(() => {});
-
-  useLayoutEffect(() => {
-    const mobile = matchMedia('(max-width: 800px) and (min-height: 531px), (max-width: 800px) and (orientation: portrait)');
-    let last = 0;
-    let distance = 0;
-    let closed = false;
-    let until = 0;
-    let timer = 0;
-
-    function change(next: boolean, immediate = false) {
-      clearTimeout(timer);
-      if (next === closed) return;
-      const wait = until - performance.now();
-      if (!immediate && wait > 0) {
-        timer = window.setTimeout(() => change(next), wait);
-        return;
-      }
-      closed = next;
-      setFolded(next);
-      until = performance.now() + 320;
-    }
-
-    expand.current = () => change(false, true);
-    const reset = () => {
-      last = document.querySelector(scrollAreas)?.scrollTop ?? 0;
-      distance = 0;
-      until = 0;
-      closed = false;
-      clearTimeout(timer);
-      setFolded(false);
-    };
-
-    function scroll(event: Event) {
-      const area = event.target;
-      if (!mobile.matches || !(area instanceof HTMLElement) || !area.matches(scrollAreas)) return;
-      const y = Math.max(0, Math.min(area.scrollTop, area.scrollHeight - area.clientHeight));
-      const delta = y - last;
-      last = y;
-      if (y <= 48 || nav.current?.querySelector(':focus-visible')) {
-        distance = 0;
-        expand.current();
-        return;
-      }
-      if (Math.abs(delta) > area.clientHeight) {
-        distance = 0;
-        return;
-      }
-      distance = distance * delta < 0 ? delta : distance + delta;
-      if (Math.abs(distance) >= 8) {
-        change(distance > 0);
-        distance = 0;
-      }
-    }
-
-    reset();
-    mobile.addEventListener('change', reset);
-    document.addEventListener('scroll', scroll, { capture: true, passive: true });
-    return () => {
-      clearTimeout(timer);
-      mobile.removeEventListener('change', reset);
-      document.removeEventListener('scroll', scroll, true);
-    };
-  }, [viewKey]);
-
-  return { nav, folded, expand: () => expand.current() };
+function useMedia(query: string) {
+  return useSyncExternalStore(
+    onStoreChange => {
+      const mql = matchMedia(query);
+      mql.addEventListener('change', onStoreChange);
+      return () => mql.removeEventListener('change', onStoreChange);
+    },
+    () => matchMedia(query).matches,
+    () => false,
+  );
 }
 
-export function SkyHeader({ page, viewKey, dark, muted, onPage, onSearch, onTheme, onSound, onSettings }: HeaderProps) {
-  const dock = useDock(viewKey);
-  const tabIndex = sections.findIndex(([id]) => id === page);
+function scrollCurrentTop() {
+  const area = document.querySelector(scrollAreas);
+  area?.scrollTo({
+    top: 0,
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  });
+}
+
+export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSound, onSettings }: HeaderProps) {
+  const mobileDock = useMedia(MOBILE_DOCK_QUERY);
+  const compact = useMedia(COMPACT_HEADER_QUERY);
+  const barSize = mobileDock || compact ? 'md' : 'lg';
+
+  const navOptions = useMemo(
+    () =>
+      sections.map(([id, label, Icon]) => ({
+        value: id as Page,
+        label,
+        icon: <Icon variant="line-duo" strokeWidth={1.9} />,
+      })),
+    [],
+  );
+
+  const tabBarItems = useMemo(
+    () =>
+      sections.map(([id, label, Icon]) => ({
+        value: id as Page,
+        label,
+        icon: (
+          <span className="grid size-full place-items-center">
+            <Icon size={21} variant="line-duo" strokeWidth={1.9} />
+          </span>
+        ),
+      })),
+    [],
+  );
+
   function select(id: Page) {
-    if (dock.folded) {
-      dock.expand();
-      return;
-    }
     if (page === id) {
-      const area = document.querySelector(scrollAreas);
-      area?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      scrollCurrentTop();
       return;
     }
     onPage(id);
   }
+
   const theme = dark ? '切换日景' : '切换夜景';
   const sound = muted ? '开启音效' : '关闭音效';
+
   return (
-    <header className="sky-header">
-      <button className="brand" onClick={() => onPage('cards')} aria-label="Shadowbox 首页">
-        <img alt="" width="40" height="40" src="/favicon.svg" /><span lang="en">Shadowbox</span>
-      </button>
-      <nav className="primary-nav" aria-label="主导航" ref={dock.nav} data-folded={dock.folded}
-        style={{ '--tab': tabIndex } as CSSProperties}
-        onFocusCapture={event => { if (event.target.matches(':focus-visible')) dock.expand(); }}>
-        {sections.map(([id, label, Icon]) => (
-          <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => select(id)}>
-            <Icon size={20} variant="line-duo" strokeWidth={2} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </nav>
-      <div className="sky-tools">
-        <Tooltip label="搜索卡包" shortcut="/">
-          <button aria-label="搜索卡包" onClick={onSearch} aria-haspopup="dialog"><Search size={21}/></button>
-        </Tooltip>
-        <i aria-hidden/>
-        <Tooltip label={sound} shortcut="M">
-          <button aria-label={sound} onClick={onSound}><ToggleIcon active={muted} on={VolumeX} off={Volume2} size={21}/></button>
-        </Tooltip>
-        <Tooltip label={theme} shortcut="T">
-          <button aria-label={theme} onClick={onTheme}><ToggleIcon active={dark} on={Sun} off={Moon} size={21}/></button>
-        </Tooltip>
-        <Tooltip label="设置与玩法">
-          <button aria-label="设置与玩法" onClick={onSettings} aria-haspopup="dialog"><Settings size={21}/></button>
-        </Tooltip>
-      </div>
-    </header>
+    <>
+      <header className="sky-header">
+        <button className="brand" onClick={() => select('cards')} aria-label="Shadowbox 首页">
+          <img alt="" width="40" height="40" src="/favicon.svg" />
+          <span lang="en">Shadowbox</span>
+        </button>
+
+        {!mobileDock && (
+          <nav className="primary-nav-glass" aria-label="主导航">
+            <GlassTabs<Page>
+              aria-label="主导航"
+              size={barSize}
+              value={page}
+              onValueChange={select}
+              options={navOptions}
+              highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+            />
+          </nav>
+        )}
+
+        <div className="sky-tools-glass">
+          <GlassButtonGroup aria-label="快捷操作" size={barSize}>
+            <Tooltip label="搜索卡包" shortcut="/">
+              <GlassButtonGroupItem aria-label="搜索卡包" aria-haspopup="dialog" className="px-0" onClick={onSearch}>
+                <Search />
+              </GlassButtonGroupItem>
+            </Tooltip>
+            <GlassButtonGroupSeparator />
+            <Tooltip label={sound} shortcut="M">
+              <GlassButtonGroupItem aria-label={sound} className="px-0" onClick={onSound}>
+                <ToggleIcon active={muted} on={VolumeX} off={Volume2} />
+              </GlassButtonGroupItem>
+            </Tooltip>
+            <Tooltip label={theme} shortcut="T">
+              <GlassButtonGroupItem aria-label={theme} className="px-0" onClick={e => onTheme(e.currentTarget)}>
+                <ToggleIcon active={dark} on={Sun} off={Moon} />
+              </GlassButtonGroupItem>
+            </Tooltip>
+            <Tooltip label="设置与玩法">
+              <GlassButtonGroupItem aria-label="设置与玩法" aria-haspopup="dialog" className="px-0" onClick={onSettings}>
+                <Settings />
+              </GlassButtonGroupItem>
+            </Tooltip>
+          </GlassButtonGroup>
+        </div>
+      </header>
+
+      {mobileDock && (
+        <nav className="mobile-tab-dock" aria-label="主导航">
+          <GlassTabBar<Page>
+            aria-label="主导航"
+            items={tabBarItems}
+            value={page}
+            onValueChange={select}
+            className="w-[min(460px,calc(100vw-24px))]"
+          />
+        </nav>
+      )}
+    </>
   );
 }
 
 interface SettingsProps {
+  open: boolean;
   dark: boolean;
   muted: boolean;
   stereo: boolean;
@@ -169,6 +192,7 @@ interface SettingsProps {
 }
 
 export function Preferences(props: SettingsProps) {
+  const switchColor = props.dark ? '#ffcf58' : '#2462eb';
   const switches = [
     ['夜景', Moon, props.dark, props.onTheme, 'T'],
     ['交互音效', Volume2, !props.muted, props.onSound, 'M'],
@@ -176,37 +200,79 @@ export function Preferences(props: SettingsProps) {
     ['卡面铭文', Type, props.printed, props.onPrint, 'X'],
     ['随设备倾斜', Compass, props.gyro, props.onGyro, ''],
   ] as const;
+
   return (
-    <SurfaceDialog label="设置与玩法" className="settings-dialog" onDismiss={props.onClose}>
-      <div className="dialog-heading">
-        <h2>设置与玩法</h2>
-        <button className="dialog-x" aria-label="关闭设置" onClick={props.onClose}><X size={19}/></button>
-      </div>
-      <div className="preferences">
-        {switches.map(([label, Icon, checked, toggle, key]) => {
-          if (!key && !props.gyroSupported) return null;
-          return (
-            <button key={label} className="preference-item" role="switch" aria-checked={checked} onClick={toggle}>
-              <span><Icon/>{label}</span><span><kbd>{key}</kbd><i/></span>
-            </button>
-          );
-        })}
-        {props.gyroDenied && <p role="status">暂时无法使用陀螺仪，请在浏览器中允许访问动作与方向。</p>}
-        {props.onHide && <button className="preference-item" data-kubai-trigger onClick={props.onHide}>
-          <span><EyeOff/>隐藏界面</span><span><kbd>H</kbd><ChevronRight/></span>
-        </button>}
-        <details>
-          <summary><ChevronRight size={16} />怎么集齐卡牌？</summary>
-          <p>每次免费拆出三张不同的卡。只要当前卡包还没集齐，就至少有一张新卡。点爱心许愿，未获得的心愿卡在抽取时有三倍权重。</p>
-          <p>翻牌挑战中，记住位置并找出所有配对。通关会优先送出一张还未获得的心愿卡。</p>
-          <p>相同画面在不同卡包中只计一张。进度、心愿、镀膜和最佳步数保存在当前浏览器，清除网站数据会清空记录。</p>
-        </details>
-        <details>
-          <summary><ChevronRight size={16} />手势与快捷键</summary>
-          <p>左右拖动或按方向键切卡，点击中央卡牌放大。精赏时双击或双指缩放，按 F 翻面，L 打开放大镜，0 重置缩放。</p>
-          <p>按 [ 和 ] 切换卡包，按 / 或 ⌘ K 搜索。按 G 切换展墙，按 H 隐藏或恢复界面，Esc 返回。</p>
-        </details>
-      </div>
-    </SurfaceDialog>
+    <GlassDialog open={props.open} onOpenChange={next => { if (!next) props.onClose(); }}>
+      <GlassDialogContent className="settings-glass-dialog w-[min(29rem,calc(100%-1.5rem))] gap-3">
+        <div className="glass-dialog-head">
+          <GlassDialogTitle className="text-[19px] font-bold tracking-tight">设置与玩法</GlassDialogTitle>
+          <GlassDialogClose aria-label="关闭设置" className="!h-9 !w-9 shrink-0 !p-0">
+            <X />
+          </GlassDialogClose>
+        </div>
+
+        <div className="preferences-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain vault-scroll">
+          <div className="preferences-list">
+            {switches.map(([label, Icon, checked, toggle, key]) => {
+              if (!key && !props.gyroSupported) return null;
+              return (
+                <div key={label} className="preference-row">
+                  <div className="preference-lead">
+                    <span className="preference-icon" aria-hidden="true"><Icon size={18} /></span>
+                    <span className="preference-name">{label}</span>
+                    {key && <kbd className="preference-kbd">{key}</kbd>}
+                  </div>
+                  <Switch
+                    label=""
+                    size="sm"
+                    checked={checked}
+                    onChange={() => toggle()}
+                    color={switchColor}
+                    theme={props.dark ? 'dark' : 'light'}
+                  />
+                </div>
+              );
+            })}
+
+            {props.gyroDenied && (
+              <p className="preference-warn" role="status">
+                暂时无法使用陀螺仪，请在浏览器中允许访问动作与方向。
+              </p>
+            )}
+
+            {props.onHide && (
+              <button type="button" className="preference-action-row" data-kubai-trigger onClick={props.onHide}>
+                <span className="preference-lead">
+                  <span className="preference-icon" aria-hidden="true"><EyeOff size={18} /></span>
+                  <span className="preference-name">隐藏界面</span>
+                  <kbd className="preference-kbd">H</kbd>
+                </span>
+                <ChevronRight size={17} className="opacity-60" />
+              </button>
+            )}
+          </div>
+
+          <div className="preferences-guide">
+            <GlassAccordion variant="tiles" className="w-full">
+              <GlassAccordionItem value="collect" className="px-4">
+                <GlassAccordionTrigger className="py-3.5 text-[14px]">怎么集齐卡牌？</GlassAccordionTrigger>
+                <GlassAccordionContent className="pb-4 text-[13px] leading-relaxed opacity-85">
+                  <p className="mb-2">每次免费拆出三张不同的卡。只要当前卡包还没集齐，就至少有一张新卡。点爱心许愿，未获得的心愿卡在抽取时有三倍权重。</p>
+                  <p className="mb-2">翻牌挑战中，记住位置并找出所有配对。通关会优先送出一张还未获得的心愿卡。</p>
+                  <p>相同画面在不同卡包中只计一张。进度、心愿、镀膜和最佳步数保存在当前浏览器，清除网站数据会清空记录。</p>
+                </GlassAccordionContent>
+              </GlassAccordionItem>
+              <GlassAccordionItem value="shortcuts" className="px-4">
+                <GlassAccordionTrigger className="py-3.5 text-[14px]">手势与快捷键</GlassAccordionTrigger>
+                <GlassAccordionContent className="pb-4 text-[13px] leading-relaxed opacity-85">
+                  <p className="mb-2">左右拖动或按方向键切卡，点击中央卡牌放大。精赏时双击或双指缩放，按 F 翻面，L 打开放大镜，0 重置缩放。</p>
+                  <p>按 [ 和 ] 切换卡包，按 / 或 ⌘ K 搜索。按 G 切换展墙，按 H 隐藏或恢复界面，Esc 返回。</p>
+                </GlassAccordionContent>
+              </GlassAccordionItem>
+            </GlassAccordion>
+          </div>
+        </div>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

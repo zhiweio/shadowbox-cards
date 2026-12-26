@@ -1,8 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  AudioLines, Check, ChevronDown, ChevronLeft, ChevronRight, Rotate3d, Gem,
+  AudioLines, ChevronDown, ChevronLeft, ChevronRight, Rotate3d, Gem,
   Orbit, RotateCw, RotateCcw, ScanSearch, ShieldCheck, Type, Volume2,
 } from './Icons';
+import {
+  GlassActionButton,
+  GlassButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassTabs,
+} from '@/components/liquid-glass';
+import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
+import { Switch } from '@/components/liquid-glass/controls/Switch';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { characterFor, editionName } from '@/lib/editions';
 import { foilOptions, getFinish, saveFinish, foilSamples } from '@/lib/foils';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
@@ -74,9 +84,7 @@ const FOLEY_GROUPS: ReadonlyArray<{
   },
 ];
 
-const panels = [
-  ['foil', '镀膜', Gem], ['text', '铭文', Type], ['motion', '视差', Orbit], ['sound', '声效', AudioLines],
-] as const;
+type AtelierPanel = 'foil' | 'text' | 'motion' | 'sound';
 
 function MotionPad({ gyro }: { gyro: boolean }) {
   const { tiltRef, setPointerTarget } = useParallaxTilt({ gyroEnabled: gyro });
@@ -109,17 +117,20 @@ export function CraftAtelierView({
   const { cards } = pack;
   const card = cards[index];
   const { primary, secondary } = splitCardTitle(card.title);
-  const [panel, setPanel] = useState<typeof panels[number][0]>('foil');
+  const [panel, setPanel] = useState<AtelierPanel>('foil');
   const [foil, setFoil] = useState(() => getFinish(card));
+  const [savedFoil, setSavedFoil] = useState(() => getFinish(card));
   const [message, setMessage] = useState('');
   const editor = useRef<HTMLDivElement>(null);
   const activeTile = useRef<HTMLButtonElement>(null);
+
   useLayoutEffect(() => {
     editor.current?.scrollTo(0, 0);
   }, [panel]);
   useLayoutEffect(() => {
     activeTile.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [card, panel, foil]);
+
   const [flipped, setFlipped] = useState(false);
   const [detail, setDetail] = useState(false);
   const [slab, setSlab] = useState(false);
@@ -130,14 +141,29 @@ export function CraftAtelierView({
   const [zoom, setZoom] = useState(1);
   const [soundName, setSoundName] = useState('');
   const stereo = renderMode === '3d';
+  const dark = studioTheme === 'obsidian';
+  const accentHex = dark ? '#ffcf58' : '#2462eb';
   const active = foil ?? card.foilFinish;
   const selected = foilOptions.find(option => option.id === active);
-  const changed = foil !== getFinish(card);
+  const changed = foil !== savedFoil;
+  const faceMode = !flipped ? 'front' : detail ? 'closeup' : 'collector-back';
+
+  const tabOptions = useMemo(
+    () => [
+      { value: 'foil' as AtelierPanel, label: '镀膜', icon: <Gem /> },
+      { value: 'text' as AtelierPanel, label: '铭文', icon: <Type /> },
+      { value: 'motion' as AtelierPanel, label: '视差', icon: <Orbit /> },
+      { value: 'sound' as AtelierPanel, label: '声效', icon: <AudioLines /> },
+    ],
+    [],
+  );
 
   function step(delta: number) {
     const next = (index + delta + cards.length) % cards.length;
+    const nextFinish = getFinish(cards[next]);
     setZoom(1);
-    setFoil(getFinish(cards[next]));
+    setFoil(nextFinish);
+    setSavedFoil(nextFinish);
     setFlipped(false);
     setLens(false);
     setMessage('');
@@ -153,6 +179,18 @@ export function CraftAtelierView({
     if (soundEnabled) defaultParallaxFoley.playShimmer(card.isChase);
   }
 
+  async function applyFinish() {
+    await new Promise(resolve => window.setTimeout(resolve, 260));
+    const persisted = saveFinish(card, foil);
+    setSavedFoil(foil);
+    const label = selected?.label ?? '原卡工艺';
+    setMessage(persisted ? '已保存，可在展厅查看' : '仅本次浏览有效，当前浏览器无法保存');
+    if (soundEnabled) defaultParallaxFoley.playSlabLock();
+    toast.success('镀膜工艺已应用', {
+      description: persisted ? `${characterFor(card).cn} · ${label}` : `${label}（仅本次浏览有效）`,
+    });
+  }
+
   return (
     <section className="workshop" aria-label="工艺坊">
       <div className="atelier">
@@ -161,10 +199,11 @@ export function CraftAtelierView({
             <h1>工艺坊</h1>
             <p className="atelier-card-name" aria-live="polite">{characterFor(card).cn} · {primary}</p>
           </div>
-          <button onClick={onChoosePack} aria-haspopup="dialog">
-            {editionName(pack.id)}<ChevronDown size={16}/>
-          </button>
+          <GlassButton size="md" icon={<ChevronDown />} iconPosition="end" onClick={onChoosePack} aria-haspopup="dialog">
+            {editionName(pack.id)}
+          </GlassButton>
         </div>
+
         <div className="atelier-stage">
           <div className="atelier-preview">
             <ParallaxCardViewer
@@ -175,25 +214,66 @@ export function CraftAtelierView({
               enableZoom zoom={zoom} onZoomChange={setZoom} onFlatPreviewChange={setFlat}
               soundEnabled={soundEnabled} gyroEnabled={gyroEnabled}
             />
-            <button aria-label="上一张" className="icon-disc" onClick={() => step(-1)}><ChevronLeft/></button>
-            <button aria-label="下一张" className="icon-disc" onClick={() => step(1)}><ChevronRight/></button>
-            {Math.abs(zoom - 1) > .02 && <button className="restore-lens sky-glass" onClick={() => setZoom(1)}>
-              <RotateCcw size={15}/>还原 {Math.round(zoom*100)}%
-            </button>}
+            <div className="atelier-nav prev">
+              <GlassButton size="md" className="w-10 !px-0" aria-label="上一张" onClick={() => step(-1)}>
+                <ChevronLeft />
+              </GlassButton>
+            </div>
+            <div className="atelier-nav next">
+              <GlassButton size="md" className="w-10 !px-0" aria-label="下一张" onClick={() => step(1)}>
+                <ChevronRight />
+              </GlassButton>
+            </div>
+            {Math.abs(zoom - 1) > .02 && (
+              <div className="restore-lens-slot">
+                <GlassButton size="sm" icon={<RotateCcw />} iconPosition="start" onClick={() => setZoom(1)}>
+                  还原 {Math.round(zoom * 100)}%
+                </GlassButton>
+              </div>
+            )}
           </div>
-          <div className="atelier-quick">
-            <button aria-pressed={flipped} onClick={() => { setLens(false); setFlipped(!flipped); }}><Rotate3d/>翻面</button>
-            <button aria-pressed={lens} onClick={() => { setFlipped(false); setLens(!lens); }}><ScanSearch/>放大镜</button>
-            <button aria-pressed={slab} onClick={() => { setSlab(!slab); if (soundEnabled) defaultParallaxFoley.playSlabLock(); }}><ShieldCheck/>评级壳</button>
-          </div>
+
+          <GlassButtonGroup aria-label="快速检视控制" size="md" className="atelier-quick-group">
+            <GlassButtonGroupItem
+              aria-pressed={flipped}
+              className={flipped ? 'glass-pill-active' : ''}
+              onClick={() => { setLens(false); setFlipped(!flipped); }}
+            >
+              <Rotate3d />
+              <span>翻面</span>
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem
+              aria-pressed={lens}
+              className={lens ? 'glass-pill-active' : ''}
+              onClick={() => { setFlipped(false); setLens(!lens); }}
+            >
+              <ScanSearch />
+              <span>放大镜</span>
+            </GlassButtonGroupItem>
+            <GlassButtonGroupItem
+              aria-pressed={slab}
+              className={slab ? 'glass-pill-active' : ''}
+              onClick={() => { setSlab(!slab); if (soundEnabled) defaultParallaxFoley.playSlabLock(); }}
+            >
+              <ShieldCheck />
+              <span>评级壳</span>
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
         </div>
 
-        <div className="atelier-tabs" role="group" aria-label="工艺类别">
-          {panels.map(([id, name, Icon]) => (
-            <button key={id} aria-pressed={id === panel} onClick={() => setPanel(id)}><Icon/>{name}</button>
-          ))}
+        <div className="atelier-tabs-wrap">
+          <GlassTabs<AtelierPanel>
+            aria-label="工艺类别"
+            size="md"
+            value={panel}
+            onValueChange={setPanel}
+            options={tabOptions}
+            className="w-full"
+            highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+          />
         </div>
-        <div ref={editor} className="atelier-editor">
+
+        <div ref={editor} className="atelier-editor vault-scroll">
           {panel === 'foil' && (
             <div className="foil-picker" role="group" aria-label="选择镀膜">
               {foilOptions.map(({ id, label }) => (
@@ -201,48 +281,111 @@ export function CraftAtelierView({
                   <i aria-hidden="true" style={{ background: id ? foilSamples[id] : undefined }}>
                     {!id && <img src={card.coverImageSrc} alt=""/>}
                   </i>
-                  {label}
+                  <span>{label}</span>
                 </button>
               ))}
             </div>
           )}
-          {panel === 'text' && <>
-            <button className="letter-sample" onClick={() => setReplay(replay + 1)} aria-label="重播铭文动效">
-              <KineticSerifTitle text={primary} slices={5} as="span" key={replay} externalShearPx={shear * 12}/>
-              <span>{secondary}</span>
-              <RotateCw size={16}/>
-            </button>
-            <label className="shear-control">字形错位
-              <input type="range" value={shear} min="-1" max="1" step=".01" onChange={event => setShear(Number(event.target.value))}/>
-            </label>
-            <p className="atelier-note">轻点铭文重播动效</p>
-            <button className="sky-glass" aria-pressed={showTypography} onClick={() => onTypographyChange(!showTypography)}>
-              <Type size={18}/>{showTypography ? '隐藏' : '显示'}卡面铭文
-            </button>
-          </>}
-          {panel === 'motion' && <>
-            <MotionPad gyro={gyroEnabled}/>
-            <p className="atelier-note">在感应区滑动，查看倾角变化</p>
-            <div className="atelier-quick">
-              <button aria-pressed={stereo} onClick={() => onRenderModeChange(stereo ? '2d' : '3d')}>立体视差</button>
-              <button aria-pressed={flipped && !detail} onClick={() => { setDetail(false); setFlipped(true); }}>典藏背</button>
-              <button aria-pressed={flipped && detail} onClick={() => { setDetail(true); setFlipped(true); }}>特写背</button>
+
+          {panel === 'text' && (
+            <div className="atelier-panel-stack">
+              <button className="letter-sample" onClick={() => setReplay(replay + 1)} aria-label="重播铭文动效">
+                <KineticSerifTitle text={primary} slices={5} as="span" key={replay} externalShearPx={shear * 12}/>
+                <span>{secondary}</span>
+                <RotateCw size={16}/>
+              </button>
+              <div className="atelier-slider-card">
+                <RangeSlider
+                  label="字形错位"
+                  value={Math.round(shear * 100)}
+                  min={-100}
+                  max={100}
+                  step={5}
+                  size="sm"
+                  color={accentHex}
+                  theme={dark ? 'dark' : 'light'}
+                  onChange={v => setShear(v / 100)}
+                />
+              </div>
+              <div className="atelier-toggle-row">
+                <span className="inline-flex items-center gap-2 font-medium">
+                  <Type size={18} />
+                  显示卡面铭文
+                </span>
+                <Switch
+                  label=""
+                  size="sm"
+                  checked={showTypography}
+                  onChange={onTypographyChange}
+                  color={accentHex}
+                  theme={dark ? 'dark' : 'light'}
+                />
+              </div>
+              <p className="atelier-note">轻点上方铭文重播切层入场动效</p>
             </div>
-          </>}
-          {panel === 'sound' && <>
-            {!soundEnabled && <button className="sky-glass sound-enable" onClick={onSound}><Volume2 size={18}/>开启音效后试听</button>}
-            {FOLEY_GROUPS.map(group => (
-              <fieldset key={group.group} className="sound-bank" disabled={!soundEnabled}>
-                <legend>{group.group}</legend>
-                {group.items.map(({ label, trigger }) => (
-                  <button key={label} data-last={label === soundName} onClick={() => { setSoundName(label); trigger(); }}>
-                    {label}
-                  </button>
-                ))}
-              </fieldset>
-            ))}
-          </>}
+          )}
+
+          {panel === 'motion' && (
+            <div className="atelier-panel-stack">
+              <MotionPad gyro={gyroEnabled}/>
+              <p className="atelier-note">在感应区滑动，实时查看卡片倾角变化</p>
+              <div className="atelier-toggle-row">
+                <span className="font-medium">立体视差（3D 景箱）</span>
+                <Switch
+                  label=""
+                  size="sm"
+                  checked={stereo}
+                  onChange={next => onRenderModeChange(next ? '3d' : '2d')}
+                  color={accentHex}
+                  theme={dark ? 'dark' : 'light'}
+                />
+              </div>
+              <GlassTabs<'front' | 'collector-back' | 'closeup'>
+                aria-label="卡面视角"
+                size="md"
+                className="w-full"
+                value={faceMode}
+                onValueChange={next => {
+                  if (next === 'front') {
+                    setFlipped(false);
+                  } else {
+                    setDetail(next === 'closeup');
+                    setFlipped(true);
+                  }
+                }}
+                options={[
+                  { value: 'front', label: '正面原画' },
+                  { value: 'collector-back', label: '典藏卡背' },
+                  { value: 'closeup', label: '特写卡背' },
+                ]}
+                highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+              />
+            </div>
+          )}
+
+          {panel === 'sound' && (
+            <div className="atelier-panel-stack">
+              {!soundEnabled && (
+                <GlassButton size="md" material="tinted" className="w-full bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]" icon={<Volume2 />} iconPosition="start" onClick={onSound}>
+                  开启音效后试听
+                </GlassButton>
+              )}
+              {FOLEY_GROUPS.map(group => (
+                <fieldset key={group.group} className="sound-bank" disabled={!soundEnabled}>
+                  <legend>{group.group}</legend>
+                  <div className="sound-chips">
+                    {group.items.map(({ label, trigger }) => (
+                      <button key={label} type="button" data-last={label === soundName} onClick={() => { setSoundName(label); trigger(); }}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
+          )}
         </div>
+
         {panel === 'foil' && (
           <div className="atelier-apply">
             <p className="atelier-note" role="status">
@@ -251,12 +394,21 @@ export function CraftAtelierView({
                 : (selected?.label ?? '原卡工艺') + ' · 拖动卡片查看反光')}
             </p>
             <div className="atelier-save">
-              <button className="sky-glass" onClick={() => pick(null)} disabled={!foil}><RotateCcw size={17}/>还原</button>
-              <button className="sky-primary" disabled={!changed} onClick={() => {
-                const saved = saveFinish(card, foil);
-                setMessage(saved ? '已保存，可在展厅查看' : '仅本次浏览有效，当前浏览器无法保存');
-                if (soundEnabled) defaultParallaxFoley.playSlabLock();
-              }}><Check size={18}/>{changed ? '应用到这张卡' : '已应用'}</button>
+              <GlassButton size="lg" icon={<RotateCcw />} iconPosition="start" onClick={() => pick(null)} disabled={!foil}>
+                还原
+              </GlassButton>
+              <GlassActionButton
+                size="lg"
+                material="tinted"
+                className="flex-1 bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
+                resetKey={`${card.id}:${foil ?? 'original'}`}
+                pendingLabel="正在应用"
+                successLabel="已应用"
+                disabled={!changed}
+                onAction={applyFinish}
+              >
+                {changed ? '应用到这张卡' : '已应用'}
+              </GlassActionButton>
             </div>
           </div>
         )}

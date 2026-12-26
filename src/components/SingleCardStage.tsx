@@ -1,8 +1,17 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ChevronLeft, ChevronRight, Rotate3d, Heart, Minus, Plus, ScanSearch,
   ShieldCheck, Sliders, X,
 } from './Icons';
+import {
+  GlassButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+  GlassTabs,
+} from '@/components/liquid-glass';
+import { Switch } from '@/components/liquid-glass/controls/Switch';
+import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import { cardKey, useCollection } from '@/lib/collection';
 import { foilOptions, foilSamples } from '@/lib/foils';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
@@ -19,6 +28,19 @@ import './SingleCardStage.css';
 
 const MIN_ZOOM = 0.55;
 const MAX_ZOOM = 2.6;
+const COMPACT_INSPECT_QUERY = '(max-width: 820px), (max-height: 520px) and (orientation: landscape)';
+
+function useCompactInspect() {
+  return useSyncExternalStore(
+    onStoreChange => {
+      const mql = matchMedia(COMPACT_INSPECT_QUERY);
+      mql.addEventListener('change', onStoreChange);
+      return () => mql.removeEventListener('change', onStoreChange);
+    },
+    () => matchMedia(COMPACT_INSPECT_QUERY).matches,
+    () => false,
+  );
+}
 
 export interface SingleCardStageProps {
   card: ParallaxCardItem;
@@ -58,9 +80,9 @@ export function SingleCardStage({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [flatPreview, setFlatPreview] = useState(false);
+  const compact = useCompactInspect();
   const drawerId = useId();
   const root = useRef<HTMLElement>(null);
-  const settingsTrigger = useRef<HTMLButtonElement>(null);
   const closeSettings = useRef<HTMLButtonElement>(null);
   const selectedThumb = useRef<HTMLButtonElement>(null);
   const scrub = useRef({ start: 0, zoom: 1, moved: false });
@@ -72,6 +94,10 @@ export function SingleCardStage({
   const zoomPercent = Math.round(zoom * 100);
   const zoomed = zoom > 1.08;
   const face = flipped ? backMode : 'front';
+  const dark = studioTheme === 'obsidian';
+  const accentHex = dark ? '#ffcf58' : '#2462eb';
+  const barSize = compact ? 'md' : 'lg';
+  const iconSquare = compact ? 'w-10 !px-0' : 'w-12 !px-0';
 
   useLayoutEffect(() => { setZoom(1); }, [card.id]);
   useLayoutEffect(() => {
@@ -88,7 +114,7 @@ export function SingleCardStage({
       closeSettings.current?.focus({ preventScroll: true });
       restoreFocus.current = true;
     } else if (restoreFocus.current) {
-      settingsTrigger.current?.focus({ preventScroll: true });
+      root.current?.querySelector<HTMLButtonElement>('[data-craft-trigger]')?.focus({ preventScroll: true });
       restoreFocus.current = false;
     }
   }, [showDrawer]);
@@ -130,21 +156,6 @@ export function SingleCardStage({
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
       event.isComposing || (event.target as HTMLElement).matches('input, select, textarea, [contenteditable]')) return;
     const key = event.key.toLowerCase();
-    if (showDrawer && (key.startsWith('arrow') || key === 'home' || key === 'end')) {
-      const active = event.target as HTMLElement;
-      const group = active.closest('.inspection-options [role="group"]');
-      if (!group) return;
-      const choices = Array.from(group.querySelectorAll('button'));
-      const index = choices.findIndex(choice => choice === active);
-      const row = group.classList.contains('inspection-foils') ? 2 : choices.length;
-      if (row === choices.length && (key === 'arrowup' || key === 'arrowdown')) return;
-      const next = key === 'home' ? 0 : key === 'end' ? choices.length - 1
-        : index + (key === 'arrowup' ? -row : key === 'arrowdown' ? row : key === 'arrowleft' ? -1 : 1);
-      choices[(next + choices.length) % choices.length]?.focus();
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
     if (key === 'escape') {
       if (showDrawer) dismissSettings();
       else if (exit) exit();
@@ -198,17 +209,29 @@ export function SingleCardStage({
               {multi && <span>{current + 1} / {deck.length}</span>}
             </p>
           </div>
-          {exit && (
-            <button type="button" className="icon-disc inspection-exit" onClick={exit}
-              aria-label={onClose ? '关闭单卡精赏' : '返回展墙总览'} title="关闭 (Esc)">
-              <X size={21} />
-            </button>
-          )}
-          <button type="button" className="icon-disc inspection-heart" aria-pressed={favorite}
-            aria-label={favorite ? '移出心愿' : '加入心愿'} title={favorite ? '移出心愿' : '加入心愿'}
-            onClick={() => toggleFavorite(card)}>
-            <Heart size={20} variant="solid-tint" />
-          </button>
+          <div className="inspection-head-actions">
+            <GlassButton
+              size={barSize}
+              className={`${iconSquare} ${favorite ? 'glass-heart-active' : ''}`}
+              aria-pressed={favorite}
+              aria-label={favorite ? '移出心愿' : '加入心愿'}
+              title={favorite ? '移出心愿' : '加入心愿'}
+              onClick={() => toggleFavorite(card)}
+            >
+              <Heart variant="solid-tint" />
+            </GlassButton>
+            {exit && (
+              <GlassButton
+                size={barSize}
+                className={iconSquare}
+                onClick={exit}
+                aria-label={onClose ? '关闭单卡精赏' : '返回展墙总览'}
+                title="关闭 (Esc)"
+              >
+                <X />
+              </GlassButton>
+            )}
+          </div>
         </header>
       )}
       <div className="inspection-stage">
@@ -227,32 +250,44 @@ export function SingleCardStage({
           <p className="inspection-hint">{hint}</p>
           {multi && (
             <div className="inspection-deck" role="group" aria-label="切换卡牌">
-              <button className="icon-disc" type="button" aria-label="上一张" title="上一张 (←)" onClick={() => select(current - 1)}>
-                <ChevronLeft size={23} />
-              </button>
-              <div className="inspection-strip">
-                {deck.map((item, i) => {
-                  const selected = i === current;
-                  const name = splitCardTitle(item.title).primary;
-                  return (
-                    <button type="button" key={item.id} ref={selected ? selectedThumb : undefined}
-                      aria-label={name} title={name} aria-current={selected ? 'true' : undefined}
-                      tabIndex={selected ? 0 : -1} onClick={() => select(i)}>
-                      <img src={item.coverImageSrc} draggable={false} loading="lazy" alt="" />
-                    </button>
-                  );
-                })}
+              <GlassButton size="md" className="w-10 !px-0 shrink-0" aria-label="上一张" title="上一张 (←)" onClick={() => select(current - 1)}>
+                <ChevronLeft />
+              </GlassButton>
+              <div className="inspection-strip-shell">
+                <div className="inspection-strip">
+                  {deck.map((item, i) => {
+                    const selected = i === current;
+                    const name = splitCardTitle(item.title).primary;
+                    return (
+                      <button type="button" key={item.id} ref={selected ? selectedThumb : undefined}
+                        aria-label={name} title={name} aria-current={selected ? 'true' : undefined}
+                        tabIndex={selected ? 0 : -1} onClick={() => select(i)}>
+                        <img src={item.coverImageSrc} draggable={false} loading="lazy" alt="" />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <button className="icon-disc" type="button" aria-label="下一张" title="下一张 (→)" onClick={() => select(current + 1)}>
-                <ChevronRight size={23} />
-              </button>
+              <GlassButton size="md" className="w-10 !px-0 shrink-0" aria-label="下一张" title="下一张 (→)" onClick={() => select(current + 1)}>
+                <ChevronRight />
+              </GlassButton>
             </div>
           )}
-          <div role="group" aria-label="精赏工具" className="inspection-tools">
-            <div className="inspection-zoom" role="group" aria-label="光学缩放">
-              <button type="button" aria-label="缩小" title="缩小 (−)" disabled={zoom <= MIN_ZOOM}
-                onClick={() => applyZoom(zoom / 1.22)}><Minus size={17} /></button>
-              <button type="button" className="inspection-dial" aria-label={`当前缩放 ${zoomPercent}%，点击${zoomPercent === 100 ? '放大' : '还原'}`}
+
+          <GlassButtonGroup aria-label="精赏工具" size={barSize} className="inspection-tools-group">
+            <GlassButtonGroup aria-label="光学缩放" size={barSize}>
+              <GlassButtonGroupItem
+                aria-label="缩小"
+                title="缩小 (−)"
+                className="px-0"
+                disabled={zoom <= MIN_ZOOM}
+                onClick={() => applyZoom(zoom / 1.22)}
+              >
+                <Minus />
+              </GlassButtonGroupItem>
+              <GlassButtonGroupItem
+                className="inspection-dial !px-2.5"
+                aria-label={`当前缩放 ${zoomPercent}%，点击${zoomPercent === 100 ? '放大' : '还原'}`}
                 title="左右拖动缩放，按 0 还原"
                 onPointerDown={event => {
                   if (!event.isPrimary || event.button !== 0) return;
@@ -269,27 +304,71 @@ export function SingleCardStage({
                 }}
                 onClick={event => {
                   if (!event.detail || !scrub.current.moved) applyZoom(zoomPercent === 100 ? 1.85 : 1);
-                }}>
-                {zoomPercent}%
-                <span aria-hidden="true"><i style={{ transform: `scaleX(${(zoom - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM)})` }} /></span>
-              </button>
-              <button type="button" aria-label="放大" title="放大 (+)" disabled={zoom >= MAX_ZOOM}
-                onClick={() => applyZoom(zoom * 1.22)}><Plus size={17} /></button>
-            </div>
-            <button type="button" onClick={toggleFlip} aria-pressed={flipped} title="翻面 (F)">
-              <Rotate3d size={19} />翻面
-            </button>
-            <button type="button" onClick={toggleLoupe} aria-pressed={loupeEnabled} title="2.38× 放大镜 (L)">
-              <ScanSearch size={19} />放大镜
-            </button>
-            <button type="button" onClick={toggleCase} aria-pressed={encased} title={encased ? '取出评级壳' : '装入评级壳'}>
-              <ShieldCheck size={19} />评级壳
-            </button>
-            <button type="button" ref={settingsTrigger} aria-expanded={showDrawer}
-              aria-controls={showDrawer ? drawerId : undefined} onClick={() => setDrawerOpen(true)}>
-              <Sliders size={18} />工艺
-            </button>
-          </div>
+                }}
+              >
+                <span className="inspection-dial-inner">
+                  <span>{zoomPercent}%</span>
+                  <span className="inspection-dial-track" aria-hidden="true">
+                    <i style={{ transform: `scaleX(${(zoom - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM)})` }} />
+                  </span>
+                </span>
+              </GlassButtonGroupItem>
+              <GlassButtonGroupItem
+                aria-label="放大"
+                title="放大 (+)"
+                className="px-0"
+                disabled={zoom >= MAX_ZOOM}
+                onClick={() => applyZoom(zoom * 1.22)}
+              >
+                <Plus />
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
+
+            <GlassButtonGroup aria-label="检视操作" size={barSize}>
+              <GlassButtonGroupItem
+                onClick={toggleFlip}
+                aria-pressed={flipped}
+                aria-label="翻面"
+                title="翻面 (F)"
+                className={`${compact ? 'px-0' : ''} ${flipped ? 'glass-pill-active' : ''}`}
+              >
+                <Rotate3d />
+                {!compact && <span>翻面</span>}
+              </GlassButtonGroupItem>
+              <GlassButtonGroupItem
+                onClick={toggleLoupe}
+                aria-pressed={loupeEnabled}
+                aria-label="放大镜"
+                title="2.38× 放大镜 (L)"
+                className={`${compact ? 'px-0' : ''} ${loupeEnabled ? 'glass-pill-active' : ''}`}
+              >
+                <ScanSearch />
+                {!compact && <span>放大镜</span>}
+              </GlassButtonGroupItem>
+              <GlassButtonGroupItem
+                onClick={toggleCase}
+                aria-pressed={encased}
+                aria-label="评级壳"
+                title={encased ? '取出评级壳' : '装入评级壳'}
+                className={`${compact ? 'px-0' : ''} ${encased ? 'glass-pill-active' : ''}`}
+              >
+                <ShieldCheck />
+                {!compact && <span>评级壳</span>}
+              </GlassButtonGroupItem>
+              <GlassButtonGroupSeparator />
+              <GlassButtonGroupItem
+                data-craft-trigger=""
+                aria-expanded={showDrawer}
+                aria-controls={showDrawer ? drawerId : undefined}
+                aria-label="工艺与观赏"
+                className={compact ? 'px-0' : ''}
+                onClick={() => setDrawerOpen(true)}
+              >
+                <Sliders />
+                {!compact && <span>工艺</span>}
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
+          </GlassButtonGroup>
         </footer>
       )}
 
@@ -297,20 +376,28 @@ export function SingleCardStage({
         <aside className="inspection-settings" id={drawerId} aria-label="工艺与观赏设置">
           <div className="inspection-settings-head">
             <h3>工艺与观赏</h3>
-            <button type="button" aria-label="收起工艺面板" onClick={dismissSettings} ref={closeSettings}><X size={19} /></button>
+            <GlassButton size="sm" className="w-8 !px-0" aria-label="收起工艺面板" onClick={dismissSettings} ref={closeSettings}>
+              <X />
+            </GlassButton>
           </div>
-          <div className="inspection-options">
-            <div role="group" aria-label="观赏面">
-              {(['front', 'collector-back', 'closeup'] as const).map((option, idx) => (
-                <button key={option} type="button" aria-pressed={option === face}
-                  onClick={() => {
-                    if (option !== 'front') onBackModeChange(option);
-                    if ((option === 'front') === flipped) toggleFlip();
-                  }}>
-                  {['正面', '典藏背', '特写背'][idx]}
-                </button>
-              ))}
-            </div>
+          <div className="inspection-options vault-scroll">
+            <GlassTabs<'front' | 'collector-back' | 'closeup'>
+              aria-label="观赏面"
+              size="sm"
+              className="w-full"
+              value={face}
+              onValueChange={option => {
+                if (option !== 'front') onBackModeChange(option);
+                if ((option === 'front') === flipped) toggleFlip();
+              }}
+              options={[
+                { value: 'front', label: '正面' },
+                { value: 'collector-back', label: '典藏背' },
+                { value: 'closeup', label: '特写背' },
+              ]}
+              highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+            />
+
             <h4>镀膜工艺</h4>
             <div role="group" aria-label="镀膜工艺" className="inspection-foils">
               {foilOptions.map(option => (
@@ -324,32 +411,70 @@ export function SingleCardStage({
                   <i aria-hidden="true" style={{ background: option.id ? foilSamples[option.id] : undefined }}>
                     {!option.id && <img src={card.coverImageSrc} alt="" />}
                   </i>
-                  {option.label}
+                  <span>{option.label}</span>
                 </button>
               ))}
             </div>
+
             <h4>显示</h4>
             {flatPreview && <p role="status">当前使用平面预览，镀膜效果已简化。</p>}
-            <div role="group" aria-label="渲染模式">
-              <button type="button" aria-pressed={renderMode === '3d'} onClick={() => onRenderModeChange('3d')}>
-                {flatPreview ? '镀膜预览' : '3D 景箱'}
-              </button>
-              <button type="button" aria-pressed={renderMode === '2d'} onClick={() => onRenderModeChange('2d')}>2D 原画</button>
+            <GlassTabs<CardRenderMode>
+              aria-label="渲染模式"
+              size="sm"
+              className="w-full"
+              value={renderMode}
+              onValueChange={onRenderModeChange}
+              options={[
+                { value: '3d', label: flatPreview ? '镀膜预览' : '3D 景箱' },
+                { value: '2d', label: '2D 原画' },
+              ]}
+              highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+            />
+
+            <div className="inspection-switches">
+              <div className="inspection-switch-row">
+                <span>评级壳</span>
+                <Switch label="" size="sm" checked={encased} onChange={toggleCase} color={accentHex} theme={dark ? 'dark' : 'light'} />
+              </div>
+              <div className="inspection-switch-row">
+                <span>放大镜</span>
+                <Switch label="" size="sm" checked={loupeEnabled} onChange={toggleLoupe} color={accentHex} theme={dark ? 'dark' : 'light'} />
+              </div>
+              <div className="inspection-switch-row">
+                <span>表层铭文</span>
+                <Switch
+                  label=""
+                  size="sm"
+                  checked={showTypography}
+                  onChange={next => {
+                    onTypographyChange(next);
+                    if (flipped) toggleFlip();
+                  }}
+                  color={accentHex}
+                  theme={dark ? 'dark' : 'light'}
+                />
+              </div>
             </div>
-            <div role="group" aria-label="附加选项">
-              <button type="button" onClick={toggleCase} aria-pressed={encased}>评级壳</button>
-              <button type="button" onClick={toggleLoupe} aria-pressed={loupeEnabled}>放大镜</button>
-              <button type="button" onClick={() => {
-                onTypographyChange(!showTypography);
-                if (flipped) toggleFlip();
-              }} aria-pressed={showTypography} title="表层铭文 (X)">铭文</button>
-            </div>
+
             <h4>光学缩放</h4>
-            <div role="group" aria-label="缩放预设">
-              {[0.7, 1, 1.7, 2.4].map(value => (
-                <button type="button" key={value} onClick={() => applyZoom(value)}
-                  aria-pressed={Math.abs(zoom - value) < 0.01}>{value}×</button>
-              ))}
+            <div className="inspection-zoom-slider">
+              <RangeSlider
+                label="倍率 (%)"
+                value={zoomPercent}
+                min={55}
+                max={260}
+                step={5}
+                size="sm"
+                color={accentHex}
+                theme={dark ? 'dark' : 'light'}
+                onChange={pct => applyZoom(pct / 100, true)}
+              />
+              <div className="inspection-zoom-presets" role="group" aria-label="缩放预设">
+                {[0.7, 1, 1.7, 2.4].map(value => (
+                  <button type="button" key={value} onClick={() => applyZoom(value)}
+                    aria-pressed={Math.abs(zoom - value) < 0.04}>{value}×</button>
+                ))}
+              </div>
             </div>
           </div>
         </aside>

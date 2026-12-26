@@ -1,11 +1,14 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Eye, LoaderCircle } from '@/components/Icons';
+import { GlassButton, GlassSurfaceProvider } from '@/components/liquid-glass';
+import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast';
 import { defaultParallaxFoley as foley } from '@/lib/parallax-cards/audio/packFoleySynth';
 import { useParallaxTilt } from '@/lib/parallax-cards/physics/useParallaxTilt';
 import { getEnrichedPack } from '@/lib/parallax-cards/presets/packRegistry';
 import { PARALLAX_PACK_IDS } from '@/lib/parallax-cards/presets/sevenPacksCatalog';
 import type { CardRenderMode, ParallaxCardItem, StudioThemeMode } from '@/lib/parallax-cards/types';
 import { initialBeat, initialVfx, readRoute, writeRoute, type Page, type Route } from '@/lib/navigation';
+import { runThemeSweep, syncDocumentTheme } from '@/lib/themeSweep';
 import { Preferences, SkyHeader } from '@/components/SkyHeader';
 import { CardInspectionModal } from '@/components/CardInspectionModal';
 import { CommandPackPalette } from '@/components/CommandPackPalette';
@@ -55,11 +58,8 @@ export default function App() {
   const dark = studioTheme === 'obsidian';
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = studioTheme;
-    document.documentElement.style.removeProperty('background-color');
-    const color = getComputedStyle(document.documentElement).getPropertyValue('--bg-page').trim();
-    document.querySelectorAll('meta[name="theme-color"]').forEach(tag => tag.setAttribute('content', color));
-  }, [studioTheme]);
+    syncDocumentTheme(dark);
+  }, [dark]);
 
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
@@ -129,14 +129,18 @@ export default function App() {
     foley.playInspectPop();
   }
 
-  function toggleTheme() {
-    const theme = dark ? 'gallery' : 'obsidian';
-    setStudioTheme(theme);
-    save('theme', theme);
-    const url = new URL(location.href);
-    url.searchParams.set('theme', theme);
-    history.replaceState(history.state, '', url);
+  function toggleTheme(anchor?: Element | null) {
+    const nextDark = !dark;
+    const theme: StudioThemeMode = nextDark ? 'obsidian' : 'gallery';
+    const commit = () => {
+      setStudioTheme(theme);
+      save('theme', theme);
+      const url = new URL(location.href);
+      url.searchParams.set('theme', theme);
+      history.replaceState(history.state, '', url);
+    };
     foley.playInspectPop();
+    runThemeSweep(nextDark, commit, anchor);
   }
 
   function toggleSound() {
@@ -156,7 +160,9 @@ export default function App() {
   async function toggleGyro() {
     const enable = !gyroEnabled && await requestGyroPermission();
     setGyroEnabled(enable);
-    setGyroDenied(!gyroEnabled && !enable);
+    const denied = !gyroEnabled && !enable;
+    setGyroDenied(denied);
+    if (denied) toast.warning('暂时无法使用陀螺仪', { description: '请在浏览器中允许访问动作与方向。' });
   }
 
   function closeInspection() {
@@ -213,74 +219,96 @@ export default function App() {
   };
   const choosePack = () => setPanel('browse');
   return (
-    <div className="sky-app" data-page={page} data-quiet={hideChrome}>
-      <CelestialSky/>
-      <div className="stage-shell" inert={covered}>
-        {hideChrome
-          ? <button className="icon-disc sky-recover" aria-label="恢复界面" onClick={() => setHideChrome(false)}><Eye size={20}/></button>
-          : <SkyHeader page={page} viewKey={[page, layout, pack].join('/')} muted={soundMuted} dark={dark} onPage={openPage}
-              onSound={toggleSound} onTheme={toggleTheme} onSearch={() => setPanel('search')} onSettings={() => setPanel('settings')}/>}
-        <main>
-          <Suspense fallback={<div className="sky-loading" role="status"><LoaderCircle size={28}/>载入中</div>}>
-            {page === 'cards' && <Exhibition
-              key={pack} pack={edition} index={index} layout={layout}
-              stereo={renderMode === '3d'} printed={showTypography} gyro={gyroEnabled}
-              hidden={hideChrome} paused={covered}
-              onLayout={next => navigate({ layout: next }, true)}
-              onSelect={next => navigate({ index: next }, true)}
-              onInspect={next => {
-                foley.playInspectPop();
-                navigate({ index: next, inspecting: true });
-              }}
-              onUnpack={() => openPage('pack')} onChoosePack={choosePack}
-              onHide={() => setHideChrome(true)}
-            />}
-            {page === 'pack' && <PackRoom
-              key={pack} {...optical} packId={pack} cards={edition.cards} packTheme={edition.theme}
-              initialBeat={initialBeat()} ripVfx={ripVfx} onRipVfxChange={setRipVfx}
-              hideChrome={hideChrome} enableFakeoutUpgrade showPhaseHud soundEnabled={!soundMuted}
-              demoRunning={demoRunning} onDemoRunningChange={setDemoRunning}
-              onChoosePack={choosePack} onOpenAlbum={showRewards} onInspectCard={previewCard}
-            />}
-            {page === 'match' && <MatchRoom
-              paused={covered} soundEnabled={!soundMuted}
-              onOpenAlbum={showRewards} onInspectCard={previewCard}
-            />}
-            {page === 'vault' && <VaultArchiveView
-              activePackId={pack} mode={route.album}
-              setMode={album => navigate({ album }, true)}
-              onOpenPackInShowcase={id => navigate({ pack: id, page: 'cards', layout: 'carousel', index: 0 })}
-              onOpenPackToUnpack={id => navigate({ pack: id, page: 'pack' })}
-              onInspectCard={(card, id) => previewCard(card, getEnrichedPack(id).cards)}
-            />}
-            {page === 'library' && <CraftAtelierView
-              key={pack} {...optical} pack={edition} index={index} soundEnabled={!soundMuted}
-              onChoosePack={choosePack} onSelect={next => navigate({ index: next }, true)} onSound={toggleSound}
-            />}
-          </Suspense>
-        </main>
+    <GlassSurfaceProvider surface="hybrid">
+      <div className="sky-app" data-page={page} data-quiet={hideChrome}>
+        <CelestialSky/>
+        <div className="stage-shell" inert={covered}>
+          {hideChrome
+            ? (
+              <GlassButton
+                size="md"
+                aria-label="恢复界面"
+                className="sky-recover w-10 !px-0"
+                onClick={() => setHideChrome(false)}
+              >
+                <Eye/>
+              </GlassButton>
+            )
+            : <SkyHeader page={page} viewKey={[page, layout, pack].join('/')} muted={soundMuted} dark={dark} onPage={openPage}
+                onSound={toggleSound} onTheme={toggleTheme} onSearch={() => setPanel('search')} onSettings={() => setPanel('settings')}/>}
+          <main>
+            <Suspense fallback={<div className="sky-loading" role="status"><LoaderCircle size={28}/>载入中</div>}>
+              {page === 'cards' && <Exhibition
+                key={pack} pack={edition} index={index} layout={layout}
+                stereo={renderMode === '3d'} printed={showTypography} gyro={gyroEnabled}
+                hidden={hideChrome} paused={covered}
+                onLayout={next => navigate({ layout: next }, true)}
+                onSelect={next => navigate({ index: next }, true)}
+                onInspect={next => {
+                  foley.playInspectPop();
+                  navigate({ index: next, inspecting: true });
+                }}
+                onUnpack={() => openPage('pack')} onChoosePack={choosePack}
+                onHide={() => setHideChrome(true)}
+              />}
+              {page === 'pack' && <PackRoom
+                key={pack} {...optical} packId={pack} cards={edition.cards} packTheme={edition.theme}
+                initialBeat={initialBeat()} ripVfx={ripVfx} onRipVfxChange={setRipVfx}
+                hideChrome={hideChrome} enableFakeoutUpgrade showPhaseHud soundEnabled={!soundMuted}
+                demoRunning={demoRunning} onDemoRunningChange={setDemoRunning}
+                onChoosePack={choosePack} onOpenAlbum={showRewards} onInspectCard={previewCard}
+              />}
+              {page === 'match' && <MatchRoom
+                paused={covered} soundEnabled={!soundMuted}
+                onOpenAlbum={showRewards} onInspectCard={previewCard}
+              />}
+              {page === 'vault' && <VaultArchiveView
+                activePackId={pack} mode={route.album}
+                setMode={album => navigate({ album }, true)}
+                onOpenPackInShowcase={id => navigate({ pack: id, page: 'cards', layout: 'carousel', index: 0 })}
+                onOpenPackToUnpack={id => navigate({ pack: id, page: 'pack' })}
+                onInspectCard={(card, id) => previewCard(card, getEnrichedPack(id).cards)}
+              />}
+              {page === 'library' && <CraftAtelierView
+                key={pack} {...optical} pack={edition} index={index} soundEnabled={!soundMuted}
+                onChoosePack={choosePack} onSelect={next => navigate({ index: next }, true)} onSound={toggleSound}
+              />}
+            </Suspense>
+          </main>
+        </div>
+        {inspection && <CardInspectionModal
+          {...optical} {...inspection} soundMuted={soundMuted} onClose={closeInspection}
+          onSelectCard={card => {
+            if (inspecting) navigate({ index: edition.cards.indexOf(card) }, true);
+            else setPreview({ card, deck: inspection.deck });
+          }}
+        />}
+        <Preferences
+          open={panel === 'settings'}
+          dark={dark} muted={soundMuted} stereo={renderMode === '3d'} printed={showTypography}
+          gyro={gyroEnabled} gyroSupported={gyroSupported} gyroDenied={gyroDenied}
+          onTheme={() => toggleTheme()} onSound={toggleSound} onGyro={toggleGyro}
+          onStereo={() => changeMode(renderMode === '3d' ? '2d' : '3d')}
+          onPrint={() => changePrint(!showTypography)}
+          onHide={canHide ? () => { setPanel(null); setHideChrome(true); } : undefined}
+          onClose={() => setPanel(null)}
+        />
+        <CommandPackPalette
+          open={panel === 'search' || panel === 'browse'}
+          focusSearch={panel === 'search'}
+          page={page} activePackId={pack} onClose={() => setPanel(null)}
+          onSelectPack={id => navigate({ pack: id, page: page === 'vault' || page === 'match' ? 'cards' : page })}
+          onSelectAndUnpack={id => navigate({ pack: id, page: 'pack' })}
+        />
+        <GlassToaster
+          side="top"
+          align="end"
+          title="通知"
+          labels={{ less: '收起', clear: '清除' }}
+          aria-label="通知"
+          offset={16}
+        />
       </div>
-      {inspection && <CardInspectionModal
-        {...optical} {...inspection} soundMuted={soundMuted} onClose={closeInspection}
-        onSelectCard={card => {
-          if (inspecting) navigate({ index: edition.cards.indexOf(card) }, true);
-          else setPreview({ card, deck: inspection.deck });
-        }}
-      />}
-      {panel === 'settings' && <Preferences
-        dark={dark} muted={soundMuted} stereo={renderMode === '3d'} printed={showTypography}
-        gyro={gyroEnabled} gyroSupported={gyroSupported} gyroDenied={gyroDenied}
-        onTheme={toggleTheme} onSound={toggleSound} onGyro={toggleGyro}
-        onStereo={() => changeMode(renderMode === '3d' ? '2d' : '3d')}
-        onPrint={() => changePrint(!showTypography)}
-        onHide={canHide ? () => {setPanel(null);setHideChrome(true)} : undefined}
-        onClose={() => setPanel(null)}
-      />}
-      {(panel === 'search' || panel === 'browse') && <CommandPackPalette focusSearch={panel === 'search'}
-        page={page} activePackId={pack} onClose={() => setPanel(null)}
-        onSelectPack={id => navigate({ pack: id, page: page === 'vault' || page === 'match' ? 'cards' : page })}
-        onSelectAndUnpack={id => navigate({ pack: id, page: 'pack' })}
-      />}
-    </div>
+    </GlassSurfaceProvider>
   );
 }

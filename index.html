@@ -38,6 +38,7 @@
       try { theme ||= localStorage.getItem('shadowbox.theme'); } catch {}
       const dark = theme === 'obsidian' || theme === 'dark';
       document.documentElement.dataset.theme = dark ? 'obsidian' : 'gallery';
+      document.documentElement.classList.toggle('dark', dark);
       const paper = dark ? '#0c1e43' : '#eaf5ff';
       document.documentElement.style.backgroundColor = paper;
       document.querySelectorAll('meta[name="theme-color"]').forEach(tag => tag.content = paper);

@@ -1,5 +1,7 @@
-import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { BookOpen, CalendarDays, Check, ChevronRight, Compass, Copy, Flame, Gift, RotateCcw, Sparkles, Trophy } from './Icons';
+import { GlassButton, GlassCard, GlassCounter, GlassTabs } from '@/components/liquid-glass';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { collectCard, useCollection } from '@/lib/collection';
 import { dealRound, flipCard, localDay, pairCounts, personalBest, prizeFor, recordWin, type MatchMode } from '@/lib/match';
 import { defaultParallaxFoley as sound } from '@/lib/parallax-cards/audio/packFoleySynth';
@@ -17,6 +19,7 @@ interface MatchRoomProps {
 
 const cards = UNIQUE_MASTER_CARDS.map(record => record.card);
 const modes = [...pairCounts, 'daily'] as const;
+type ModeKey = `${MatchMode}`;
 
 function shortDate(day: string) {
   const [, month, date] = day.split('-').map(Number);
@@ -31,6 +34,7 @@ function CopyResult({ day, moves, longest }: { day: string; moves: number; longe
     try {
       await navigator.clipboard.writeText(text);
       setState('copied');
+      toast.success('已复制成绩', { description: `${shortDate(day)} · ${moves} 步完成 6 对配对` });
     } catch {
       setState('manual');
     }
@@ -44,10 +48,15 @@ function CopyResult({ day, moves, longest }: { day: string; moves: number; longe
     );
   }
   return (
-    <button type="button" className="match-copy" onClick={copy}>
-      {state === 'copied' ? <Check size={15} hover /> : <Copy size={15} />}
+    <GlassButton
+      size="sm"
+      icon={state === 'copied' ? <Check hover /> : <Copy />}
+      iconPosition="start"
+      className="ml-auto"
+      onClick={copy}
+    >
       {state === 'copied' ? '已复制' : '复制成绩'}
-    </button>
+    </GlassButton>
   );
 }
 
@@ -79,10 +88,21 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
   const [record, setRecord] = useState(false);
   const [today, setToday] = useState(() => localDay());
   const { board, open, matched, moves, pairs, streak, longest, day } = game;
-  const mode = day ? 'daily' : pairs;
+  const mode: MatchMode = day ? 'daily' : pairs;
+  const modeKey = String(mode) as ModeKey;
   const expired = !!day && day !== today;
   const done = matched.size === pairs;
   const untouched = !moves && !open.length;
+
+  const modeOptions = useMemo(
+    () =>
+      modes.map(size => ({
+        value: String(size) as ModeKey,
+        label: size === 'daily' ? '每日' : `${size} 对`,
+        icon: size === 'daily' ? <CalendarDays /> : undefined,
+      })),
+    [],
+  );
 
   useEffect(() => {
     if (!day) return;
@@ -91,7 +111,6 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
       const now = new Date();
       const date = localDay(now);
       setToday(date);
-      // Refresh an untouched puzzle at midnight, but keep ongoing games under their original date.
       if (date !== day && untouched) {
         setGame(dealRound(cards, 'daily', inventory, now));
         setDeal(previous => previous + 1);
@@ -171,19 +190,30 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
             </h1>
             <p>{done ? result : instructions}</p>
           </header>
-          <div className="match-size" role="group" aria-label="选择挑战模式">
-            {modes.map(size => (
-              <button type="button" key={size} aria-pressed={mode === size}
-                onClick={() => { if (mode !== size || expired) again(size); }}>
-                {size === 'daily' ? <><CalendarDays size={15} />每日</> : `${size} 对`}
-              </button>
-            ))}
+
+          <div className="match-size-wrap">
+            <GlassTabs<ModeKey>
+              aria-label="选择挑战模式"
+              size="lg"
+              value={modeKey}
+              onValueChange={next => {
+                const parsed: MatchMode = next === 'daily' ? 'daily' : (Number(next) as 4 | 6 | 8);
+                if (mode !== parsed || expired) again(parsed);
+              }}
+              options={modeOptions}
+              className="w-full"
+              highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+            />
           </div>
+
           <div className="match-score">
-            <span>已配对 <strong>{matched.size}</strong> / {pairs}</span>
-            <span>步数 <strong>{moves}</strong></span>
-            <span title={day ? '本日最佳步数' : '本难度最佳步数'}><Trophy size={16} variant="solid-tint" trigger="parent" />最佳 <strong>{best ?? '—'}</strong></span>
+            <span>已配对 <strong><GlassCounter value={matched.size} /></strong> / {pairs}</span>
+            <span>步数 <strong><GlassCounter value={moves} /></strong></span>
+            <span title={day ? '本日最佳步数' : '本难度最佳步数'}>
+              <Trophy size={16} variant="solid-tint" trigger="parent" />最佳 <strong>{best ?? '—'}</strong>
+            </span>
           </div>
+
           <div className="match-feedback">
             <span role="status" aria-live="polite" aria-atomic="true">
               <span className="sr-only">{done ? '全部配对。' : ''}已配对 {matched.size} 对，用了 {moves} 步。</span>
@@ -192,22 +222,40 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
             </span>
             {day && done && <CopyResult day={day} moves={moves} longest={longest} />}
           </div>
+
           {prize && (
-            <button type="button" className="match-prize" onClick={() => onInspectCard(prize, [...new Set([prize, ...matched])])}>
-              <CardPicture card={prize} />
-              <span><small>新卡已入册</small>{splitCardTitle(prize.title).primary}</span>
-              <ChevronRight size={18} />
-            </button>
+            <GlassCard className="match-prize-card rounded-[20px] p-0">
+              <button
+                type="button"
+                className="match-prize"
+                onClick={() => onInspectCard(prize, [...new Set([prize, ...matched])])}
+              >
+                <CardPicture card={prize} />
+                <span><small>新卡已入册</small>{splitCardTitle(prize.title).primary}</span>
+                <ChevronRight size={18} />
+              </button>
+            </GlassCard>
           )}
+
           <div className="match-actions">
-            <button type="button" className={done ? 'sky-primary' : 'sky-glass'} onClick={() => again(mode)}>
-              <RotateCcw size={17} />{expired ? '今日新题' : done ? '再来一局' : '重新开始'}
-            </button>
-            {done && <button type="button" className="sky-glass" onClick={onOpenAlbum}>
-              <BookOpen size={17} />去卡册
-            </button>}
+            <GlassButton
+              size="lg"
+              material={done ? 'tinted' : 'clear'}
+              className={done ? 'flex-1 bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]' : ''}
+              icon={<RotateCcw />}
+              iconPosition="start"
+              onClick={() => again(mode)}
+            >
+              {expired ? '今日新题' : done ? '再来一局' : '重新开始'}
+            </GlassButton>
+            {done && (
+              <GlassButton size="lg" icon={<BookOpen />} iconPosition="start" onClick={onOpenAlbum}>
+                去卡册
+              </GlassButton>
+            )}
           </div>
         </div>
+
         <div key={deal} className="match-board" role="group" aria-label="翻牌区">
           {board.map((card, index) => {
             const paired = matched.has(card);

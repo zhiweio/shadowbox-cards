@@ -1,5 +1,6 @@
 import { useEffect, useState, type PointerEvent } from 'react';
 import { ArrowLeftRight, BookOpen, ChevronLeft, ChevronRight, Heart, Package, Sparkles } from './Icons';
+import { GlassButton, GlassCounter } from '@/components/liquid-glass';
 import { cardKey } from '@/lib/collection';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
 import type { ParallaxCardItem } from '@/lib/parallax-cards/types';
@@ -112,9 +113,20 @@ export function PackDraw({
     <div className="pack-draw">
       {!hideChrome && (
         <header className="pack-heading">
-          <p><button type="button" onClick={() => onReset(false)} aria-label={`返回${title}卡包`}>
-            <ChevronLeft size={15} />{title}
-          </button><span>已收集 {visibleCount} / {total}</span></p>
+          <div className="pack-heading-meta">
+            <GlassButton
+              size="sm"
+              icon={<ChevronLeft />}
+              iconPosition="start"
+              onClick={() => onReset(false)}
+              aria-label={`返回${title}卡包`}
+            >
+              {title}
+            </GlassButton>
+            <span className="pack-heading-count">
+              已收集 <GlassCounter value={visibleCount} /> / {total}
+            </span>
+          </div>
           <h1 aria-live="polite" data-kubai-trigger>
             <Spark />{status}<Spark />
           </h1>
@@ -168,20 +180,46 @@ export function PackDraw({
         <footer className="pack-actions">
           {complete ? (
             <>
-              <button type="button" className="sky-glass" onClick={onOpenAlbum}><BookOpen size={18} />查看卡册</button>
-              <button type="button" className="sky-primary" onClick={() => onReset(true)}><Package size={19} />再拆一包</button>
-              <button type="button" className="pack-text" onClick={onChoosePack}><ArrowLeftRight size={16} />换卡包</button>
+              <GlassButton size="lg" icon={<BookOpen />} iconPosition="start" onClick={onOpenAlbum}>
+                查看卡册
+              </GlassButton>
+              <GlassButton
+                size="lg"
+                material="tinted"
+                className="bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
+                icon={<Package />}
+                iconPosition="start"
+                onClick={() => onReset(true)}
+              >
+                再拆一包
+              </GlassButton>
+              <GlassButton size="lg" icon={<ArrowLeftRight />} iconPosition="start" onClick={onChoosePack}>
+                换卡包
+              </GlassButton>
             </>
           ) : (
             <>
-              <button type="button" className="sky-primary" onClick={() => flip(next)}>
-                {last ? '翻开下一张' : '翻开第一张'}<ChevronRight size={18} />
-              </button>
+              <GlassButton
+                size="lg"
+                material="tinted"
+                className="bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
+                icon={<ChevronRight />}
+                iconPosition="end"
+                onClick={() => flip(next)}
+              >
+                {last ? '翻开下一张' : '翻开第一张'}
+              </GlassButton>
               {cards.length - revealed.length > 1 && (
-                <button type="button" className="pack-text" disabled={autoFlip} onClick={() => {
-                  flip(next);
-                  setAutoFlip(true);
-                }}>全部翻开</button>
+                <GlassButton
+                  size="lg"
+                  disabled={autoFlip}
+                  onClick={() => {
+                    flip(next);
+                    setAutoFlip(true);
+                  }}
+                >
+                  全部翻开
+                </GlassButton>
               )}
             </>
           )}

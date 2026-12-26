@@ -1,8 +1,14 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import {
   ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Dot, Expand, GalleryHorizontalEnd,
   Heart, LayoutGrid, Package, Scan, Shuffle, Sparkle, ToggleIcon,
 } from "./Icons";
+import {
+  GlassButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+} from "@/components/liquid-glass";
+import { toast } from "@/components/liquid-glass/glass-toast";
 import { cardKey, useCollection } from "@/lib/collection";
 import { characterFor, editionEnglish, editionName } from "@/lib/editions";
 import { defaultParallaxFoley as foley } from "@/lib/parallax-cards/audio/packFoleySynth";
@@ -31,6 +37,19 @@ interface ExhibitionProps {
 
 const formatIndex = (n: number) => String(n).padStart(2, '0');
 const wrap = (n: number, total: number) => ((n % total) + total) % total;
+const COMPACT_STAGE_QUERY = '(max-width: 800px), (max-height: 530px) and (orientation: landscape)';
+
+function useCompactStage() {
+  return useSyncExternalStore(
+    onStoreChange => {
+      const mql = matchMedia(COMPACT_STAGE_QUERY);
+      mql.addEventListener('change', onStoreChange);
+      return () => mql.removeEventListener('change', onStoreChange);
+    },
+    () => matchMedia(COMPACT_STAGE_QUERY).matches,
+    () => false,
+  );
+}
 
 type DragState = { start: number; y: number; id: number; time: number; moved: boolean };
 
@@ -47,28 +66,23 @@ export function Exhibition({
   const { favorites, owned, toggleFavorite, persistent } = useCollection();
   const wished = favorites.has(cardKey(card));
   const count = cards.filter(item => owned.has(cardKey(item))).length;
+  const compact = useCompactStage();
   const row = useRef<HTMLDivElement>(null);
   const wall = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
-  const [notice, setNotice] = useState('');
+  const [srNotice, setSrNotice] = useState('');
   const focusPending = useRef(false);
   const turn = useRef(0);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(''), 2100);
-    return () => clearTimeout(timer);
-  }, [notice]);
 
   useEffect(() => {
     setBack(false);
     setGridBack(null);
     if (focusPending.current) {
       if (grid) wall.current?.querySelectorAll('button')[index]?.focus();
-      else row.current?.querySelector<HTMLButtonElement>('[aria-current]')?.focus({preventScroll:true});
+      else row.current?.querySelector<HTMLButtonElement>('[aria-current]')?.focus({ preventScroll: true });
       focusPending.current = false;
     }
-    setNotice('');
+    setSrNotice('');
   }, [index, layout]);
 
   function step(by: number) {
@@ -77,20 +91,28 @@ export function Exhibition({
     turn.current += Math.floor((index + by) / n);
     onSelect(wrap(index + by, n));
     foley.playCardSwipe(.45, Math.sign(by) * .32);
-    setNotice('');
+    setSrNotice('');
   }
 
   function flip() {
-    setNotice('');
+    setSrNotice('');
     setBack(!back);
     foley.playInspectPop();
   }
 
   function wish() {
+    const alreadyOwned = owned.has(cardKey(card));
     toggleFavorite(card);
     if (!wished) foley.playShimmer(false);
     else foley.playDropBack();
-    setNotice(wished ? '已移出心愿' : owned.has(cardKey(card)) ? '已加入心愿' : '已许愿 · 这张卡的抽取权重变为 3 倍');
+    const title = wished ? '已移出心愿' : alreadyOwned ? '已加入心愿' : '已加入心愿清单';
+    const description = wished
+      ? `${characterFor(card).cn} · ${card.title.split('·')[0].trim()}`
+      : alreadyOwned
+        ? (persistent ? '可在「我的卡册」心愿页快速查看' : '仅本次浏览有效')
+        : `未获得的心愿卡抽取权重提升至 3 倍${!persistent ? '（仅本次有效）' : ''}`;
+    setSrNotice(`${title}，${description}`);
+    toast(title, { description, duration: 2800 });
   }
 
   useEffect(() => {
@@ -189,6 +211,8 @@ export function Exhibition({
   const modeHint = grid ? '切换轮播' : '切换展墙';
   const flipLabel = back ? '翻回正面' : '翻看卡背';
   const wishLabel = wished ? '移出心愿' : '加入心愿';
+  const controlSize = compact ? 'md' : 'lg';
+  const iconSquare = compact ? 'w-10 !px-0' : 'w-12 !px-0';
 
   return (
     <section className="exhibition" data-layout={layout} aria-label="卡牌展厅">
@@ -240,17 +264,24 @@ export function Exhibition({
             })}
           </div>
           {!hidden && <>
-            <button className="icon-disc stage-arrow prev" aria-label="上一张" onClick={() => step(-1)}><ChevronLeft strokeWidth={1.6}/></button>
-            <button className="icon-disc stage-arrow next" aria-label="下一张" onClick={() => step(1)}><ChevronRight strokeWidth={1.6}/></button>
+            <div className="stage-arrow-slot prev">
+              <GlassButton size={controlSize} aria-label="上一张" className={iconSquare} onClick={() => step(-1)}>
+                <ChevronLeft strokeWidth={1.7}/>
+              </GlassButton>
+            </div>
+            <div className="stage-arrow-slot next">
+              <GlassButton size={controlSize} aria-label="下一张" className={iconSquare} onClick={() => step(1)}>
+                <ChevronRight strokeWidth={1.7}/>
+              </GlassButton>
+            </div>
           </>}
         </div>
       )}
-      <div className="sr-only" aria-live="polite" aria-atomic>{characterFor(card).cn}，{card.title}，第 {index + 1} 张，共 {n} 张</div>
+      <div className="sr-only" aria-live="polite" aria-atomic>
+        {srNotice || `${characterFor(card).cn}，${card.title}，第 ${index + 1} 张，共 ${n} 张`}
+      </div>
       {!hidden && <div className="stage-foot">
         {!grid && <div className="stage-status">
-          <div className="stage-notice" role="status">
-            {notice && <span className="anim-item-rise">{notice}{!persistent && '（仅本次有效）'}</span>}
-          </div>
           <div className="star-pages" role="group" aria-label="选择卡牌">
             <span>{formatIndex(index + 1)}</span>
             <div className="page-points">
@@ -269,44 +300,119 @@ export function Exhibition({
             <span>{formatIndex(n)}</span>
           </div>
         </div>}
+
         <div className="stage-commands">
-          {!grid && <Tooltip label={wishLabel} side="top">
-            <button className="icon-disc wish-action" aria-label={wishLabel} aria-pressed={wished} onClick={wish}>
-              <Heart size={22} variant="solid-tint"/>
-            </button>
-          </Tooltip>}
-          <button className="sky-primary launch-pack" onClick={onUnpack}>
-            <Package size={23}/>拆开卡包<Spark className="cta-star"/>
-          </button>
-          {!grid && <Tooltip label={flipLabel} shortcut="F" side="top">
-            <button className="icon-disc" aria-label={flipLabel} aria-pressed={back} onClick={flip}>
-              <ArrowLeftRight size={21}/>
-            </button>
-          </Tooltip>}
+          {!grid && (
+            <Tooltip label={wishLabel} side="top">
+              <GlassButton
+                size={controlSize}
+                aria-label={wishLabel}
+                aria-pressed={wished}
+                className={`wish-action ${iconSquare} ${wished ? 'glass-heart-active' : ''}`}
+                onClick={wish}
+              >
+                <Heart variant="solid-tint"/>
+              </GlassButton>
+            </Tooltip>
+          )}
+          <GlassButton
+            size={controlSize}
+            material="tinted"
+            className="launch-pack bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
+            icon={<Package />}
+            iconPosition="start"
+            onClick={onUnpack}
+          >
+            拆开卡包
+          </GlassButton>
+          {!grid && (
+            <Tooltip label={flipLabel} shortcut="F" side="top">
+              <GlassButton
+                size={controlSize}
+                aria-label={flipLabel}
+                aria-pressed={back}
+                className={`${iconSquare} ${back ? 'glass-pill-active' : ''}`}
+                onClick={flip}
+              >
+                <ArrowLeftRight />
+              </GlassButton>
+            </Tooltip>
+          )}
         </div>
+
         <div className="stage-controls">
-          <button className="choose-edition sky-glass" aria-label={'切换卡包，已收集 ' + count + ' / ' + n} onClick={onChoosePack} aria-haspopup="dialog">
-            <span className="mini-set" aria-hidden>
-              {pack.previewCovers.map((src,i) => <img key={i} alt="" src={src}/>)}
-            </span>
-            <span><strong>切换卡包</strong><span>已收集 {count} / {n}</span></span><ChevronDown size={16}/>
-          </button>
-          <div className="view-tools">
-            {!grid && <Tooltip label="随机一张" side="top">
-              <button aria-label="随机一张" onClick={() => step(1 + Math.floor(Math.random() * (n - 1)))}><Shuffle/></button>
-            </Tooltip>}
-            <Tooltip label={modeHint} shortcut="G" side="top">
-              <button className="layout-switch" aria-label={modeHint} onClick={() => onLayout(grid ? 'carousel' : 'grid')}>
+          {compact ? (
+            <GlassButton
+              size="md"
+              className="choose-edition-compact w-10 !px-0"
+              aria-label={'切换卡包，已收集 ' + count + ' / ' + n}
+              aria-haspopup="dialog"
+              onClick={onChoosePack}
+            >
+              <span className="mini-set" aria-hidden>
+                {pack.previewCovers.map((src, i) => <img key={i} alt="" src={src}/>)}
+              </span>
+            </GlassButton>
+          ) : (
+            <GlassButton
+              size="lg"
+              className="choose-edition !pl-2 !pr-3.5"
+              aria-label={'切换卡包，已收集 ' + count + ' / ' + n}
+              aria-haspopup="dialog"
+              onClick={onChoosePack}
+            >
+              <span className="mini-set" aria-hidden>
+                {pack.previewCovers.map((src, i) => <img key={i} alt="" src={src}/>)}
+              </span>
+              <span className="choose-edition-meta">
+                <strong>切换卡包</strong>
+                <span>已收集 {count} / {n}</span>
+              </span>
+              <ChevronDown className="opacity-65"/>
+            </GlassButton>
+          )}
+
+          {compact ? (
+            <GlassButton
+              size="md"
+              className="w-10 !px-0"
+              aria-label={modeHint}
+              onClick={() => onLayout(grid ? 'carousel' : 'grid')}
+            >
+              <ToggleIcon active={grid} on={GalleryHorizontalEnd} off={LayoutGrid}/>
+            </GlassButton>
+          ) : (
+            <GlassButtonGroup aria-label="展厅视图工具" size="lg">
+              {!grid && (
+                <GlassButtonGroupItem
+                  reveal="随机"
+                  onClick={() => step(1 + Math.floor(Math.random() * (n - 1)))}
+                >
+                  <Shuffle />
+                </GlassButtonGroupItem>
+              )}
+              <GlassButtonGroupItem
+                reveal={grid ? '轮播' : '展墙'}
+                onClick={() => onLayout(grid ? 'carousel' : 'grid')}
+              >
                 <ToggleIcon active={grid} on={GalleryHorizontalEnd} off={LayoutGrid}/>
-              </button>
-            </Tooltip>
-            {!grid && <Tooltip label="放大查看" side="top">
-              <button aria-label="放大查看" onClick={() => onInspect(index)}><Scan/></button>
-            </Tooltip>}
-            <Tooltip label="隐藏界面" shortcut="H" side="top">
-              <button aria-label="隐藏界面" onClick={onHide}><Expand/></button>
-            </Tooltip>
-          </div>
+              </GlassButtonGroupItem>
+              {!grid && (
+                <GlassButtonGroupItem
+                  reveal="放大"
+                  onClick={() => onInspect(index)}
+                >
+                  <Scan />
+                </GlassButtonGroupItem>
+              )}
+              <GlassButtonGroupItem
+                reveal="纯净"
+                onClick={onHide}
+              >
+                <Expand />
+              </GlassButtonGroupItem>
+            </GlassButtonGroup>
+          )}
         </div>
       </div>}
     </section>

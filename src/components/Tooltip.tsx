@@ -1,5 +1,5 @@
 /**
- * Hover-Intent Tooltip (Kubai 025 Hover timing + Kubai 026 Overlay avoidance)
+ * Hover-Intent Tooltip harmonized with Apple Liquid Glass aesthetic
  * - 500ms initial open delay; instant swap while moving across neighbouring controls
  * - 400ms skip-delay grace after leaving a group
  * - Immediate reveal on keyboard focus, dismissed on pointer press, hidden on touch
@@ -87,11 +87,11 @@ export const Tooltip: React.FC<TooltipProps> = ({
         <span
           id={id}
           role="tooltip"
-          className={`pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] px-2.5 py-1 text-[var(--type--1)] font-medium whitespace-nowrap ${
-            side === 'bottom' ? 'top-[calc(100%+8px)]' : 'bottom-[calc(100%+8px)]'
+          className={`pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap backdrop-blur-xl ${
+            side === 'bottom' ? 'top-[calc(100%+10px)]' : 'bottom-[calc(100%+10px)]'
           }`}
           style={{
-            background: 'var(--surface-solid)',
+            background: 'var(--sky-pane)',
             color: 'var(--ink-primary)',
             boxShadow: 'var(--shadow-md)',
             animation: 'sb-scrim-in 120ms var(--ease-out) both',
@@ -100,11 +100,10 @@ export const Tooltip: React.FC<TooltipProps> = ({
           <span>{label}</span>
           {shortcut && (
             <kbd
-              className="font-mono-code rounded-[var(--radius-xs)] border px-1 text-[var(--type--2)] font-semibold"
+              className="font-mono-code rounded-[5px] px-1 text-[10.5px] font-semibold"
               style={{
-                borderColor: 'var(--border-default)',
                 color: 'var(--ink-muted)',
-                background: 'var(--surface-2)',
+                background: 'color-mix(in srgb, currentColor 10%, transparent)',
               }}
             >
               {shortcut}

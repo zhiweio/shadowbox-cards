@@ -68,4 +68,3 @@
   .sky-light { max-width: 12px; }
   .sky-light:nth-child(-n+14) { display: none; }
 }
-.sky-app[data-page='cards'] .sky-header::before { opacity:.55; }

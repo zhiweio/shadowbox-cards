@@ -2,6 +2,14 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ArrowLeftRight, ArrowUpRight, ChevronLeft, ChevronRight, Heart, Package, Play, Sparkle, Stop, VfxIcon,
 } from './Icons';
+import {
+  GlassButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupText,
+  GlassCounter,
+  GlassTabs,
+} from '@/components/liquid-glass';
 import { cardKey, collectPack, drawPack, useCollection } from '@/lib/collection';
 import { editionName } from '@/lib/editions';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
@@ -93,6 +101,16 @@ export function PackRoom({
   const beforeDraw = collected - (draw?.newCards.length ?? 0);
   const wishing = cards.some(card => favorites.has(cardKey(card)) && !owned.has(cardKey(card)));
   const complete = beforeDraw === cards.length;
+
+  const vfxOptions = useMemo(
+    () =>
+      RIP_VFX_OPTIONS.map(option => ({
+        value: option.id,
+        label: effects[option.id].name,
+        icon: <VfxIcon archetype={option.id} variant="solid-tint" />,
+      })),
+    [],
+  );
 
   const demo = useMemo(() => {
     const chase = cover.isChase ? cover : cards.find(card => card.isChase) ?? cards[cards.length - 1];
@@ -218,60 +236,103 @@ export function PackRoom({
           </div>
           {!hideChrome && !demoRunning && (
             <div className="pack-covers">
-              <button type="button" className="icon-disc" aria-label="上一款封面" disabled={!sealed || editions.length < 2}
-                onClick={() => cycleCover(-1)}><ChevronLeft size={18} /></button>
-              <span aria-live="polite">封面 {coverSlot + 1} / {editions.length}</span>
-              <button type="button" className="icon-disc" aria-label="下一款封面" disabled={!sealed || editions.length < 2}
-                onClick={() => cycleCover(1)}><ChevronRight size={18} /></button>
+              <GlassButtonGroup aria-label="切换卡包封面" size="md">
+                <GlassButtonGroupItem
+                  aria-label="上一款封面"
+                  className="px-0"
+                  disabled={!sealed || editions.length < 2}
+                  onClick={() => cycleCover(-1)}
+                >
+                  <ChevronLeft />
+                </GlassButtonGroupItem>
+                <GlassButtonGroupText aria-live="polite" className="min-w-[82px] justify-center text-[13px] font-semibold">
+                  封面 {coverSlot + 1} / {editions.length}
+                </GlassButtonGroupText>
+                <GlassButtonGroupItem
+                  aria-label="下一款封面"
+                  className="px-0"
+                  disabled={!sealed || editions.length < 2}
+                  onClick={() => cycleCover(1)}
+                >
+                  <ChevronRight />
+                </GlassButtonGroupItem>
+              </GlassButtonGroup>
             </div>
           )}
         </div>
         {!hideChrome && (demoRunning ? (
           <footer className="pack-demo">
             <p><strong>{demoStages[demoBeat]}</strong>演示卡不计入卡册</p>
-            <button type="button" className="sky-glass" onClick={toggleDemo}><Stop size={14} variant="fill" />结束演示</button>
+            <GlassButton size="md" icon={<Stop variant="fill" />} iconPosition="start" onClick={toggleDemo}>
+              结束演示
+            </GlassButton>
           </footer>
         ) : (
           <div className="pack-menu">
             <header className="pack-details">
               <div className="pack-label">
                 <h1>{title}</h1>
-                <button type="button" className="pack-text" disabled={!sealed} onClick={onChoosePack}>
-                  <ArrowLeftRight size={16} />换卡包
-                </button>
+                <GlassButton
+                  size="sm"
+                  icon={<ArrowLeftRight />}
+                  iconPosition="start"
+                  disabled={!sealed}
+                  onClick={onChoosePack}
+                >
+                  换卡包
+                </GlassButton>
               </div>
               <p>每包 {Math.min(cards.length, 3)} 张不重复{complete ? '，本套已集齐' : '，至少 1 张新卡'}</p>
               <button type="button" className="pack-progress" onClick={onOpenAlbum} disabled={!sealed}
                 aria-label={`查看卡册，${title}已收集 ${beforeDraw} / ${cards.length} 张`}>
                 <span>{complete ? <Sparkle variant="fill" size={16} /> : null} 已收集
-                  <b>{beforeDraw}</b> / {cards.length}<ArrowUpRight size={15} /></span>
+                  <b><GlassCounter value={beforeDraw} /></b> / {cards.length}<ArrowUpRight size={15} /></span>
                 <span className="pack-meter" aria-hidden="true">
                   {cards.map((card, index) => <i key={card.id} data-lit={index < beforeDraw} />)}
                 </span>
               </button>
             </header>
             <div className="pack-tools">
-              <div className="pack-effects" role="group" aria-label="拆包特效">
-                {RIP_VFX_OPTIONS.map(option => {
-                  const { name } = effects[option.id];
-                  return (
-                    <button type="button" key={option.id} aria-pressed={effect === option.id}
-                      title={option.label} disabled={!sealed} onClick={() => {
-                        setEffectId(option.id);
-                        onRipVfxChange?.(option.id);
-                        if (soundEnabled && option.id !== effect) defaultParallaxFoley.playInspectPop();
-                      }}>
-                      <VfxIcon archetype={option.id} size={21} variant="solid-tint" />{name}
-                    </button>
-                  );
-                })}
+              <div className={`pack-effects-wrap ${!sealed ? 'pointer-events-none opacity-55' : ''}`}>
+                <GlassTabs<RipVfxArchetype>
+                  aria-label="拆包特效"
+                  size="sm"
+                  value={effect}
+                  onValueChange={next => {
+                    if (!sealed) return;
+                    setEffectId(next);
+                    onRipVfxChange?.(next);
+                    if (soundEnabled && next !== effect) defaultParallaxFoley.playInspectPop();
+                  }}
+                  options={vfxOptions}
+                  className="pack-effects-tabs max-w-full overflow-x-auto no-scrollbar"
+                  highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+                />
               </div>
               <div className="pack-actions">
-                <button type="button" className="sky-primary" disabled={!sealed} onClick={open}>
-                  <Package size={21} />{sealed ? '立即拆包' : '正在拆包'}
-                </button>
-                {!fallback && <button type="button" className="sky-glass" disabled={!sealed} onClick={toggleDemo}
-                  title="观看拆包演示，不计入卡册"><Play size={16} />演示</button>}
+                <GlassButton
+                  size="lg"
+                  material="tinted"
+                  className="flex-1 bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
+                  icon={<Package />}
+                  iconPosition="start"
+                  disabled={!sealed}
+                  onClick={open}
+                >
+                  {sealed ? '立即拆包' : '正在拆包'}
+                </GlassButton>
+                {!fallback && (
+                  <GlassButton
+                    size="lg"
+                    icon={<Play />}
+                    iconPosition="start"
+                    disabled={!sealed}
+                    onClick={toggleDemo}
+                    title="观看拆包演示，不计入卡册"
+                  >
+                    演示
+                  </GlassButton>
+                )}
               </div>
               <p className="pack-hint">
                 {wishing && sealed ? <><Heart size={15} variant="fill" trigger="parent" />横划封口拆包，心愿卡更容易抽中</>

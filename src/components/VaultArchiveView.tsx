@@ -1,5 +1,17 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { BookOpen, Check, ChevronDown, Heart, Layers, Package, Search, X } from './Icons';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, Check, ChevronDown, Heart, Layers, Package, Search, Sliders, X } from './Icons';
+import { GlassButton, GlassCounter, GlassTabs } from '@/components/liquid-glass';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { GlassSelect } from '@/components/liquid-glass/glass-select';
+import {
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuGroup,
+  GlassMenuLabel,
+  GlassMenuRadioGroup,
+  GlassMenuRadioItem,
+  GlassMenuTrigger,
+} from '@/components/liquid-glass/glass-menu';
 import { cardKey, useCollection } from '@/lib/collection';
 import { editionName, matchEditions, searchPacks } from '@/lib/editions';
 import type { AlbumFilter } from '@/lib/navigation';
@@ -30,6 +42,18 @@ interface VaultArchiveViewProps {
 const rarities = [...new Set(UNIQUE_MASTER_CARDS.map(({ card }) => card.rarity))];
 const total = UNIQUE_MASTER_CARDS.length;
 const masters = new Map(UNIQUE_MASTER_CARDS.map(record => [cardKey(record.card), record]));
+
+const groupLabels: Record<PackFilterKind, string> = {
+  all: '全部类型',
+  character: '角色套组',
+  theme: '主题合集',
+};
+
+const sortOptions = [
+  { value: 'latest', label: '最新上架' },
+  { value: 'name', label: '按名称' },
+  { value: 'cards', label: '按卡数' },
+];
 
 function searchCards(query: string, rarity: 'ALL' | CardRarity, keys: Iterable<string>, pack?: EnrichedPackEntry) {
   const matches = new Set(filterMasterCards(query, rarity).map(({ card }) => cardKey(card)));
@@ -63,22 +87,6 @@ function AlbumSeal({ count }: { count: number }) {
   );
 }
 
-function FilterSelect<T extends string>({ label, value, change, children }: {
-  label: string;
-  value: T;
-  change: (value: T) => void;
-  children: ReactNode;
-}) {
-  return (
-    <label className="album-select">
-      <select aria-label={label} value={value} onChange={event => change(event.target.value as T)}>
-        {children}
-      </select>
-      <ChevronDown size={15} />
-    </label>
-  );
-}
-
 function AlbumPack({ pack, current, count, preview, open }: {
   pack: EnrichedPackEntry;
   current: boolean;
@@ -105,9 +113,9 @@ function AlbumPack({ pack, current, count, preview, open }: {
           {complete ? '已集齐' : `${count} / ${pack.cards.length} 张`}
         </span>
       </button>
-      <button type="button" className="sky-glass album-open" onClick={open} aria-label={`拆包 ${name}`}>
-        <Package size={16} />拆包
-      </button>
+      <GlassButton size="sm" icon={<Package />} iconPosition="start" className="album-open" onClick={open} aria-label={`拆包 ${name}`}>
+        拆包
+      </GlassButton>
     </article>
   );
 }
@@ -128,7 +136,6 @@ export function VaultArchiveView({
   const [order, setOrder] = useState<PackSortKind>('latest');
   const scroll = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
-  const search = useRef<HTMLInputElement>(null);
 
   const viewingPacks = mode === 'packs';
   const selected = !viewingPacks && packId !== 'all' ? getEnrichedPack(packId) : undefined;
@@ -144,12 +151,28 @@ export function VaultArchiveView({
   const suggested = selected?.id ?? wishPack ?? incomplete.find(pack => pack.id === activePackId)?.id
     ?? incomplete[0]?.id ?? activePackId;
 
-  const filters: [AlbumFilter, string, number][] = [
-    ['all', '全部卡牌', total],
-    ['owned', '已获得', obtained.length],
-    ['favorites', '心愿', recentWishes.length],
-    ['packs', '套组', ENRICHED_PACKS.length],
-  ];
+  const packSelectOptions = useMemo(
+    () => [
+      { value: 'all', label: '全部套组' },
+      ...ENRICHED_PACKS.map(pack => ({
+        value: pack.id,
+        label: editionName(pack.id),
+        group: pack.meta.collection,
+      })),
+    ],
+    [],
+  );
+
+  const tabOptions = useMemo(
+    () => [
+      { value: 'all' as AlbumFilter, label: <span className="album-tab-label">全部<b>{total}</b></span> },
+      { value: 'owned' as AlbumFilter, label: <span className="album-tab-label">已获得<b>{obtained.length}</b></span> },
+      { value: 'favorites' as AlbumFilter, label: <span className="album-tab-label">心愿<b>{recentWishes.length}</b></span> },
+      { value: 'packs' as AlbumFilter, label: <span className="album-tab-label">套组<b>{ENRICHED_PACKS.length}</b></span> },
+    ],
+    [obtained.length, recentWishes.length],
+  );
+
   const packs = viewingPacks ? searchPacks(query, group, order) : [];
   const firstPack = selected ?? getEnrichedPack(activePackId);
   const keys = mode === 'owned' ? obtained
@@ -165,8 +188,7 @@ export function VaultArchiveView({
     const view = scroll.current;
     if (!view) return;
     const top = header.current?.offsetHeight ?? 0;
-    const typing = document.activeElement === search.current && matchMedia('(hover: none)').matches;
-    view.scrollTop = (typing || view.scrollTop >= top) && !noWishes && !noCards ? top : 0;
+    if (view.scrollTop >= top && !noWishes && !noCards) view.scrollTop = top;
   }, [mode, query, rarity, packId, group, order, noWishes, noCards]);
 
   function resetFilters(resetMode = true) {
@@ -185,8 +207,8 @@ export function VaultArchiveView({
           <div className="album-heading">
             <h1>我的卡册</h1>
             <p>
-              已获得 <b>{obtained.length}</b> / {total} 张
-              <span>集齐 <b>{completed}</b> 套</span>
+              已获得 <b><GlassCounter value={obtained.length} /></b> / {total} 张
+              <span>集齐 <b><GlassCounter value={completed} /></b> 套</span>
             </p>
           </div>
           <p className="album-hint">
@@ -194,67 +216,106 @@ export function VaultArchiveView({
               mode === 'favorites' && wishPack ? '未获得的心愿卡更容易抽中' :
               opened ? `已拆 ${opened} 包` : '点亮爱心，让心愿卡更容易抽中'}
           </p>
-          <button type="button" className="sky-primary album-cta" onClick={() => onOpenPackToUnpack(suggested)}
-            title={`拆包 ${editionName(suggested)}`}>
-            <Package size={18} />去拆包
-          </button>
+          <GlassButton
+            size="lg"
+            material="tinted"
+            className="album-cta bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
+            icon={<Package />}
+            iconPosition="start"
+            onClick={() => onOpenPackToUnpack(suggested)}
+            title={`拆包 ${editionName(suggested)}`}
+          >
+            去拆包
+          </GlassButton>
         </header>
-        {!persistent && <p role="status">浏览器无法保存进度，关闭页面后本次收集记录会丢失。</p>}
+        {!persistent && <p role="status" className="album-persist-warn">浏览器无法保存进度，关闭页面后本次收集记录会丢失。</p>}
 
         <div className="album-toolbar">
-          <div className="album-tabs" role="group" aria-label="浏览卡册">
-            {filters.map(([id, label, count]) => (
-              <button key={id} type="button" aria-pressed={mode === id}
-                onClick={() => {
-                  if (viewingPacks !== (id === 'packs')) resetFilters(false);
-                  setMode(id);
-                }}>
-                {label}<span>{count}</span>
-              </button>
-            ))}
+          <div className="album-tabs-wrap">
+            <GlassTabs<AlbumFilter>
+              aria-label="浏览卡册"
+              size="lg"
+              value={mode}
+              onValueChange={id => {
+                if (viewingPacks !== (id === 'packs')) resetFilters(false);
+                setMode(id);
+              }}
+              options={tabOptions}
+              highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+            />
           </div>
+
           <div className="album-filters">
-            <form className="album-search" role="search" onSubmit={event => {
-              event.preventDefault();
-              search.current?.blur();
-            }}>
-              <Search size={17} />
-              <input ref={search} type="search" value={query} onChange={event => setQuery(event.target.value)}
-                placeholder={viewingPacks ? '搜索套组' : '搜索卡牌'} enterKeyHint="search"
-                title={viewingPacks ? '按套组、角色或编号搜索' : '按卡名、角色或编号搜索'}
-                aria-label={viewingPacks ? '搜索套组' : '搜索卡牌'} />
-              {query && (
-                <button type="button" aria-label="清空搜索" onClick={() => {
-                  setQuery('');
-                  search.current?.focus();
-                }}><X size={16} /></button>
-              )}
-            </form>
+            <GlassInput
+              size="lg"
+              type="search"
+              value={query}
+              onValueChange={setQuery}
+              start={<Search />}
+              clearLabel="清空搜索"
+              placeholder={viewingPacks ? '搜索套组' : '搜索卡牌'}
+              enterKeyHint="search"
+              aria-label={viewingPacks ? '搜索套组' : '搜索卡牌'}
+              className="album-glass-search w-[clamp(172px,17vw,240px)]"
+            />
+
             {viewingPacks ? (
               <>
-                <FilterSelect label="套组类型" value={group} change={setGroup}>
-                  <option value="all">全部类型</option>
-                  <option value="character">角色套组</option>
-                  <option value="theme">主题合集</option>
-                </FilterSelect>
-                <FilterSelect label="套组排序" value={order} change={setOrder}>
-                  <option value="latest">最新上架</option>
-                  <option value="name">按名称</option>
-                  <option value="cards">按卡数</option>
-                </FilterSelect>
+                <GlassMenu>
+                  <GlassMenuTrigger className="album-menu-trigger px-4">
+                    <Sliders />
+                    <span>{groupLabels[group]}</span>
+                    <ChevronDown className="opacity-60" />
+                  </GlassMenuTrigger>
+                  <GlassMenuContent align="end" className="min-w-44">
+                    <GlassMenuGroup>
+                      <GlassMenuLabel>套组类型</GlassMenuLabel>
+                      <GlassMenuRadioGroup value={group} onValueChange={val => setGroup(val as PackFilterKind)}>
+                        <GlassMenuRadioItem value="all">全部类型</GlassMenuRadioItem>
+                        <GlassMenuRadioItem value="character">角色套组</GlassMenuRadioItem>
+                        <GlassMenuRadioItem value="theme">主题合集</GlassMenuRadioItem>
+                      </GlassMenuRadioGroup>
+                    </GlassMenuGroup>
+                  </GlassMenuContent>
+                </GlassMenu>
+
+                <GlassSelect
+                  label="套组排序"
+                  options={sortOptions}
+                  value={order}
+                  onValueChange={val => setOrder((val as PackSortKind) ?? 'latest')}
+                  className="album-glass-select w-[136px] gap-0 [&>:first-child]:sr-only"
+                />
               </>
             ) : (
               <>
-                <FilterSelect label="筛选套组" value={packId} change={setPackId}>
-                  <option value="all">全部套组</option>
-                  {ENRICHED_PACKS.map(pack => (
-                    <option value={pack.id} key={pack.id}>{editionName(pack.id)}</option>
-                  ))}
-                </FilterSelect>
-                <FilterSelect label="筛选稀有度" value={rarity} change={setRarity}>
-                  <option value="ALL">稀有度</option>
-                  {rarities.map(value => <option key={value}>{value}</option>)}
-                </FilterSelect>
+                <GlassSelect
+                  label="筛选套组"
+                  search="搜索套组"
+                  empty="没有匹配套组"
+                  options={packSelectOptions}
+                  value={packId}
+                  onValueChange={val => setPackId((val as 'all' | ParallaxPackId) ?? 'all')}
+                  className="album-glass-select w-[184px] gap-0 [&>:first-child]:sr-only"
+                />
+
+                <GlassMenu>
+                  <GlassMenuTrigger className="album-menu-trigger px-4">
+                    <span>{rarity === 'ALL' ? '稀有度' : rarity}</span>
+                    <ChevronDown className="opacity-60" />
+                  </GlassMenuTrigger>
+                  <GlassMenuContent align="end" className="min-w-40">
+                    <GlassMenuGroup>
+                      <GlassMenuLabel>筛选稀有度</GlassMenuLabel>
+                      <GlassMenuRadioGroup value={rarity} onValueChange={val => setRarity(val as 'ALL' | CardRarity)}>
+                        <GlassMenuRadioItem value="ALL">全部稀有度</GlassMenuRadioItem>
+                        {rarities.map(value => (
+                          <GlassMenuRadioItem key={value} value={value}>{value}</GlassMenuRadioItem>
+                        ))}
+                      </GlassMenuRadioGroup>
+                    </GlassMenuGroup>
+                  </GlassMenuContent>
+                </GlassMenu>
               </>
             )}
           </div>
@@ -263,18 +324,25 @@ export function VaultArchiveView({
         <div className={filtered && !empty ? 'album-results' : 'sr-only'}>
           <span role="status">{viewingPacks ? `${packs.length} 个套组` : `${cards.length} 张卡牌`}</span>
           {filtered && !empty && (
-            <button type="button" onClick={() => resetFilters()}><X size={14} />清除筛选</button>
+            <GlassButton size="sm" icon={<X />} iconPosition="start" onClick={() => resetFilters()}>
+              清除筛选
+            </GlassButton>
           )}
         </div>
+
         {empty ? (
           <section className="album-empty" data-kubai-trigger>
             {noWishes ? <Heart /> : noCards ? <Layers /> : <Search />}
             <h2>{noWishes ? '还没有心愿卡' : noCards ? '还没获得卡牌' : '没有匹配的结果'}</h2>
             <p>{noWishes ? '点亮卡旁的爱心，拆包时更容易抽到它。' :
               noCards ? '拆包或完成翻牌挑战，新卡会自动入册。' : '换个关键词，或清除筛选再试试。'}</p>
-            <button type="button" className="sky-glass" onClick={noCards ? () => onOpenPackToUnpack(suggested) : () => resetFilters()}>
+            <GlassButton
+              size="md"
+              className="mt-3"
+              onClick={noCards ? () => onOpenPackToUnpack(suggested) : () => resetFilters()}
+            >
               {noCards ? '拆第一包' : noWishes ? '挑选心愿卡' : '清除筛选'}
-            </button>
+            </GlassButton>
           </section>
         ) : viewingPacks ? (
           <div className="album-grid album-packs">
@@ -286,14 +354,14 @@ export function VaultArchiveView({
           </div>
         ) : (
           <div className="album-grid">
-            {cards.map(({ card, characterCn, packId }) => {
+            {cards.map(({ card, characterCn, packId: sourcePackId }) => {
               const key = cardKey(card);
               const hasCard = owned.has(key);
               const liked = favorites.has(key);
               const title = splitCardTitle(card.title).primary;
               return (
                 <article key={key} className="album-card">
-                  <button type="button" className="album-inspect" data-kubai-trigger onClick={() => onInspectCard(card, packId)}
+                  <button type="button" className="album-inspect" data-kubai-trigger onClick={() => onInspectCard(card, sourcePackId)}
                     aria-label={`查看 ${title}，${characterCn}，${card.rarity}，${card.code}，${hasCard ? '已获得' : '未获得'}`}>
                     <span className="album-art">
                       <ProgressiveThumb src={card.coverImageSrc ?? ''} className="album-print" alt="" />
@@ -310,10 +378,16 @@ export function VaultArchiveView({
                     <Heart size={19} variant="solid-tint" />
                   </button>
                   {mode === 'favorites' && !hasCard && (
-                    <button type="button" className="sky-glass album-open" onClick={() => onOpenPackToUnpack(packId)}
-                      aria-label={`去拆 ${editionName(packId)}，抽取 ${title}`}>
-                      <Package size={16} />去拆包
-                    </button>
+                    <GlassButton
+                      size="sm"
+                      icon={<Package />}
+                      iconPosition="start"
+                      className="album-open mt-3"
+                      onClick={() => onOpenPackToUnpack(sourcePackId)}
+                      aria-label={`去拆 ${editionName(sourcePackId)}，抽取 ${title}`}
+                    >
+                      去拆包
+                    </GlassButton>
                   )}
                 </article>
               );

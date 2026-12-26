@@ -200,6 +200,7 @@
   --rarity-r: var(--ink-muted);
   --pill-active-bg: var(--accent-solid);
   --pill-active-ink: var(--on-accent);
+  --tab-bar-accent: var(--sky-accent);
   --glass-tint: var(--sky-pane);
   --glass-tint-hover: var(--surface-solid);
   --glass-filter: blur(16px);
@@ -219,14 +220,14 @@
 @media (max-width: 800px) {
   :root {
     --gutter: clamp(12px, 4vw, 24px);
-    --header-height: calc(60px + var(--safe-top));
-    --dock-height: 56px;
+    --header-height: calc(64px + var(--safe-top));
+    --dock-height: 62px;
     --dock-offset: 12px;
     --dock-inset: 12px;
-    --dock-clearance: calc(var(--dock-height) + var(--dock-offset) + 12px + var(--safe-bottom));
+    --dock-clearance: calc(var(--dock-height) + var(--dock-offset) + 14px + var(--safe-bottom));
   }
   @media (display-mode: standalone) {
-    :root { --dock-height: 62px; --dock-inset: 21px; --dock-offset: 21px; }
+    :root { --dock-height: 62px; --dock-inset: 16px; --dock-offset: 18px; }
   }
 }
 @media (max-height: 530px) and (orientation: landscape) {

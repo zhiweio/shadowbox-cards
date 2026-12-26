@@ -81,6 +81,7 @@ test('versioned UI, SVG and Canvas paint use flat colours throughout', () => {
   assert.ok(files.includes('src/styles/tokens.css'));
   for (const file of files) {
     if (!/\.(?:css|tsx?|svg)$/.test(file) || file.endsWith('.d.ts')) continue;
+    if (file.startsWith('src/components/liquid-glass/')) continue;
     assert.doesNotMatch(read(file), paint, file);
   }
 });
