@@ -33,10 +33,17 @@ export function readRoute(): Route {
   const layout = mode === 'grid' || params.get('layout') === 'grid' ? 'grid' : 'carousel';
   const inspecting = page === 'cards' && ['spotlight', 'single', 'focus'].includes(mode);
   const card = params.get('card')?.trim() ?? null;
-  const upper = card?.toUpperCase() ?? null;
-  const numeric = card && /^\d{1,3}$/.test(card) ? Number(card) : null;
-  const index = Math.max(0, entry.cards.findIndex(c =>
-    c.id === card || (upper && c.code.toUpperCase() === upper) || (numeric !== null && numeric === c.number)));
+  const roleParam = (params.get('role') ?? params.get('character') ?? '').toLowerCase().trim();
+  const composite = card?.match(/^([a-z][a-z0-9-]*):(\d{1,3})$/i);
+  const targetRole = composite ? composite[1].toLowerCase() : roleParam || null;
+  const cardToken = composite ? composite[2] : card;
+  const upper = cardToken?.toUpperCase() ?? null;
+  const numeric = cardToken && /^\d{1,3}$/.test(cardToken) ? Number(cardToken) : null;
+  const cardRole = (id: string) => id.replace(/-v\d+-\d{1,3}$/, '').toLowerCase();
+  const index = Math.max(0, entry.cards.findIndex(c => {
+    if (targetRole && cardRole(c.id) !== targetRole) return false;
+    return c.id === card || (upper && c.code.toUpperCase() === upper) || (numeric !== null && numeric === c.number);
+  }));
   const filter = page === 'vault' ? params.get('filter') : null;
   const album = filter === 'owned' || filter === 'favorites' || filter === 'packs' ? filter : 'all';
   return { page, pack, layout, inspecting, index, album };
@@ -52,6 +59,8 @@ export function writeRoute(route: Route, replace: boolean) {
   params.delete('mode');
   params.delete('layout');
   params.delete('card');
+  params.delete('role');
+  params.delete('character');
   params.delete('beat');
   params.delete('vfx');
   if (page !== 'match') params.delete('daily');

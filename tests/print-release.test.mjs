@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHash } from 'node:crypto'
-import { combine } from '../scripts/publish-prints.mjs'
+import { assertReadyToMerge, combine } from '../scripts/publish-prints.mjs'
 import { subjects, spec } from '../scripts/plan-prints.mjs'
 import worker from '../scripts/print-sync-worker.mjs'
 
@@ -100,7 +100,7 @@ test('manifest replacement requires both the planned digest and the current ETag
   assert.equal(await (await request(manifest)).text(), '{}')
 })
 
-test('merging one verified edition preserves unrelated live packs, supports incremental slot merge, and rejects stale paths', () => {
+test('incremental slot merge preserves old paths, refuses whole-pack re-versioning, and enforces probe before manifest switch', () => {
   const subject = subjects.find((c) => c.id === 'nami')
   const makeRows = (cards, ver) =>
     cards.map((c) => {
@@ -116,27 +116,78 @@ test('merging one verified edition preserves unrelated live packs, supports incr
       return row
     })
   const allCards = spec(subject).cards
-  const rows = makeRows(allCards, 'test')
-  const previous = { nami: [{ fullSrc: 'old.webp' }], yor: ['Y'], miyabi: ['M'], belle: ['B'], other: ['O'] }
-  const merged = combine(previous, { nami: rows }, 'test')
-  assert.equal(merged.nami.length, allCards.length)
-  assert.equal(previous.nami.length, 1)
-  assert.deepEqual(merged.other, ['O'])
-  assert.deepEqual(merged.miyabi, ['M'])
-  assert.ok(!('belle' in merged))
-  assert.deepEqual(combine(merged, { nami: rows }, 'test'), merged)
-  assert.throws(() => combine(merged, { nami: rows }, 'next'))
-  assert.throws(() => combine(merged, { nami: rows.map((r) => ({ ...r, faceDetected: true })) }, 'test'))
-
-  // Incremental merge: preserve r12b slots 01..13 while adding r13a slots 14..18
   const prevR12b = makeRows(allCards.slice(0, 13), 'r12b')
   const deltaR13a = makeRows(allCards.slice(13), 'r13a')
-  const incMerged = combine({ nami: prevR12b, yor: ['Y'], miyabi: ['M'] }, { nami: deltaR13a }, 'r13a')
+  const previous = { nami: prevR12b, yor: ['Y'], miyabi: ['M'], belle: ['B'], other: ['O'] }
+
+  // Incremental merge: preserve r12b slots 01..13 byte-for-byte while adding r13a slots 14..18
+  const incMerged = combine(previous, { nami: deltaR13a }, 'r13a')
   assert.equal(incMerged.nami.length, 18)
+  assert.equal(previous.nami.length, 13)
   assert.deepEqual(incMerged.nami.slice(0, 13), prevR12b)
   assert.deepEqual(incMerged.nami.slice(13), deltaR13a)
+  assert.deepEqual(incMerged.other, ['O'])
+  assert.deepEqual(incMerged.miyabi, ['M'])
+  assert.ok(!('belle' in incMerged))
+
+  // Idempotent re-merge of exact same delta succeeds
+  assert.deepEqual(combine(incMerged, { nami: deltaR13a }, 'r13a'), incMerged)
+
+  // Refuses to re-version preserved r12b slots (no whole-pack replacement!)
+  const wholePackReversion = makeRows(allCards, 'r13a')
+  assert.throws(
+    () => combine(previous, { nami: wholePackReversion }, 'r13a'),
+    /Refusing to re-version preserved slot nami\/01/,
+  )
+
   // Mutating an existing r13a slot is rejected
-  assert.throws(() =>
-    combine(incMerged, { nami: deltaR13a.map((r) => ({ ...r, faceDetected: true })) }, 'r13a'),
+  assert.throws(
+    () => combine(incMerged, { nami: deltaR13a.map((r) => ({ ...r, faceDetected: true })) }, 'r13a'),
+    /Use a new immutable version/,
+  )
+
+  // Pre-switch gate: merge requires BOTH completed upload receipt AND live Worker probe receipt
+  const digest = 'abc123'
+  assert.throws(
+    () =>
+      assertReadyToMerge({
+        unchanged: false,
+        transferReceipt: null,
+        probeReceipt: { manifest: digest, checkedLayers: 42 },
+        expectedFiles: 1442,
+        expectedManifestDigest: digest,
+      }),
+    /Upload unfinished/,
+  )
+  assert.throws(
+    () =>
+      assertReadyToMerge({
+        unchanged: false,
+        transferReceipt: { files: 1442, manifest: digest },
+        probeReceipt: null,
+        expectedFiles: 1442,
+        expectedManifestDigest: digest,
+      }),
+    /Live Worker probe required/,
+  )
+  assert.throws(
+    () =>
+      assertReadyToMerge({
+        unchanged: false,
+        transferReceipt: { files: 1442, manifest: digest },
+        probeReceipt: { manifest: 'stale-digest', checkedLayers: 42 },
+        expectedFiles: 1442,
+        expectedManifestDigest: digest,
+      }),
+    /Live Worker probe required/,
+  )
+  assert.doesNotThrow(() =>
+    assertReadyToMerge({
+      unchanged: false,
+      transferReceipt: { files: 1442, manifest: digest },
+      probeReceipt: { manifest: digest, checkedLayers: 42 },
+      expectedFiles: 1442,
+      expectedManifestDigest: digest,
+    }),
   )
 })

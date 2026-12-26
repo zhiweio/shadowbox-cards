@@ -112,21 +112,24 @@ npx --no-install wrangler deploy --dry-run
 
 生产站为 [cards.zhiweio.me](https://cards.zhiweio.me)，Worker 为 `shadowbox-cards`，R2 桶为 `shadowbox-cards-assets`。正式绑定、路由与可观测性以 [wrangler.jsonc](../wrangler.jsonc) 为准。
 
-**已发布路径不可覆盖。** 边缘缓存对 WebP 保留一年且移除查询参数。本批次用 `r12b`。再次替换时改用未占用的版本标识，重新生成完整组、校验记录、目录和索引。回滚快照与本次生产资源分开保管。
+**已发布路径不可覆盖，且资源版本严格按 `(角色 ID, 卡号)` 管理。** 边缘缓存对 WebP 保留一年且移除查询参数。增量发布只上传新增/变更卡位的七层 WebP，保留卡的原版本与原路径原样留存，禁止整包覆盖或重新打版本。回滚快照与本次生产资源分开保管。
 
-1. 读取线上清单与 Worker 最新部署，保留版本号和快照。先上传新卡图层并核对对象大小与 SHA-256。以 27 组新卡和星见雅 6 张原版为准核对合并清单，排除铃和已替换旧图。确认 28 位、352 张、2,464 个文件后通过 ETag 条件写入。如果远端被他人更新，重新读取并核对差异。
-2. 本地已登录时可使用 Wrangler 上传经过筛选的成品目录。无本地登录时，按下节通过 Cloudflare 连接部署一次性上传器。不要将含 QA、调试记录或陈旧文件的目录整树上传。
-3. 发布 Worker Static Assets 与 Worker。Wrangler 环境可用 `npm run deploy`。API 方式先提交静态资源清单并上传差异文件，将完成令牌放到 `assets.jwt`。沿用 `ASSETS` 和 `CARD_ASSETS` 绑定、SPA 回退、`run_worker_first` 路径与观测配置。保留 `secret_text` 绑定，切勿粘贴或打印令牌。
-4. 刷新首页与清单缓存。回读 `/api/health`、`/api/manifest` 与资源 URL。对比所有新资源的哈希、类型和缓存头，确认星见雅 6 张原版仍可加载。真实浏览器中复查四个入口、交互范围和旧收藏映射，检查画面、明暗主题、控制台和网络请求。核对通过后再记录上线结果。
-5. 核实工作区与提交范围，提交源码并推送目标分支，检查 CI、远端 SHA 与实际部署版本。出现错误时先回滚到已验证的 Worker 版本，再按 ETag 恢复清单，避免覆盖期间的独立变更。
+1. 读取线上清单（强 ETag）与 Worker 最新部署，保留版本号和快照。运行 `node scripts/publish-prints.mjs prepare <version>`，按 `(角色 ID, 卡号)` 增量合并清单，只把新增卡位写入上传队列。
+2. **先上传并核验新对象**：部署一次性上传器后执行 `node scripts/publish-prints.mjs upload`，逐文件核对 `RIFF/WEBP`、对象大小、类型和 `X-Content-SHA256`。此时**不切换公开清单**。不要将含 QA、调试记录或陈旧文件的目录整树上传。
+3. **再启用兼容新旧路径的 Worker / 静态索引**：发布 Worker Static Assets 与 Worker（`npm run deploy`）。沿用 `ASSETS` 和 `CARD_ASSETS` 绑定、SPA 回退、`run_worker_first` 路径与观测配置。保留 `secret_text` 绑定，切勿粘贴或打印令牌。
+4. **先探活旧路径与新路径，再切换公开清单**：执行 `node scripts/publish-prints.mjs probe`，在同一套线上 Worker 与静态索引下实测保留旧卡（如约尔 01 七条 `r12b` 路径、静香 13、星见雅原版）与新增卡（如约尔 40、100 七条新路径）均返回 `200 image/webp immutable`；探活通过后再执行 `node scripts/publish-prints.mjs merge`，以强 ETag 条件写入公开清单并读回校验。完成或异常终止时立即销毁临时上传器并移除本地 `sync.json`。
+5. **上线后全量回读与实机复核**：执行 `node scripts/publish-prints.mjs audit` 核对 `/api/health`、`/api/manifest`、全部新增 WebP 的哈希/类型/缓存头以及保留旧卡七层图片可达性。在真实浏览器复核主展厅、人物图册、泳装合集（按 `(角色, 卡号)` 直达与上下张翻页）、旧收藏映射与明暗主题。
+6. **提交与回滚核验**：核实工作区与提交范围，提交源码并推送目标分支。回滚时须同时回滚 Worker 版本与按强 ETag 恢复 R2 清单，随后执行 `node scripts/publish-prints.mjs verify-live <rollback-manifest.json>` 实测清单与七层图片实际返回 `200 image/webp`，**不得把 `/api/manifest` 返回 200 当作图片可访问的证明**。
 
 ### 一次性 R2 上传器
 
-运行 `node scripts/publish-prints.mjs prepare r12b`。它在已忽略的 `assets-local/print12/` 保存本次清单、旧版快照与两小时有效的会话文件。只向独立临时 Worker 传递 `sync.json` 中的 `env` 字段，不输出 `token`。用 `name` 作为临时脚本名、[print-sync-worker.mjs](../scripts/print-sync-worker.mjs) 作为模块入口，绑定同一个 `CARD_ASSETS`，只开启该临时脚本的 workers.dev 子域名。
+运行 `node scripts/publish-prints.mjs prepare <version>`。它在已忽略的 `assets-local/print12/` 保存增量合并后的清单、旧版快照与两小时有效的会话文件。只向独立临时 Worker 传递 `sync.json` 中的 `env` 字段，不输出 `token`。用 `name` 作为临时脚本名、[print-sync-worker.mjs](../scripts/print-sync-worker.mjs) 作为模块入口，绑定同一个 `CARD_ASSETS`，只开启该临时脚本的 workers.dev 子域名。
 
 ```bash
 node scripts/publish-prints.mjs upload
+npm run deploy
+node scripts/publish-prints.mjs probe
 node scripts/publish-prints.mjs merge
 ```
 
-只允许写入本次名单、版本和卡位组合中的 WebP。已有同名对象须内容一致。清单只接受授权摘要，读取时核对上一版 ETag，写入后再读回。完成或异常终止时关闭子域并删除该临时 Worker，确认已删除后移除本地 `sync.json`。保留不含密钥的快照与核对记录。部署与清缓存后执行 `node scripts/publish-prints.mjs audit`。
+只允许写入本次增量名单、版本和卡位组合中的 WebP。已有同名对象须内容一致，且增量合并拒绝为保留卡位重新打版本。`merge` 强制校验上传凭据与新旧路径探活凭据均已落盘，读取时核对上一版强 ETag，写入后再读回。完成或异常终止时关闭子域并删除该临时 Worker，确认已删除后移除本地 `sync.json`。保留不含密钥的快照与核对记录，随后执行 `node scripts/publish-prints.mjs audit`。

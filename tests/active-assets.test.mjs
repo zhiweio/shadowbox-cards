@@ -5,7 +5,13 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { runnerImport } from 'vite'
 import { planUploads } from '../scripts/upload-r2.mjs'
-import { isActiveLayer } from '../src/lib/activeAssets.ts'
+import {
+  CARD_CHANNELS,
+  activeCardPaths,
+  activeCardVersion,
+  isActiveLayer,
+  layerPathsFor,
+} from '../src/lib/activeAssets.ts'
 import index from '../src/lib/printIndex.json' with { type: 'json' }
 
 const prefix = '/assets/v3-shadowbox/'
@@ -95,6 +101,98 @@ test('active images keep their exact R2 keys and immutable cache behavior', asyn
     }
     const hit = await worker.fetch(request(prefix + path + '?x'), {}, {})
     assert.equal(hit.headers.get('x-edge-cache'), 'HIT')
+  }
+})
+
+test('same Worker, static index and manifest serve all 7 old Yor 01 paths plus new Yor 40 and 100 paths', async t => {
+  const cache = new Map()
+  const previous = globalThis.caches
+  globalThis.caches = {
+    default: {
+      match: async req => cache.get(req.url)?.clone(),
+      put: async (req, res) => cache.set(req.url, res),
+    },
+  }
+  t.after(() => {
+    if (previous === undefined) delete globalThis.caches
+    else globalThis.caches = previous
+  })
+
+  // Confirm per-(role, slot) versioning in static index
+  assert.equal(activeCardVersion('yor', '01'), 'r12b')
+  assert.equal(activeCardVersion('yor', '40'), 'r13a')
+  assert.equal(activeCardVersion('yor', '100'), 'r13a')
+
+  const yor01Paths = activeCardPaths('yor', '01')
+  const yor40Paths = activeCardPaths('yor', '40')
+  const yor100Paths = activeCardPaths('yor', '100')
+  assert.deepEqual(yor01Paths, layerPathsFor('yor', '01', 'r12b'))
+  assert.deepEqual(yor40Paths, layerPathsFor('yor', '40', 'r13a'))
+  assert.deepEqual(yor100Paths, layerPathsFor('yor', '100', 'r13a'))
+  assert.equal(yor01Paths.length, 7)
+  assert.equal(yor40Paths.length, 7)
+  assert.equal(yor100Paths.length, 7)
+
+  // Construct unified manifest rows with exact 7-channel paths for Yor 01 (r12b), 40 (r13a), 100 (r13a)
+  const makeManifestRow = (slot, paths) =>
+    Object.fromEntries([
+      ['packId', 'yor'],
+      ['slot', slot],
+      ...CARD_CHANNELS.map((ch, i) => [ch + 'Src', paths[i]]),
+    ])
+  const manifestPayload = JSON.stringify({
+    yor: [
+      makeManifestRow('01', yor01Paths),
+      makeManifestRow('40', yor40Paths),
+      makeManifestRow('100', yor100Paths),
+    ],
+  })
+
+  const r2Objects = new Map([['v3-shadowbox/manifest.json', manifestPayload]])
+  for (const pathname of [...yor01Paths, ...yor40Paths, ...yor100Paths]) {
+    r2Objects.set(pathname.slice('/assets/'.length), 'RIFFxxxxWEBP-' + pathname)
+  }
+  const env = {
+    CARD_ASSETS: {
+      head: async key =>
+        r2Objects.has(key)
+          ? { httpEtag: '"etag-' + key + '"', size: r2Objects.get(key).length }
+          : null,
+      get: async key =>
+        r2Objects.has(key)
+          ? { httpEtag: '"etag-' + key + '"', size: r2Objects.get(key).length, body: r2Objects.get(key) }
+          : null,
+    },
+  }
+
+  // Read unified manifest from the SAME Worker and fetch all 21 layer URLs declared by it
+  const manifestRes = await worker.fetch(request('/api/manifest'), env, { waitUntil() {} })
+  assert.equal(manifestRes.status, 200)
+  const liveManifest = await manifestRes.json()
+  assert.equal(liveManifest.yor.length, 3)
+
+  for (const row of liveManifest.yor) {
+    for (const ch of CARD_CHANNELS) {
+      const layerUrl = row[ch + 'Src']
+      assert.ok(isActiveLayer(layerUrl), 'static index must allow ' + layerUrl)
+      const res = await worker.fetch(request(layerUrl), env, { waitUntil() {} })
+      assert.equal(res.status, 200, layerUrl)
+      assert.equal(res.headers.get('content-type'), 'image/webp', layerUrl)
+      assert.match(res.headers.get('cache-control'), /immutable/, layerUrl)
+      assert.equal(await res.text(), 'RIFFxxxxWEBP-' + layerUrl)
+    }
+  }
+
+  // Wrong version combinations must be rejected (404 no-store) by the SAME Worker
+  for (const badPath of [
+    ...layerPathsFor('yor', '01', 'r13a'),
+    ...layerPathsFor('yor', '40', 'r12b'),
+    ...layerPathsFor('yor', '100', 'r12b'),
+  ]) {
+    assert.equal(isActiveLayer(badPath), false, badPath)
+    const res = await worker.fetch(request(badPath), env, { waitUntil() {} })
+    assert.equal(res.status, 404, badPath)
+    assert.equal(res.headers.get('cache-control'), 'no-store', badPath)
   }
 })
 

@@ -80,6 +80,25 @@ test('new character and swimsuit links work across gallery, pack opening and cra
   assert.equal(visit('/?pack=zzz-rina&view=library').page, 'library');
   assert.equal(visit('/?pack=swim&view=pack').page, 'pack');
   assert.equal(visit('/?pack=belle').pack, 'celestial');
+
+  // Swim anthology locates strictly by (role, slot) and supports 13, 40, 41 direct links & 40 <-> 41 adjacency
+  const swim13 = visit('/?pack=swim&role=yor&card=13');
+  const swim40 = visit('/?pack=swim&role=yor&card=40');
+  const swim41 = visit('/?pack=swim&role=yor&card=41');
+  assert.equal(catalog.swim.cards[swim13.index].code, 'YC-13-EX');
+  assert.equal(catalog.swim.cards[swim40.index].code, 'YC-40-EX');
+  assert.equal(catalog.swim.cards[swim41.index].code, 'YC-41-EX');
+  assert.equal(swim40.index, swim13.index + 1);
+  assert.equal(swim41.index, swim40.index + 1);
+  assert.equal(visit('/?pack=swim&card=yor:40').index, swim40.index);
+  assert.equal(visit('/?pack=swim&card=YC-41-EX').index, swim41.index);
+  // Disambiguate shared slot 13 across different characters by role, and clear stale role on navigation
+  const namiSwim13 = visit('/?pack=swim&role=nami&card=13');
+  assert.equal(catalog.swim.cards[namiSwim13.index].code, 'NM-13-EX');
+  assert.notEqual(namiSwim13.index, swim13.index);
+  writeRoute({ ...swim40, index: namiSwim13.index }, true);
+  assert.equal(location.searchParams.has('role'), false);
+  assert.equal(readRoute().index, namiSwim13.index);
 });
 
 test('demo shortcuts work without carrying demo state into the next game', () => {
