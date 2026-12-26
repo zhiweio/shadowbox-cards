@@ -1,32 +1,45 @@
 {
   "id": "/",
-  "name": "Shadowbox · 立体景箱全息闪卡典藏馆",
+  "name": "Shadowbox · 星海闪卡馆",
   "short_name": "Shadowbox",
-  "description": "5 平面立体景箱全息闪卡展柜、可形变 3D 铝箔拆包与多工艺镀膜收藏馆",
+  "description": "翻转立体闪卡，点亮心愿，拆开卡包。挑战记忆配对，收集稀有卡牌，定制喜欢的镀膜。",
   "lang": "zh-Hans",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#07090f",
-  "theme_color": "#07090f",
+  "background_color": "#e9f1ff",
+  "theme_color": "#e9f1ff",
   "launch_handler": {
-    "client_mode": ["navigate-existing", "auto"]
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
   },
   "shortcuts": [
     {
-      "name": "典藏展柜",
-      "short_name": "展柜",
+      "name": "卡牌展厅",
+      "short_name": "展厅",
       "url": "/?view=cards"
     },
     {
-      "name": "铝箔拆包",
+      "name": "拆卡包",
       "short_name": "拆包",
       "url": "/?view=pack"
     },
     {
-      "name": "卡包图鉴",
-      "short_name": "图鉴",
+      "name": "翻牌挑战",
+      "short_name": "挑战",
+      "url": "/?view=match"
+    },
+    {
+      "name": "我的卡册",
+      "short_name": "卡册",
       "url": "/?view=vault"
+    },
+    {
+      "name": "工艺坊",
+      "short_name": "工艺坊",
+      "url": "/?view=library"
     }
   ],
   "icons": [

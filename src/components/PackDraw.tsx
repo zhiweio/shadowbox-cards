@@ -1,0 +1,194 @@
+import { useEffect, useState, type PointerEvent } from 'react';
+import { ArrowLeftRight, BookOpen, ChevronLeft, ChevronRight, Heart, PackageOpen, Sparkles } from 'lucide-react';
+import { cardKey } from '@/lib/collection';
+import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
+import type { ParallaxCardItem } from '@/lib/parallax-cards/types';
+import { splitCardTitle } from '@/lib/typography';
+import { FoilPrint, Spark } from './FoilPrint';
+
+export interface DrawResult {
+  cards: ParallaxCardItem[];
+  newCards: ParallaxCardItem[];
+  wishes: ReadonlySet<string>;
+  opened: number;
+}
+
+interface PackDrawProps {
+  draw: DrawResult;
+  title: string;
+  collected: number;
+  total: number;
+  soundEnabled: boolean;
+  hideChrome: boolean;
+  printed: boolean;
+  stereo: boolean;
+  onReset: (reopen: boolean) => void;
+  onChoosePack: () => void;
+  onOpenAlbum: () => void;
+  onInspectCard: (card: ParallaxCardItem, deck: ParallaxCardItem[]) => void;
+}
+
+export function packShortcutBlocked(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return true;
+  if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"], .stage-shell[inert]')) return true;
+  if (!(event.target instanceof Element)) return false;
+  if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return true;
+  return ['Enter', ' '].includes(event.key) && !!event.target.closest('button, a, [role="button"]');
+}
+
+function tilt(event: PointerEvent<HTMLButtonElement>) {
+  if (event.pointerType !== 'mouse') return;
+  const rect = event.currentTarget.getBoundingClientRect();
+  const x = (event.clientX - rect.left) / rect.width - 0.5;
+  const y = (event.clientY - rect.top) / rect.height - 0.5;
+  const style = event.currentTarget.style;
+  style.setProperty('--rx', `${y * -16}deg`);
+  style.setProperty('--ry', `${x * 23}deg`);
+  style.setProperty('--glint', `${50 + x * 100}%`);
+}
+
+function clearTilt(event: PointerEvent<HTMLButtonElement>) {
+  const style = event.currentTarget.style;
+  style.removeProperty('--rx');
+  style.removeProperty('--ry');
+  style.removeProperty('--glint');
+}
+
+export function PackDraw({
+  draw: { cards, newCards, wishes, opened },
+  title,
+  collected,
+  total,
+  soundEnabled,
+  hideChrome,
+  printed,
+  stereo,
+  onReset,
+  onChoosePack,
+  onOpenAlbum,
+  onInspectCard,
+}: PackDrawProps) {
+  const [revealed, setRevealed] = useState<ParallaxCardItem[]>([]);
+  const [autoFlip, setAutoFlip] = useState(false);
+  const next = cards.find(card => !revealed.includes(card));
+  const complete = !next;
+  const visibleCount = collected - newCards.filter(card => !revealed.includes(card)).length;
+  const finishedSet = collected === total && newCards.length > 0;
+  const last = revealed.at(-1);
+  const lastTitle = last && splitCardTitle(last.title).primary;
+  const status = !last ? '任选一张翻开' : !complete ? `已翻开 ${revealed.length} / ${cards.length} 张`
+    : finishedSet ? '整套集齐' : newCards.length ? `${newCards.length} 张新卡入册` : '这包都已拥有';
+  const hint = complete ? '点按卡牌，查看细节' : last ? '继续翻开剩余卡牌' : '抽到的卡牌已自动入册';
+
+  function flip(card: ParallaxCardItem) {
+    if (soundEnabled) {
+      defaultParallaxFoley.playCardSwipe(0.44, (cards.indexOf(card) - 1) * 0.25);
+      if (newCards.includes(card)) defaultParallaxFoley.playShimmer(card.rarity === 'CHASE', 0.14);
+    }
+    setRevealed(current => current.includes(card) ? current : [...current, card]);
+  }
+
+  useEffect(() => {
+    if (!autoFlip || !next) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => flip(next), reduce ? 0 : 155);
+    return () => window.clearTimeout(timer);
+  }, [autoFlip, next]);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (packShortcutBlocked(event)) return;
+      if ([' ', 'Enter', 'ArrowRight'].includes(event.key) && next) {
+        event.preventDefault();
+        flip(next);
+      } else if (event.key.toLowerCase() === 'r' && complete) {
+        event.preventDefault();
+        onReset(true);
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  return (
+    <div className="pack-draw">
+      {!hideChrome && (
+        <header className="pack-heading">
+          <p><button type="button" onClick={() => onReset(false)} aria-label={`返回${title}卡包`}>
+            <ChevronLeft size={15} />{title}
+          </button><span>已收集 {visibleCount} / {total}</span></p>
+          <h1 aria-live="polite">
+            <Spark />{status}<Spark />
+          </h1>
+          <p>{hint}</p>
+        </header>
+      )}
+      <p role="status" className="sr-only">{lastTitle && last ? `${lastTitle}，${newCards.includes(last) ? '新卡' : '已拥有'}` : status}</p>
+      <div className="pack-hand" role="group" aria-label={`第 ${opened} 包`}>
+        {cards.map((card, index) => {
+          const key = cardKey(card);
+          const shown = revealed.includes(card);
+          const fresh = newCards.includes(card);
+          const wished = fresh && wishes.has(key);
+          const name = splitCardTitle(card.title).primary;
+          const result = wished ? '心愿达成' : fresh ? '新卡' : '已拥有';
+          return (
+            <button key={key} type="button" className="pack-card" data-shown={shown}
+              aria-label={shown ? `检视 ${name}，${card.rarity}，${result}` : `翻开第 ${index + 1} 张卡`}
+              onPointerMove={stereo ? tilt : undefined} onPointerLeave={clearTilt}
+              onClick={() => {
+                if (!shown) flip(card);
+                else {
+                  setAutoFlip(false);
+                  onInspectCard(card, cards.filter(item => revealed.includes(item)));
+                }
+              }}>
+              <span className="pack-print" aria-hidden="true">
+                <span className="pack-flip">
+                  <span className="pack-face pack-back" />
+                  {shown && (
+                    <span className="pack-face pack-front">
+                      <FoilPrint card={card} printed={printed} center={false} gyro={false} flipped={false} stereo={false} />
+                    </span>
+                  )}
+                </span>
+                {shown && fresh && <span className="pack-sparks"><i /><i /><i /><i /></span>}
+              </span>
+              {!hideChrome && <span className="pack-caption" aria-hidden="true">
+                {shown ? (
+                  <>
+                    <strong>{name}</strong>
+                    <span data-fresh={fresh}>{wished && <Heart size={13} fill="currentColor" />}{result}</span>
+                  </>
+                ) : <span className="pack-invitation"><Sparkles size={15} />翻开</span>}
+              </span>}
+            </button>
+          );
+        })}
+      </div>
+      {!hideChrome && (
+        <footer className="pack-actions">
+          {complete ? (
+            <>
+              <button type="button" className="sky-glass" onClick={onOpenAlbum}><BookOpen size={18} />查看卡册</button>
+              <button type="button" className="sky-primary" onClick={() => onReset(true)}><PackageOpen size={19} />再拆一包</button>
+              <button type="button" className="pack-text" onClick={onChoosePack}><ArrowLeftRight size={16} />换卡包</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="sky-primary" onClick={() => flip(next)}>
+                {last ? '翻开下一张' : '翻开第一张'}<ChevronRight size={18} />
+              </button>
+              {cards.length - revealed.length > 1 && (
+                <button type="button" className="pack-text" disabled={autoFlip} onClick={() => {
+                  flip(next);
+                  setAutoFlip(true);
+                }}>全部翻开</button>
+              )}
+            </>
+          )}
+        </footer>
+      )}
+    </div>
+  );
+}

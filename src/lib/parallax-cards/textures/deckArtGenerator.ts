@@ -25,6 +25,8 @@ export interface CardTextureBundle {
   backTex: THREE.CanvasTexture;
   /** Async promise resolved when any external image layers finish loading */
   ready: Promise<void>;
+  /** Resolved with ready. A missing subject or background requires the original cover. */
+  missingLayers: ReadonlySet<string>;
   dispose: () => void;
 }
 
@@ -535,6 +537,7 @@ export function buildCardTextureBundle(
   const backTex = createCollectorBackTexture(card);
 
   const loadTasks: Promise<void>[] = [];
+  const missingLayers = new Set<string>();
 
   const loadImageIntoCanvas = (
     src: string,
@@ -572,6 +575,7 @@ export function buildCardTextureBundle(
         resolve();
       };
       img.onerror = () => {
+        missingLayers.add(src);
         if (fitMode === 'contain-figure') {
           drawProceduralNearSubject(nearCtx, card);
           if (targetTex) targetTex.needsUpdate = true;
@@ -628,6 +632,7 @@ export function buildCardTextureBundle(
     hasText: Boolean(card.typographyImageSrc),
     coverCanvas,
     backTex,
+    missingLayers,
     ready: Promise.all(loadTasks).then(() => undefined),
     dispose: () => {
       farTex.dispose();

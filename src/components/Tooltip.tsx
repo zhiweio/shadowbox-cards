@@ -5,10 +5,9 @@
  * - Immediate reveal on keyboard focus, dismissed on pointer press, hidden on touch
  */
 
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
-let lastTooltipClosedAt = 0;
-let activeTooltipCount = 0;
+let lastTooltipClosedAt = -Infinity;
 
 interface TooltipProps {
   label: string;
@@ -34,16 +33,17 @@ export const Tooltip: React.FC<TooltipProps> = ({
     }
   };
 
+  useEffect(() => clearTimer, []);
+
   const show = (immediate: boolean) => {
     clearTimer();
-    const withinSkipGrace = activeTooltipCount > 0 || performance.now() - lastTooltipClosedAt < 400;
-    if (immediate || withinSkipGrace) {
-      activeTooltipCount += 1;
+    if (open) return;
+    if (immediate || performance.now() - lastTooltipClosedAt < 400) {
       setOpen(true);
       return;
     }
     timerRef.current = window.setTimeout(() => {
-      activeTooltipCount += 1;
+      timerRef.current = null;
       setOpen(true);
     }, 500);
   };
@@ -51,7 +51,6 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const hide = () => {
     clearTimer();
     if (open) {
-      activeTooltipCount = Math.max(0, activeTooltipCount - 1);
       lastTooltipClosedAt = performance.now();
       setOpen(false);
     }
@@ -73,7 +72,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
     },
     onFocus: (e: React.FocusEvent<HTMLElement>) => {
       children.props.onFocus?.(e);
-      show(true);
+      if (e.currentTarget.matches(':focus-visible')) show(true);
     },
     onBlur: (e: React.FocusEvent<HTMLElement>) => {
       children.props.onBlur?.(e);

@@ -10,11 +10,13 @@
     "preview": "vite preview",
     "cf-typegen": "wrangler types",
     "check": "tsc -b",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "deploy": "npm run build && wrangler deploy",
     "r2:upload": "node scripts/upload-r2.mjs"
   },
   "dependencies": {
     "kubai-icons-react": "^0.33.1",
+    "lucide-react": "^1.96.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "^0.188.0"

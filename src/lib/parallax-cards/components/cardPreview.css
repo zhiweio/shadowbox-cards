@@ -1,0 +1,35 @@
+.card-preview {
+  position:absolute;
+  left:50%;
+  top:50%;
+  pointer-events:none;
+  visibility:hidden;
+  container-type:inline-size;
+}
+.card-preview > canvas {
+  position:relative;
+  width:100%;
+  height:100%;
+  border-radius:5.5% / 3.85%;
+  border:.96cqw solid #fff9;
+  box-shadow:0 0 0 .35cqw #49548d77,0 5cqw 10cqw -3cqw #10184470;
+  background:linear-gradient(145deg,#f0edff,#fad9ef,#b2d5e7);
+}
+.card-preview > div {
+  position:absolute;
+  inset:-27.5% -14.2% -8.5%;
+  border-radius:6.5% / 4.4%;
+  border:1.1cqw solid #f4faffbd;
+  background:#d9e8fb7d;
+  box-shadow:inset 0 0 0 1cqw #415b7a40,0 2cqw 10cqw #10184433;
+}
+.card-preview > div span {
+  position:absolute;
+  inset:5% 9% auto;
+  border-radius:2cqw;
+  font:700 8cqw/2 system-ui,sans-serif;
+  color:#fff4de;
+  background:#121b3a;
+  text-align:center;
+  letter-spacing:.18em;
+}

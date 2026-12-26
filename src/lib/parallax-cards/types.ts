@@ -123,6 +123,8 @@ export const FOIL_CRAFT_OPTIONS: ReadonlyArray<FoilCraftMeta> = [
   { id: 'rainbow', label: '彩虹秘稀', en: 'Secret Rainbow' },
   { id: 'chase-engraved', label: '径向微雕', en: 'Radial Chase' },
   { id: 'ink-split', label: '水墨彩绘', en: 'Comic Ink Split' },
+  { id: 'prism', label: '棱镜折光', en: 'Prism' },
+  { id: 'sparkle', label: '碎钻闪粉', en: 'Sparkle' },
 ];
 
 export interface CloseupCropRect {
@@ -228,6 +230,14 @@ export interface ParallaxCardGridProps {
 export interface ParallaxPackExperienceProps {
   cards: ParallaxCardItem[];
   packTheme?: PackThemeConfig;
+  /** Standalone foil wrapper. The host owns the draw and post-tear interaction. */
+  wrapper?: {
+    controlsRef: { current: { open: () => void; reset: () => void } | null };
+    coverIndex: number;
+    paused: boolean;
+    onRip: () => void;
+  };
+  onWebGLUnavailable?: () => void;
   initialBeat?: PackBeat;
   /** Selected 3D Rip VFX scheme (default 'slash' or packTheme.defaultRipVfx) */
   ripVfx?: RipVfxArchetype;

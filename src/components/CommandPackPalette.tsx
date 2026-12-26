@@ -1,218 +1,114 @@
-/**
- * Command Pack Palette (⌘K / Pack Switcher)
- * Scalable instant search across 10 -> 200+ daily character packs.
- * Honors Kubai 027 (centered panel spring entrance, receding stage),
- * Kubai 004 (concentric corners), and Kubai 022 (empty state).
- */
-
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  filterAndSortPacks,
-  type EnrichedPackEntry,
-  type ParallaxPackId,
-} from '@/lib/parallax-cards';
-import { EmptyState } from './EmptyState';
-import { IconCheck, IconClose, IconPack, IconSearch } from './Icons';
-import { ProgressiveThumb } from './ProgressiveThumb';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Check, ChevronRight, Search, X } from 'lucide-react';
+import { cardKey, useCollection } from '@/lib/collection';
+import { editionName, searchPacks } from '@/lib/editions';
+import type { Page } from '@/lib/navigation';
+import type { PackFilterKind } from '@/lib/parallax-cards/presets/packRegistry';
+import type { ParallaxPackId } from '@/lib/parallax-cards/presets/sevenPacksCatalog';
+import { SurfaceDialog } from './SurfaceDialog';
+import '@/styles/palette.css';
 
 interface CommandPackPaletteProps {
-  open: boolean;
+  page: Page;
   activePackId: ParallaxPackId;
   onClose: () => void;
   onSelectPack: (packId: ParallaxPackId) => void;
   onSelectAndUnpack: (packId: ParallaxPackId) => void;
 }
 
-export const CommandPackPalette: React.FC<CommandPackPaletteProps> = ({
-  open,
-  activePackId,
-  onClose,
-  onSelectPack,
-  onSelectAndUnpack,
-}) => {
+const filters = [['all', '全部'], ['theme', '主题合集'], ['character', '角色卡包']] as const;
+
+export function CommandPackPalette({
+  page, activePackId, onClose, onSelectPack, onSelectAndUnpack,
+}: CommandPackPaletteProps) {
   const [query, setQuery] = useState('');
-  const [highlightedIdx, setHighlightedIdx] = useState(0);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [filter, setFilter] = useState<PackFilterKind>('all');
+  const [cursor, setCursor] = useState(0);
+  const activeRow = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const { owned } = useCollection();
+  const results = useMemo(() => searchPacks(query, filter, 'latest'), [query, filter]);
+  const current = results[cursor];
+  const destination = page === 'pack' ? '选择卡包' : page === 'library' ? '进入工艺坊' : '在展厅查看';
 
-  const results = useMemo(
-    () => filterAndSortPacks(query, 'all', 'latest'),
-    [query],
-  );
+  useEffect(() => { input.current?.focus(); }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    setQuery('');
-    setHighlightedIdx(0);
-    const id = window.requestAnimationFrame(() => inputRef.current?.focus());
-    return () => window.cancelAnimationFrame(id);
-  }, [open]);
-
-  useEffect(() => {
-    setHighlightedIdx(0);
-  }, [query]);
+  function changeQuery(value: string) {
+    setQuery(value);
+    setCursor(0);
+    input.current?.focus();
+  }
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        onClose();
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setHighlightedIdx((i) => (results.length > 0 ? (i + 1) % results.length : 0));
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setHighlightedIdx((i) =>
-          results.length > 0 ? (i - 1 + results.length) % results.length : 0,
-        );
-      } else if (e.key === 'Enter' && results[highlightedIdx]) {
-        e.preventDefault();
-        if (e.shiftKey) onSelectAndUnpack(results[highlightedIdx].id);
-        else onSelectPack(results[highlightedIdx].id);
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [open, results, highlightedIdx, onClose, onSelectPack, onSelectAndUnpack]);
+    activeRow.current?.scrollIntoView({ block: 'nearest' });
+  }, [cursor, filter, query]);
 
-  if (!open) return null;
+  function handleKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing || !current) return;
+    if (event.key === 'Enter') {
+      if (event.shiftKey) onSelectAndUnpack(current.id);
+      else onSelectPack(current.id);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      setCursor((cursor + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
+    } else return;
+    event.preventDefault();
+  }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="切换闪卡包"
-      className="anim-scrim-in fixed inset-0 z-50 flex items-start justify-center px-4 pt-[min(12dvh,96px)] pb-6"
-      style={{ background: 'var(--scrim-bg)' }}
-      onClick={onClose}
-    >
-      <div
-        className="glass-popover squircle anim-panel-in flex max-h-[min(74dvh,580px)] w-full max-w-[540px] flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--border-default)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Fixed Search Header */}
-        <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] px-4 py-3">
-          <span className="text-[var(--ink-muted)]">
-            <IconSearch size={16} />
-          </span>
-          <input
-            ref={inputRef}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索角色、系列或卡包编号…"
-            aria-label="搜索卡包"
-            className="h-8 flex-1 bg-transparent text-[var(--type-0)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
-          />
-          <button
-            type="button"
-            aria-label="关闭切换面板"
-            onClick={onClose}
-            className="btn-tactile btn-tactile-ghost flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] cursor-pointer"
-          >
-            <IconClose size={14} />
-          </button>
-        </div>
-
-        {/* Scrollable Pack List (concentric padding 8px -> items 12px) */}
-        <div
-          role="listbox"
-          aria-label="可选卡包"
-          className="vault-scroll flex-1 overflow-y-auto p-2"
-        >
-          {results.length === 0 ? (
-            <EmptyState
-              size="compact"
-              title={`没有找到「${query}」`}
-              description="尝试输入其他角色名、中文名或清除关键词。"
-              actionLabel="清除搜索"
-              onAction={() => setQuery('')}
-            />
-          ) : (
-            <div className="space-y-1">
-              {results.map((pack: EnrichedPackEntry, idx: number) => {
-                const isSelected = pack.id === activePackId;
-                const isHighlighted = idx === highlightedIdx;
-                const accent = pack.theme.accentRose ?? '#e6335f';
-                return (
-                  <div
-                    key={pack.id}
-                    role="option"
-                    aria-selected={isSelected}
-                    onMouseEnter={() => setHighlightedIdx(idx)}
-                    className="squircle flex items-center justify-between gap-3 rounded-[var(--radius-md)] p-2 transition-colors"
-                    style={{
-                      background: isHighlighted ? 'var(--surface-hover)' : 'transparent',
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelectPack(pack.id);
-                        onClose();
-                      }}
-                      className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer focus:outline-none"
-                    >
-                      <div className="h-11 w-8 shrink-0 overflow-hidden rounded-[6px] border border-[var(--border-subtle)]">
-                        <ProgressiveThumb
-                          src={pack.coverCard.coverImageSrc ?? ''}
-                          alt={pack.name}
-                          className="h-full w-full"
-                        />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span
-                            aria-hidden="true"
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ background: accent }}
-                          />
-                          <span className="truncate text-[var(--type-0)] font-semibold text-[var(--ink-primary)]">
-                            {pack.name}
-                          </span>
-                          {isSelected && (
-                            <span style={{ color: accent }}>
-                              <IconCheck size={13} />
-                            </span>
-                          )}
-                        </div>
-                        <p className="font-mono-code mt-0.5 truncate text-[var(--type--2)] text-[var(--ink-muted)]">
-                          {pack.meta.editionCode} · {pack.cards.length} 张 · {pack.meta.collection}
-                        </p>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelectAndUnpack(pack.id);
-                        onClose();
-                      }}
-                      className="btn-tactile btn-tactile-ghost pill-round inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] px-2.5 text-[var(--type--1)] font-medium text-[var(--ink-secondary)] cursor-pointer"
-                    >
-                      <IconPack size={13} />
-                      <span>拆包</span>
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Minimal Keyboard Footer */}
-        <div className="font-mono-code hidden sm:flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-2 text-[var(--type--2)] text-[var(--ink-muted)]">
-          <span>共 {results.length} 个卡包</span>
-          <span className="flex items-center gap-3">
-            <span>Enter 打开展柜</span>
-            <span>Shift + Enter 立即拆包</span>
-            <span>Esc 关闭</span>
-          </span>
-        </div>
+    <SurfaceDialog label="选择卡包" className="pack-palette" onDismiss={onClose}>
+      <div className="dialog-heading">
+        <h2>选择卡包</h2>
+        <button aria-label="关闭选择卡包" className="dialog-x" onClick={onClose}><X size={20}/></button>
       </div>
-    </div>
+      <div className="palette-find">
+        <Search size={19}/>
+        <input ref={input} aria-label="搜索卡包" aria-controls="pack-options" aria-expanded
+          aria-activedescendant={current ? 'result-' + current.id : undefined} role="combobox"
+          autoComplete="off" enterKeyHint="go" placeholder="搜索角色、卡名或编号" value={query}
+          onKeyDown={handleKey} onChange={e => changeQuery(e.target.value)} />
+        {query && <button aria-label="清空搜索" onClick={() => changeQuery('')}><X size={18}/></button>}
+      </div>
+      <div className="palette-filters">
+        {filters.map(([id, name]) => (
+          <button key={id} aria-pressed={id === filter} onClick={() => {
+            setFilter(id);
+            setCursor(0);
+          }}>{name}</button>
+        ))}
+        <span role="status">{results.length} 个卡包</span>
+      </div>
+      <div className="palette-scroll vault-scroll" id="pack-options" role="listbox" aria-label="卡包列表">
+        {results.map((pack, i) => {
+          const isActive = pack.id === activePackId;
+          const count = pack.cards.filter(card => owned.has(cardKey(card))).length;
+          const title = editionName(pack.id);
+          return (
+            <div key={pack.id} ref={i === cursor ? activeRow : undefined} className="pack-result"
+              id={'result-' + pack.id} role="option" aria-selected={isActive} data-cursor={i === cursor}>
+              <button className="palette-select" onClick={() => onSelectPack(pack.id)} aria-label={destination + ' ' + title}>
+                <img src={pack.coverCard.coverImageSrc} alt="" loading="lazy" decoding="async" width="44" height="62"/>
+                <span>
+                  <strong>{title} {isActive && <Check aria-label="当前卡包" size={16}/>}</strong>
+                  <small>{pack.meta.collection}　已收集 {count} / {pack.cards.length}</small>
+                </span>
+                {page === 'pack' && <ChevronRight size={18}/>}
+              </button>
+              {page !== 'pack' && (
+                <button aria-label={'拆包 ' + title} className="palette-open" onClick={() => onSelectAndUnpack(pack.id)}>
+                  拆包<ChevronRight size={14}/>
+                </button>
+              )}
+            </div>
+          );
+        })}
+        {!current && <div className="palette-empty">
+          <p>没有匹配的卡包</p>
+          <button className="sky-glass" onClick={() => { setFilter('all'); changeQuery(''); }}>查看全部卡包</button>
+        </div>}
+      </div>
+      <div className="palette-tip"><span>↑ ↓ 选择</span><span>Enter {destination}</span>
+        {page !== 'pack' && <span>Shift + Enter 拆包</span>}
+      </div>
+    </SurfaceDialog>
   );
-};
+}

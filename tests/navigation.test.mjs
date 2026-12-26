@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { initialBeat, initialVfx, readRoute, writeRoute } from '../src/lib/navigation.ts';
+import { PARALLAX_PACK_CATALOG as catalog } from '../src/lib/parallax-cards/presets/sevenPacksCatalog.ts';
+
+function visit(path) {
+  globalThis.location = new URL(path, 'https://example.test/');
+  const update = (state, _, url) => {
+    globalThis.history.state = state;
+    globalThis.location = new URL(url);
+  };
+  globalThis.history = { state: null, replaceState: update, pushState: update };
+  globalThis.window = { history: globalThis.history };
+  return readRoute();
+}
+
+test('home preloads the actual lead artwork and unknown routes land safely', () => {
+  const home = visit('/');
+  const markup = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(markup.includes(catalog[home.pack].cards[home.index].coverImageSrc));
+  assert.deepEqual(visit('/?pack=__proto__&card=bad&view=unknown'), home);
+  assert.deepEqual(visit('/?pack=constructor&mode=x'), home);
+  assert.equal(visit('/?pack=hoshimi').pack, 'miyabi');
+  assert.equal(visit('/?pack=new21').pack, 'all-new-21');
+  assert.equal(visit('/?pack=chase').pack, 'all-chase');
+  assert.equal(visit('/#library').page, 'library');
+});
+
+test('every card deep-links to the correct print and preserves the wall behind it', () => {
+  for (const [pack, { cards }] of Object.entries(catalog)) {
+    const start = visit('/?mode=grid&theme=obsidian&pack=' + pack);
+    for (const [index, card] of cards.entries()) {
+      const route = { ...start, index, inspecting: true };
+      writeRoute(route, false);
+      assert.deepEqual(readRoute(), route);
+      assert.equal(history.state.inspection, true);
+      assert.equal(location.searchParams.get('theme'), 'obsidian');
+      assert.equal(location.searchParams.get('card'), card.code);
+      writeRoute(route, true);
+      assert.equal(history.state.inspection, true);
+    }
+  }
+  const direct = visit('/?mode=single&pack=miyabi');
+  writeRoute({ ...direct, index: 1 }, true);
+  assert.equal(history.state.inspection, false);
+  assert.equal(readRoute().index, 1);
+});
+
+test('album filters and challenge flags stay on their own views', () => {
+  const route = visit('/?view=match&daily=1&pack=belle');
+  writeRoute({ ...route, page: 'vault', album: 'owned' }, false);
+  assert.equal(location.searchParams.has('daily'), false);
+  assert.equal(readRoute().album, 'owned');
+  for (const album of ['all', 'favorites', 'packs']) {
+    writeRoute({ ...readRoute(), album }, true);
+    assert.equal(readRoute().album, album);
+  }
+  writeRoute({ ...readRoute(), page: 'cards' }, false);
+  assert.equal(location.searchParams.has('filter'), false);
+  assert.equal(visit('/?view=vault&filter=bad').album, 'all');
+});
+
+test('demo shortcuts work without carrying demo state into the next game', () => {
+  const route = visit('/?view=pack&beat=4&vfx=crystal');
+  assert.equal(initialBeat(), 'slab');
+  assert.equal(initialVfx(route.pack), 'crystal');
+  writeRoute({ ...route, page: 'cards' }, false);
+  assert.equal(initialBeat(), 'sealed');
+  assert.equal(location.searchParams.has('vfx'), false);
+});

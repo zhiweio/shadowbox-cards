@@ -15,7 +15,7 @@ import React, { useMemo, useRef, useState } from 'react';
 
 export interface KineticSerifTitleProps {
   text: string;
-  as?: 'h1' | 'h2' | 'h3' | 'div';
+  as?: 'h1' | 'h2' | 'h3' | 'div' | 'span';
   /** Number of horizontal sliced serif bands (default 5) */
   slices?: number;
   /** Enable pointer-driven horizontal slice slide on hover (default true) */

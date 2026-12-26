@@ -1,17 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <defs>
-    <linearGradient id="sb-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0b0f1b" />
-      <stop offset="100%" stop-color="#141c30" />
-    </linearGradient>
-    <linearGradient id="sb-foil" x1="96" y1="64" x2="416" y2="448" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#f7e6bd" />
-      <stop offset="48%" stop-color="#e6335f" />
-      <stop offset="100%" stop-color="#7ecbf7" />
+    <linearGradient id="foil" x1="7" y1="0" x2="45" y2="42" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7fbeff"/><stop offset=".5" stop-color="#5652e5"/><stop offset="1" stop-color="#a64ae5"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#sb-bg)" />
-  <rect x="116" y="76" width="280" height="360" rx="40" stroke="url(#sb-foil)" stroke-width="18" />
-  <rect x="150" y="110" width="212" height="292" rx="22" stroke="rgba(255,255,255,0.16)" stroke-width="6" />
-  <path d="M256 164L286 226L348 256L286 286L256 348L226 286L164 256L226 226L256 164Z" fill="url(#sb-foil)" />
+  <g transform="rotate(-16 23 26)">
+    <rect x="5" y="7" width="26" height="35" rx="5" fill="#6887f5"/>
+    <rect x="8" y="10" width="20" height="29" rx="3" fill="#bcddff"/>
+  </g>
+  <g transform="rotate(12 28 24)">
+    <rect x="14" y="4" width="29" height="39" rx="5.5" fill="url(#foil)" stroke="white" stroke-width="1.8"/>
+    <path d="M28.5 10c1.9 9.7 3.1 11.2 11 13.6-7.9 2.1-9.2 4.3-11 13.4-1.9-9.1-3.1-11.3-11-13.4 7.9-2.4 9.1-3.9 11-13.6Z" fill="#fff"/>
+    <path d="M36 8.5l1.2 3.1 3 1.2-3 1-1.2 3.4-1-3.4-3-1 3-1.2Z" fill="#f7faff"/>
+  </g>
 </svg>

@@ -49,6 +49,16 @@ export interface MasterCardRecord {
 }
 
 const PACK_META_BY_ID: Record<ParallaxPackId, PackCatalogMeta> = {
+  celestial: {
+    dropOrder: 114,
+    editionCode: 'C05',
+    releasedAt: '2026-12-26',
+    subjectCn: '星海巡礼',
+    subjectEn: 'Celestial Odyssey',
+    collection: '主题合集',
+    keywords: ['星空', '巡礼', 'celestial', 'odyssey', '星见雅', '娜美', '约尔', '铃', '朱鸢', '静香', '伊芙琳', '扳机', '简杜'],
+    isLatestDrop: true,
+  },
   'leg-couture': {
     dropOrder: 113,
     editionCode: 'N03',
@@ -57,7 +67,6 @@ const PACK_META_BY_ID: Record<ParallaxPackId, PackCatalogMeta> = {
     subjectEn: 'Silk & Legline Couture 12',
     collection: '新卡首展',
     keywords: ['leg', 'legs', 'silk', 'stockings', 'hosiery', '腿控', '光腿', '大长腿', '黑丝', '白丝', '竖纹', '油亮丝', '蕾丝', '酒红丝', '紫丝', '丝袜', '高定'],
-    isLatestDrop: true,
   },
   'all-new-21': {
     dropOrder: 112,

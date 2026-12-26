@@ -26,6 +26,8 @@ export const ProgressiveThumb: React.FC<ProgressiveThumbProps> = ({
   const [failed, setFailed] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(false);
   const shownAtRef = useRef<number | null>(null);
+  const delay = useRef<number | undefined>(undefined);
+  const reveal = useRef<number | undefined>(undefined);
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
@@ -41,20 +43,24 @@ export const ProgressiveThumb: React.FC<ProgressiveThumbProps> = ({
       return;
     }
 
-    const delayTimer = window.setTimeout(() => {
+    delay.current = window.setTimeout(() => {
       shownAtRef.current = performance.now();
       setShowSkeleton(true);
     }, 300);
 
-    return () => window.clearTimeout(delayTimer);
+    return () => {
+      window.clearTimeout(delay.current);
+      window.clearTimeout(reveal.current);
+    };
   }, [src]);
 
   const handleLoad = () => {
+    window.clearTimeout(delay.current);
     if (shownAtRef.current !== null) {
       const elapsed = performance.now() - shownAtRef.current;
       const remain = Math.max(0, 500 - elapsed);
       if (remain > 0) {
-        window.setTimeout(() => {
+        reveal.current = window.setTimeout(() => {
           setLoaded(true);
           setShowSkeleton(false);
         }, remain);
@@ -91,6 +97,8 @@ export const ProgressiveThumb: React.FC<ProgressiveThumbProps> = ({
           decoding="async"
           onLoad={handleLoad}
           onError={() => {
+            window.clearTimeout(delay.current);
+            window.clearTimeout(reveal.current);
             setFailed(true);
             setLoaded(true);
             setShowSkeleton(false);

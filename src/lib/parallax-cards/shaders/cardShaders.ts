@@ -198,6 +198,13 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
     return stars;
   }
 
+  #ifdef CARD_INSPECTION
+  float printMask(vec2 p) {
+    vec2 face = vec2(uCloseupRect.x, 1.0 - uCloseupRect.y);
+    return smoothstep(0.10, 0.25, length((p - face) * vec2(1.0, 1.42)));
+  }
+  #endif
+
   // 11-Craft Foil & Enamel Engine
   vec3 applyCollectorFoil(vec3 ink, vec2 p, float weight, float tint, float nearAlpha, float inLens) {
     vec2 a = p * vec2(1.0, 1.4);
@@ -260,6 +267,14 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
       float rib = gauss((arc - 0.62) * 3.2) * 0.55 + gauss((arc - 0.34) * 5.0) * 0.28;
       extra += rain * rib * (0.32 + 0.38 * bgWeight);
     }
+
+    #ifdef CARD_INSPECTION
+    if (fm == 1) {
+      extra += spectrum(v + p.x * 0.8) * gauss((v + 0.12) * 4.2) * 0.42;
+    } else if (fm == 3) {
+      extra += spectrum(seed + v) * (fleck + glint * 2.0) * (0.3 + shine);
+    }
+    #endif
 
     float f = 0.13 * prism + light + 0.6 * fleck * (0.16 + shine) + glint * 0.76;
     float activeW = weight * (1.0 - uFakeoutSilver * 0.78);
@@ -393,10 +408,17 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
 
     // Safe inner zoom expands gracefully for deep 5-plane shadowbox cards so edges never smear
     float baseZoom = mix(0.90, 0.855, clamp((depthGain - 1.0) / 1.2, 0.0, 1.0));
+    #ifdef CARD_INSPECTION
+    baseZoom = mix(1.0, 0.906, active3D);
+    tilt = clamp(tilt, -1.92, 1.92);
+    #endif
     vec2 centeredP = (p - 0.5) * baseZoom + 0.5;
 
     // Plane 1 (Z = -0.38): Deep recessed far world (AI-inpainted, zero smudges!)
     vec2 farUv = clamp(centeredP + tilt * 0.056 + drift * 1.35, 0.002, 0.998);
+    #ifdef CARD_INSPECTION
+    farUv = centeredP + clamp(tilt * 0.039 + drift, -0.045, 0.045);
+    #endif
     vec3 col = texture(uFarTex, farUv).rgb;
 
     // Optional Comic Ink Split (uFoilMode == 10): high-contrast manga halftone B&W background!
@@ -422,6 +444,9 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
     float nearAlpha = 0.0;
     if (uHasNear > 0.5) {
       vec2 nearUv = centeredP - tilt * 0.032 - drift * 0.35;
+      #ifdef CARD_INSPECTION
+      nearUv = centeredP - tilt * 0.022 - drift * 0.35;
+      #endif
       if (active3D > 0.05) {
         // Depth-projected soft cast shadow onto L1+L2 behind the heroine
         vec2 shUv = nearUv + tilt * 0.034 + vec2(0.010, -0.012);
@@ -447,6 +472,9 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
           float loupeBoost = 1.0 + inLens * 0.45;
           vec3 goldInk = mix(vec3(1.0, 0.92, 0.68), mix(uAccentB, vec3(1.0), 0.45), 0.32);
           float lineGlow = lineIntensity * near.a * (0.14 + 0.86 * goldSweep) * (0.34 + 0.24 * uSpecial) * loupeBoost * (1.0 - uFakeoutSilver * 0.85);
+          #ifdef CARD_INSPECTION
+          lineGlow *= 0.7 * printMask(nearUv) * (1.0 - max(nearCol.r, nearCol.g) * 0.7);
+          #endif
           nearCol += goldInk * lineGlow;
         }
 
@@ -455,8 +483,15 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
     }
 
     if (active3D > 0.05) {
+      #ifdef CARD_INSPECTION
+      float inkMask = printMask(centeredP - tilt * 0.022);
+      float reflectance = (0.12 + 0.88 * inkMask) * (0.86 - nearAlpha * 0.42);
+      col = mix(col, cardLiveVfx(p, col), reflectance);
+      col = mix(col, applyCollectorFoil(col, p, uFoilWeight, uFoilTint, nearAlpha, inLens), reflectance);
+      #else
       col = mix(col, cardLiveVfx(p, col), active3D);
       col = mix(col, applyCollectorFoil(col, p, uFoilWeight, uFoilTint, nearAlpha, inLens), active3D);
+      #endif
     }
 
     // Plane 4 (Z = +0.52): Extreme Near Foreground Framing (petals, sumi-e ink arcs, ribbons, sparks!)
@@ -577,6 +612,11 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
     float ridges = 0.5 + 0.5 * cos(length(uv) * 541.0 + uv.x * 13.0);
     float bloom = gauss(8.0 * (v - 0.27));
     float chaseFactor = uSpecial * (1.0 - clamp(uFakeoutSilver, 0.0, 1.0)) * active3D;
+    #ifdef CARD_INSPECTION
+    chaseFactor = (int(uFoilMode + 0.5) == 4 ? 0.4 : 0.0) * active3D;
+    line *= 0.45;
+    iridescence *= printMask(sampleP);
+    #endif
     c += iridescence * (
       0.067 * line * active3D * (1.0 - uFakeoutSilver * 0.8)
       + chaseFactor * (ridges * 0.165 + 0.052) * bloom
@@ -682,6 +722,7 @@ export function createCollectorBackMaterial(
     side: THREE.FrontSide,
     uniforms: {
       uBackTex: { value: backTexture },
+      uLoupe: { value: new THREE.Vector3(0.5, 0.5, 0) },
       uAngle: { value: new THREE.Vector2(0, 0) },
       uPhase: { value: 0 },
       uSpecial: { value: isChase ? 1.0 : 0.0 },
@@ -692,6 +733,7 @@ export function createCollectorBackMaterial(
     fragmentShader: /* glsl */ `
       precision highp float;
       uniform sampler2D uBackTex;
+      uniform vec3 uLoupe;
       uniform vec2 uAngle;
       uniform float uPhase;
       uniform float uSpecial;
@@ -711,6 +753,13 @@ export function createCollectorBackMaterial(
         if (outerAlpha < 0.01) discard;
 
         float active3D = 1.0 - clamp(uFlat2D, 0.0, 1.0);
+        float ring = 0.0;
+        if (uLoupe.z > 0.01) {
+          float radius = 0.22 * uLoupe.z;
+          float dist = length((p - uLoupe.xy) * vec2(1.0, 1.421));
+          if (dist < radius) p = mix(uLoupe.xy, p, 0.42);
+          ring = gauss((dist - radius) / 0.0075) * uLoupe.z;
+        }
         vec3 base = texture(uBackTex, p).rgb;
         float v = dot(p, vec2(1.0, 0.51)) - 0.74 - uAngle.x * 0.95 - uAngle.y * 0.22;
         vec3 irid = 0.56 + 0.44 * cos(vec3(0.4, 2.9, 5.1) + v * 11.0 + uAngle.y * 4.0);
@@ -722,6 +771,7 @@ export function createCollectorBackMaterial(
         float sheen = gauss((v - 0.1) * 5.0) * (0.22 + 0.16 * uSpecial) * active3D;
         base += irid * (sheen * (0.4 + 0.6 * rings) + 0.06 * line * active3D) * (0.25 + 0.75 * base);
 
+        base = mix(base, vec3(0.96, 0.99, 1.0), ring * 0.9);
         vec3 rim = mix(metal, vec3(0.026, 0.067, 0.095), smoothstep(0.008 - aa, 0.010 + aa, d));
         rim = mix(rim, metal, smoothstep(0.013 - aa, 0.014 + aa, d) * (1.0 - smoothstep(0.017 - aa, 0.018 + aa, d)));
         float innerMask = smoothstep(0.019 - aa, 0.020 + aa, d);

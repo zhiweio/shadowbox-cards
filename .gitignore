@@ -21,3 +21,7 @@ public/assets/v3-shadowbox/
 .DS_Store
 Thumbs.db
 *.log
+
+# Local visual checks
+output/playwright/
+.playwright-cli/

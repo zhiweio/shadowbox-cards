@@ -1,533 +1,317 @@
-/**
- * Vault Archive View — Collector's Sealed Booster Pack Shelf & Master Card Archive
- * - `卡包合集` exhibits every pack as a sculpted sealed foil booster pouch
- * - `全部闪卡` exhibits every deduplicated master card across all packs
- * - Typography: Kinetic sliced-serif Hero & Spotlight titles (`kinetic-typography`),
- *   Minor Third 1.200 modular scale, `Shadowbox Mono` edition serials, and `better-typography`
- *   CJK corner quotes (`「」`) + horizontal ellipsis (`…`) + balanced reading measure.
- */
-
-import React, { useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Check, ChevronDown, Heart, Layers, PackageOpen, Search, X } from 'lucide-react';
+import { cardKey, useCollection } from '@/lib/collection';
+import { editionName, matchEditions, searchPacks } from '@/lib/editions';
+import type { AlbumFilter } from '@/lib/navigation';
 import {
-  CHARACTER_PACKS,
   ENRICHED_PACKS,
-  LATEST_DROP_PACK,
   UNIQUE_MASTER_CARDS,
-  filterAndSortPacks,
   filterMasterCards,
-  type CardRarity,
+  getEnrichedPack,
   type EnrichedPackEntry,
-  type MasterCardRecord,
   type PackFilterKind,
   type PackSortKind,
-  type ParallaxCardItem,
-  type ParallaxPackId,
-} from '@/lib/parallax-cards';
-import { formatMicroCopy, splitCardTitle } from '@/lib/typography';
-import { BoosterPackObject } from './BoosterPackObject';
-import { EmptyState } from './EmptyState';
-import {
-  IconArrowUpRight,
-  IconChevronDown,
-  IconClose,
-  IconGallery,
-  IconPack,
-  IconSearch,
-} from './Icons';
-import { KineticSerifTitle } from './KineticSerifTitle';
+} from '@/lib/parallax-cards/presets/packRegistry';
+import type { ParallaxPackId } from '@/lib/parallax-cards/presets/sevenPacksCatalog';
+import type { CardRarity, ParallaxCardItem } from '@/lib/parallax-cards/types';
+import { splitCardTitle } from '@/lib/typography';
 import { ProgressiveThumb } from './ProgressiveThumb';
-import { SegmentedControl } from './SegmentedControl';
-
-type VaultMode = 'packs' | 'cards';
+import '@/styles/album.css';
 
 interface VaultArchiveViewProps {
   activePackId: ParallaxPackId;
+  mode: AlbumFilter;
+  setMode: (mode: AlbumFilter) => void;
   onOpenPackInShowcase: (packId: ParallaxPackId) => void;
   onOpenPackToUnpack: (packId: ParallaxPackId) => void;
   onInspectCard: (card: ParallaxCardItem, packId: ParallaxPackId) => void;
 }
 
-const RARITY_COLOR: Record<CardRarity, string> = {
-  CHASE: 'var(--rarity-chase)',
-  SSR: 'var(--rarity-ssr)',
-  SR: 'var(--rarity-sr)',
-  R: 'var(--rarity-r)',
-};
+const rarities = [...new Set(UNIQUE_MASTER_CARDS.map(({ card }) => card.rarity))];
+const total = UNIQUE_MASTER_CARDS.length;
+const masters = new Map(UNIQUE_MASTER_CARDS.map(record => [cardKey(record.card), record]));
 
-const SealedPackStage: React.FC<{ pack: EnrichedPackEntry }> = ({ pack }) => {
-  const accent = pack.theme.accentRose ?? '#e6335f';
+function searchCards(query: string, rarity: 'ALL' | CardRarity, keys: Iterable<string>, pack?: EnrichedPackEntry) {
+  const matches = new Set(filterMasterCards(query, rarity).map(({ card }) => cardKey(card)));
+  if (query.trim()) {
+    for (const edition of matchEditions(query)) {
+      for (const card of edition.cards) {
+        if (rarity === 'ALL' || card.rarity === rarity) matches.add(cardKey(card));
+      }
+    }
+  }
+  return Array.from(keys).flatMap(key => {
+    const record = masters.get(key);
+    if (!record || !matches.has(key)) return [];
+    if (!pack) return [record];
+    const card = pack.cards.find(item => cardKey(item) === key);
+    return card ? [{ ...record, card, packId: pack.id }] : [];
+  });
+}
+
+function AlbumSeal({ count }: { count: number }) {
   return (
-    <div
-      className="relative flex aspect-[4/4.15] w-full items-center justify-center overflow-hidden rounded-[var(--radius-md)] px-4 py-4"
-      style={{
-        background: `radial-gradient(82% 76% at 50% 45%, color-mix(in srgb, ${accent} 17%, var(--surface-2)) 0%, var(--surface-2) 100%)`,
-      }}
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-[8%] h-[18%] w-[64%] rounded-full opacity-45"
-        style={{
-          background: `radial-gradient(closest-side, color-mix(in srgb, ${accent} 34%, transparent) 0%, transparent 100%)`,
-        }}
-      />
-
-      <div className="relative z-10 w-[56%] max-w-[152px]">
-        <BoosterPackObject pack={pack} size="tile" />
-      </div>
-    </div>
+    <svg className="album-seal" viewBox="0 0 84 84" aria-hidden="true">
+      <circle cx="42" cy="42" r="37" fill="var(--glass-tint)" stroke="var(--border-default)" strokeWidth="3" />
+      <circle cx="42" cy="42" r="37" fill="none" stroke="currentColor" strokeWidth="3"
+        transform="rotate(-90 42 42)" pathLength={total} strokeDasharray={total}
+        strokeDashoffset={total - count} strokeLinecap="round" />
+      <ellipse cx="42" cy="42" rx="44" ry="13" transform="rotate(-31 42 42)"
+        stroke="currentColor" strokeOpacity=".45" strokeWidth="1.5" fill="none" />
+      <path d="M42 16Q44 39 64 42Q44 44 42 68Q39 44 20 42Q39 39 42 16Z" fill="currentColor" />
+      <path d="M62 12Q63 21 71 22Q63 23 62 32Q61 23 53 22Q61 21 62 12Z" fill="#ffbb43" />
+      <circle cx="19" cy="62" r="3" fill="#ffbb43" />
+    </svg>
   );
-};
+}
 
-export const VaultArchiveView: React.FC<VaultArchiveViewProps> = ({
+function FilterSelect<T extends string>({ label, value, change, children }: {
+  label: string;
+  value: T;
+  change: (value: T) => void;
+  children: ReactNode;
+}) {
+  return (
+    <label className="album-select">
+      <select aria-label={label} value={value} onChange={event => change(event.target.value as T)}>
+        {children}
+      </select>
+      <ChevronDown size={15} aria-hidden="true" />
+    </label>
+  );
+}
+
+function AlbumPack({ pack, current, count, preview, open }: {
+  pack: EnrichedPackEntry;
+  current: boolean;
+  count: number;
+  preview: () => void;
+  open: () => void;
+}) {
+  const name = editionName(pack.id);
+  const complete = count === pack.cards.length;
+  return (
+    <article className="album-pack">
+      <button type="button" className="album-preview" onClick={preview} aria-label={`查看套组 ${name}`}>
+        <span className="album-fan" aria-hidden="true">
+          {pack.previewCovers.map((src, i) => (
+            <ProgressiveThumb className="album-print" key={i} src={src} alt="" />
+          ))}
+        </span>
+        <span className="album-pack-title">
+          {name}
+          {current && <span>当前</span>}
+        </span>
+        <span className="album-pack-progress">
+          <span><span style={{ width: `${count / pack.cards.length * 100}%` }} /></span>
+          {complete ? '已集齐' : `${count} / ${pack.cards.length} 张`}
+        </span>
+      </button>
+      <button type="button" className="sky-glass album-open" onClick={open} aria-label={`拆包 ${name}`}>
+        <PackageOpen size={16} aria-hidden="true" />拆包
+      </button>
+    </article>
+  );
+}
+
+export function VaultArchiveView({
   activePackId,
+  mode,
+  setMode,
   onOpenPackInShowcase,
   onOpenPackToUnpack,
   onInspectCard,
-}) => {
-  const [vaultMode, setVaultMode] = useState<VaultMode>('packs');
+}: VaultArchiveViewProps) {
+  const { owned, favorites, opened, persistent, toggleFavorite } = useCollection();
   const [query, setQuery] = useState('');
-  const [packFilter, setPackFilter] = useState<PackFilterKind>('all');
-  const [packSort, setPackSort] = useState<PackSortKind>('latest');
-  const [rarityFilter, setRarityFilter] = useState<'ALL' | CardRarity>('ALL');
-  const [scrollShearPx, setScrollShearPx] = useState(0);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [rarity, setRarity] = useState<'ALL' | CardRarity>('ALL');
+  const [packId, setPackId] = useState<'all' | ParallaxPackId>('all');
+  const [group, setGroup] = useState<PackFilterKind>('all');
+  const [order, setOrder] = useState<PackSortKind>('latest');
+  const scroll = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
 
-  const visiblePacks = useMemo(
-    () => filterAndSortPacks(query, packFilter, packSort),
-    [query, packFilter, packSort],
-  );
+  useEffect(() => { scroll.current?.scrollTo(0, 0); }, [mode, query, rarity, packId, group, order]);
 
-  const visibleCards = useMemo(
-    () => filterMasterCards(query, rarityFilter),
-    [query, rarityFilter],
-  );
+  const viewingPacks = mode === 'packs';
+  const selected = !viewingPacks && packId !== 'all' ? getEnrichedPack(packId) : undefined;
+  const counts = new Map(ENRICHED_PACKS.map(pack => [
+    pack.id, pack.cards.filter(card => owned.has(cardKey(card))).length,
+  ]));
+  const incomplete = ENRICHED_PACKS.filter(pack => counts.get(pack.id) !== pack.cards.length);
+  const completed = ENRICHED_PACKS.length - incomplete.length;
+  const obtained = [...owned].filter(key => masters.has(key)).reverse();
+  const recentWishes = [...favorites].filter(key => masters.has(key)).reverse();
+  const wish = recentWishes.find(key => !owned.has(key));
+  const wishPack = wish ? masters.get(wish)?.packId : undefined;
+  const suggested = selected?.id ?? wishPack ?? incomplete.find(pack => pack.id === activePackId)?.id
+    ?? incomplete[0]?.id ?? activePackId;
 
-  const hasActiveFilter =
-    query.trim().length > 0 ||
-    (vaultMode === 'packs' ? packFilter !== 'all' : rarityFilter !== 'ALL');
+  const filters: [AlbumFilter, string, number][] = [
+    ['all', '全部卡牌', total],
+    ['owned', '已获得', obtained.length],
+    ['favorites', '心愿', recentWishes.length],
+    ['packs', '套组', ENRICHED_PACKS.length],
+  ];
+  const packs = viewingPacks ? searchPacks(query, group, order) : [];
+  const firstPack = selected ?? getEnrichedPack(activePackId);
+  const keys = mode === 'owned' ? obtained
+    : mode === 'favorites' ? recentWishes
+    : new Set([...firstPack.cards.map(cardKey), ...masters.keys()]);
+  const cards = viewingPacks ? [] : searchCards(query, rarity, keys, selected);
+  const empty = viewingPacks ? !packs.length : !cards.length;
+  const filtered = !!query.trim() || (viewingPacks ? group !== 'all' : !!selected || rarity !== 'ALL');
+  const noWishes = mode === 'favorites' && !recentWishes.length;
+  const noCards = mode === 'owned' && !obtained.length;
 
-  const clearFilters = () => {
+  function resetFilters(resetMode = true) {
     setQuery('');
-    setPackFilter('all');
-    setRarityFilter('ALL');
-    searchInputRef.current?.focus();
-  };
-
-  const latestPack = LATEST_DROP_PACK;
-  const latestAccent = latestPack.theme.accentRose ?? '#e6335f';
-
-  const spotlightCompanions = useMemo(() => {
-    const heroSrc = latestPack.coverCard.coverImageSrc;
-    const distinct = CHARACTER_PACKS.filter(
-      (p) => p.id !== latestPack.id && p.coverCard.coverImageSrc !== heroSrc,
-    );
-    const fallback = CHARACTER_PACKS.filter((p) => p.id !== latestPack.id);
-    return {
-      left: distinct[0] ?? fallback[0] ?? latestPack,
-      right: distinct[1] ?? fallback[1] ?? latestPack,
-    };
-  }, [latestPack]);
-
-  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const top = e.currentTarget.scrollTop;
-    const next = Math.min(12, top * 0.045);
-    if (Math.abs(next - scrollShearPx) > 0.3) {
-      setScrollShearPx(next);
-    }
-  };
+    setGroup('all');
+    setPackId('all');
+    setRarity('ALL');
+    if (resetMode && (noWishes || noCards)) setMode('all');
+  }
 
   return (
-    <div
-      onScroll={handleScroll}
-      className="vault-scroll h-full w-full overflow-y-auto"
-      style={{
-        paddingTop: 'calc(var(--header-height) + 12px)',
-        paddingBottom: 'calc(var(--dock-clearance) + 28px)',
-      }}
-    >
-      <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
-        {/* Editorial Archive Header with Kinetic Sliced Serif */}
-        <header className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-6 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="font-mono-code mb-1.5 text-[var(--type--2)] font-semibold uppercase tracking-[var(--tracking-caps)] text-[var(--ink-muted)]">
-              ARCHIVAL CATALOG · VOL. 2026
-            </p>
-            <KineticSerifTitle
-              text="典藏图鉴"
-              as="h1"
-              slices={5}
-              externalShearPx={scrollShearPx}
-              className="type-display-hero text-[var(--ink-primary)]"
-            />
-            <p className="type-prose mt-2 text-[var(--ink-secondary)] num-tabular">
-              {formatMicroCopy(
-                `共收录 ${ENRICHED_PACKS.length} 套密封铝箔卡包与 ${UNIQUE_MASTER_CARDS.length} 张 5 平面景箱闪卡，点击卡包即可拆封。`,
-              )}
+    <div className="album-scroll" ref={scroll}>
+      <section className="album" aria-label="我的卡册">
+        <header className="album-header">
+          <AlbumSeal count={obtained.length} />
+          <div className="album-heading">
+            <h1>我的卡册</h1>
+            <p>
+              已获得 <b>{obtained.length}</b> / {total} 张
+              <span>集齐 <b>{completed}</b> 套</span>
             </p>
           </div>
-
-          <SegmentedControl<VaultMode>
-            ariaLabel="切换浏览维度"
-            size="md"
-            value={vaultMode}
-            onChange={setVaultMode}
-            className="self-start md:self-auto"
-            options={[
-              { value: 'packs', label: `卡包合集 (${ENRICHED_PACKS.length})` },
-              { value: 'cards', label: `全部闪卡 (${UNIQUE_MASTER_CARDS.length})` },
-            ]}
-          />
+          <p className="album-hint">
+            {obtained.length === total ? '全卡收集达成' :
+              mode === 'favorites' && wishPack ? '未获得的心愿卡更容易抽中' :
+              opened ? `已拆 ${opened} 包` : '点亮爱心，让心愿卡更容易抽中'}
+          </p>
+          <button type="button" className="sky-primary album-cta" onClick={() => onOpenPackToUnpack(suggested)}
+            title={`拆包 ${editionName(suggested)}`}>
+            <PackageOpen size={18} aria-hidden="true" />去拆包
+          </button>
         </header>
+        {!persistent && <p role="status">浏览器无法保存进度，关闭页面后本次收集记录会丢失。</p>}
 
-        {/* Sticky Filter & Search Bar */}
-        <div
-          className="sticky z-20 -mx-4 px-4 pt-2 pb-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
-          style={{
-            top: 'calc(var(--header-height) - 2px)',
-            background: 'linear-gradient(to bottom, var(--bg-page) 78%, transparent 100%)',
-          }}
-        >
-          <div className="glass-surface squircle flex flex-col gap-2.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-2.5 md:flex-row md:items-center md:justify-between">
-            <div className="relative flex min-w-0 flex-1 items-center">
-              <span className="pointer-events-none absolute left-3 text-[var(--ink-muted)]">
-                <IconSearch size={15} />
-              </span>
-              <input
-                ref={searchInputRef}
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={
-                  vaultMode === 'packs'
-                    ? '搜索角色名、系列名或卡包编号…'
-                    : '搜索闪卡标题、角色、编号或稀有度…'
-                }
-                aria-label="搜索卡包或闪卡"
-                className="h-9 w-full rounded-[var(--radius-sm)] bg-transparent pr-9 pl-9 text-[var(--type-0)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
-              />
+        <div className="album-toolbar">
+          <div className="album-tabs" role="group" aria-label="浏览卡册">
+            {filters.map(([id, label, count]) => (
+              <button key={id} type="button" aria-pressed={mode === id}
+                onClick={() => {
+                  if (viewingPacks !== (id === 'packs')) resetFilters(false);
+                  setMode(id);
+                }}>
+                {label}<span>{count}</span>
+              </button>
+            ))}
+          </div>
+          <div className="album-filters">
+            <div className="album-search">
+              <Search size={17} aria-hidden="true" />
+              <input ref={search} type="search" value={query} onChange={event => setQuery(event.target.value)}
+                placeholder={viewingPacks ? '套组、角色或编号' : '卡名、角色或编号'}
+                aria-label={viewingPacks ? '搜索套组' : '搜索卡牌'} />
               {query && (
-                <button
-                  type="button"
-                  aria-label="清空搜索"
-                  onClick={() => {
-                    setQuery('');
-                    searchInputRef.current?.focus();
-                  }}
-                  className="btn-tactile btn-tactile-ghost absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-muted)] cursor-pointer"
-                >
-                  <IconClose size={13} />
-                </button>
+                <button type="button" aria-label="清空搜索" onClick={() => {
+                  setQuery('');
+                  search.current?.focus();
+                }}><X size={16} aria-hidden="true" /></button>
               )}
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {vaultMode === 'packs' ? (
-                <>
-                  <SegmentedControl<PackFilterKind>
-                    ariaLabel="筛选卡包类型"
-                    value={packFilter}
-                    onChange={setPackFilter}
-                    options={[
-                      { value: 'all', label: '全部' },
-                      { value: 'character', label: '角色精装' },
-                      { value: 'theme', label: '主题合集' },
-                    ]}
-                  />
-                  <label className="sr-only" htmlFor="vault-pack-sort">
-                    排序方式
-                  </label>
-                  <div className="relative inline-flex items-center">
-                    <select
-                      id="vault-pack-sort"
-                      value={packSort}
-                      onChange={(e) => setPackSort(e.target.value as PackSortKind)}
-                      className="pill-round h-8 appearance-none rounded-full border border-[var(--border-subtle)] bg-[var(--surface-2)] pr-7 pl-3 text-[var(--type--1)] font-medium text-[var(--ink-primary)] cursor-pointer focus:outline-none"
-                    >
-                      <option value="latest">最新上架</option>
-                      <option value="name">按名称排序</option>
-                      <option value="cards">按卡数优先</option>
-                    </select>
-                    <IconChevronDown
-                      size={12}
-                      className="pointer-events-none absolute right-2.5 text-[var(--ink-muted)]"
-                    />
-                  </div>
-                </>
-              ) : (
-                <SegmentedControl<'ALL' | CardRarity>
-                  ariaLabel="按稀有度筛选"
-                  value={rarityFilter}
-                  onChange={setRarityFilter}
-                  options={[
-                    { value: 'ALL', label: '全部' },
-                    { value: 'CHASE', label: 'CHASE' },
-                    { value: 'SSR', label: 'SSR' },
-                    { value: 'SR', label: 'SR' },
-                  ]}
-                />
-              )}
-            </div>
+            {viewingPacks ? (
+              <>
+                <FilterSelect label="套组类型" value={group} change={setGroup}>
+                  <option value="all">全部类型</option>
+                  <option value="character">角色套组</option>
+                  <option value="theme">主题合集</option>
+                </FilterSelect>
+                <FilterSelect label="套组排序" value={order} change={setOrder}>
+                  <option value="latest">最新上架</option>
+                  <option value="name">按名称</option>
+                  <option value="cards">按卡数</option>
+                </FilterSelect>
+              </>
+            ) : (
+              <>
+                <FilterSelect label="筛选套组" value={packId} change={setPackId}>
+                  <option value="all">全部套组</option>
+                  {ENRICHED_PACKS.map(pack => (
+                    <option value={pack.id} key={pack.id}>{editionName(pack.id)}</option>
+                  ))}
+                </FilterSelect>
+                <FilterSelect label="筛选稀有度" value={rarity} change={setRarity}>
+                  <option value="ALL">稀有度</option>
+                  {rarities.map(value => <option key={value}>{value}</option>)}
+                </FilterSelect>
+              </>
+            )}
           </div>
         </div>
 
-        {/* PACKS MODE */}
-        {vaultMode === 'packs' && (
-          <div className="mt-3 space-y-8">
-            {!hasActiveFilter && (
-              <section
-                aria-label="最新上架密封卡包"
-                className="squircle relative overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-6 sm:p-8"
-                style={{
-                  boxShadow: 'var(--card-shadow)',
-                  background: `radial-gradient(58% 92% at 76% 42%, color-mix(in srgb, ${latestAccent} 16%, transparent) 0%, transparent 72%), var(--surface-1)`,
-                }}
-              >
-                <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-                  <div className="lg:col-span-5">
-                    <p className="font-mono-code text-[var(--type--2)] font-medium uppercase text-[var(--ink-muted)]">
-                      最新上架 · {latestPack.meta.editionCode} · {latestPack.meta.releasedAt} · {latestPack.meta.collection}
-                    </p>
-                    <KineticSerifTitle
-                      text={formatMicroCopy(latestPack.name)}
-                      as="h2"
-                      slices={4}
-                      className="type-display-lg mt-2 text-[var(--ink-primary)]"
-                    />
-                    <p className="type-prose mt-3 text-[var(--ink-secondary)]">
-                      {formatMicroCopy(latestPack.subtitle)}
-                    </p>
-
-                    <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => onOpenPackToUnpack(latestPack.id)}
-                        className="btn-tactile pill-round inline-flex h-10 items-center gap-2 rounded-full px-5 text-[var(--type-0)] font-semibold cursor-pointer"
-                        style={{
-                          background: 'var(--pill-active-bg)',
-                          color: 'var(--pill-active-ink)',
-                        }}
-                      >
-                        <IconPack size={15} />
-                        <span>立即拆封</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => onOpenPackInShowcase(latestPack.id)}
-                        className="btn-tactile btn-tactile-ghost pill-round inline-flex h-10 items-center gap-2 rounded-full border border-[var(--border-default)] px-5 text-[var(--type-0)] font-medium text-[var(--ink-primary)] cursor-pointer"
-                      >
-                        <IconGallery size={15} />
-                        <span>直接看展柜</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Sculpted 3-Pack Sealed Foil Showcase */}
-                  <div className="relative flex min-h-[270px] sm:min-h-[320px] items-center justify-center lg:col-span-7">
-                    <button
-                      type="button"
-                      aria-label={`拆封 ${spotlightCompanions.left.name}`}
-                      onClick={() => onOpenPackToUnpack(spotlightCompanions.left.id)}
-                      className="spotlight-pack-btn hidden sm:block w-[142px] md:w-[158px] -mr-7 cursor-pointer focus:outline-none"
-                      style={{
-                        transform: 'translateY(10px) rotate(-8deg)',
-                        opacity: 0.88,
-                        transition: 'transform 320ms var(--ease-out-strong), opacity 220ms var(--ease-out)',
-                      }}
-                    >
-                      <BoosterPackObject pack={spotlightCompanions.left} size="companion" />
+        <div className={filtered && !empty ? 'album-results' : 'sr-only'}>
+          <span role="status">{viewingPacks ? `${packs.length} 个套组` : `${cards.length} 张卡牌`}</span>
+          {filtered && !empty && (
+            <button type="button" onClick={() => resetFilters()}><X size={14} aria-hidden="true" />清除筛选</button>
+          )}
+        </div>
+        {empty ? (
+          <section className="album-empty">
+            {noWishes ? <Heart /> : noCards ? <Layers /> : <Search />}
+            <h2>{noWishes ? '还没有心愿卡' : noCards ? '还没拆过卡包' : '没有匹配的结果'}</h2>
+            <p>{noWishes ? '点亮卡旁的爱心，拆包时更容易抽到它。' :
+              noCards ? '每包有 3 张不同的卡，拆开后自动放入卡册。' : '换个关键词，或清除筛选再试试。'}</p>
+            <button type="button" className="sky-glass" onClick={noCards ? () => onOpenPackToUnpack(suggested) : () => resetFilters()}>
+              {noCards ? '拆第一包' : noWishes ? '挑选心愿卡' : '清除筛选'}
+            </button>
+          </section>
+        ) : viewingPacks ? (
+          <div className="album-grid album-packs">
+            {packs.map(pack => (
+              <AlbumPack key={pack.id} pack={pack} current={pack.id === activePackId}
+                count={counts.get(pack.id) ?? 0} preview={() => onOpenPackInShowcase(pack.id)}
+                open={() => onOpenPackToUnpack(pack.id)} />
+            ))}
+          </div>
+        ) : (
+          <div className="album-grid">
+            {cards.map(({ card, characterCn, packId }) => {
+              const key = cardKey(card);
+              const hasCard = owned.has(key);
+              const liked = favorites.has(key);
+              const title = splitCardTitle(card.title).primary;
+              return (
+                <article key={key} className="album-card">
+                  <button type="button" className="album-inspect" onClick={() => onInspectCard(card, packId)}
+                    aria-label={`查看 ${title}，${characterCn}，${card.rarity}，${card.code}，${hasCard ? '已获得' : '未获得'}`}>
+                    <span className="album-art">
+                      <ProgressiveThumb src={card.coverImageSrc ?? ''} className="album-print" alt="" />
+                      {hasCard && <span className="album-owned" aria-hidden="true"><Check size={15} strokeWidth={3} /></span>}
+                    </span>
+                    <span className="album-title">{title}</span>
+                    <span className="album-meta">
+                      {characterCn}<b data-rarity={card.rarity}>{card.rarity}</b>
+                    </span>
+                  </button>
+                  <button type="button" className="album-heart" aria-pressed={liked}
+                    aria-label={`${liked ? '移出心愿' : '加入心愿'} ${title}`}
+                    title={liked ? '移出心愿' : '加入心愿，提高抽中机会'} onClick={() => toggleFavorite(card)}>
+                    <Heart size={19} fill={liked ? 'currentColor' : 'none'} aria-hidden="true" />
+                  </button>
+                  {mode === 'favorites' && !hasCard && (
+                    <button type="button" className="sky-glass album-open" onClick={() => onOpenPackToUnpack(packId)}
+                      aria-label={`去拆 ${editionName(packId)}，抽取 ${title}`}>
+                      <PackageOpen size={16} aria-hidden="true" />去拆包
                     </button>
-
-                    <button
-                      type="button"
-                      aria-label={`拆封最新卡包 ${latestPack.name}`}
-                      onClick={() => onOpenPackToUnpack(latestPack.id)}
-                      className="spotlight-pack-btn relative z-20 w-[184px] sm:w-[202px] md:w-[216px] cursor-pointer focus:outline-none"
-                    >
-                      <BoosterPackObject pack={latestPack} size="hero" />
-                    </button>
-
-                    <button
-                      type="button"
-                      aria-label={`拆封 ${spotlightCompanions.right.name}`}
-                      onClick={() => onOpenPackToUnpack(spotlightCompanions.right.id)}
-                      className="spotlight-pack-btn hidden sm:block w-[142px] md:w-[158px] -ml-7 cursor-pointer focus:outline-none"
-                      style={{
-                        transform: 'translateY(10px) rotate(8deg)',
-                        opacity: 0.88,
-                        transition: 'transform 320ms var(--ease-out-strong), opacity 220ms var(--ease-out)',
-                      }}
-                    >
-                      <BoosterPackObject pack={spotlightCompanions.right} size="companion" />
-                    </button>
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* Scalable Sealed Booster Pack Shelf */}
-            {visiblePacks.length === 0 ? (
-              <EmptyState
-                title={`没有找到匹配「${query}」的卡包`}
-                description="尝试输入角色中文名、英文名或清除筛选条件。"
-                actionLabel="清除筛选"
-                onAction={clearFilters}
-              />
-            ) : (
-              <section aria-label="全部密封卡包展架">
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {visiblePacks.map((pack: EnrichedPackEntry, idx: number) => {
-                    const isCurrent = pack.id === activePackId;
-                    const accent = pack.theme.accentRose ?? '#e6335f';
-                    return (
-                      <article
-                        key={pack.id}
-                        className="pack-tile squircle anim-item-rise group relative flex flex-col rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-3"
-                        style={{
-                          boxShadow: 'var(--card-shadow)',
-                          animationDelay: `${Math.min(idx, 7) * 28}ms`,
-                          transition:
-                            'transform 260ms var(--ease-out-strong), border-color 180ms var(--ease-out), box-shadow 260ms var(--ease-out)',
-                        }}
-                      >
-                        <button
-                          type="button"
-                          aria-label={`拆封 ${pack.name}`}
-                          onClick={() => onOpenPackToUnpack(pack.id)}
-                          className="flex flex-1 flex-col text-left cursor-pointer focus:outline-none"
-                        >
-                          <SealedPackStage pack={pack} />
-
-                          <div className="mt-3 flex flex-1 flex-col px-1 pb-1">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <h3 className="flex min-w-0 items-center gap-2 text-[var(--type-1)] font-semibold tracking-[var(--tracking-heading)] text-[var(--ink-primary)]">
-                                <span
-                                  aria-hidden="true"
-                                  className="h-2 w-2 shrink-0 rounded-full"
-                                  style={{
-                                    background: accent,
-                                    boxShadow: isCurrent
-                                      ? `0 0 0 3px color-mix(in srgb, ${accent} 28%, transparent)`
-                                      : 'none',
-                                  }}
-                                />
-                                <span className="truncate">{formatMicroCopy(pack.name)}</span>
-                              </h3>
-                              <span className="font-mono-code shrink-0 text-[var(--type--1)] text-[var(--ink-muted)]">
-                                {pack.cards.length} 张
-                              </span>
-                            </div>
-
-                            <p className="mt-1 line-clamp-1 text-[var(--type--1)] text-[var(--ink-secondary)]">
-                              {formatMicroCopy(pack.subtitle)}
-                            </p>
-
-                            <div className="font-mono-code mt-2.5 flex items-center justify-between text-[var(--type--2)] text-[var(--ink-muted)]">
-                              <span>
-                                {pack.meta.editionCode} · {pack.meta.collection}
-                              </span>
-                              <span>{pack.meta.releasedAt}</span>
-                            </div>
-                          </div>
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-label={`在展柜查看 ${pack.name}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenPackInShowcase(pack.id);
-                          }}
-                          className="pack-tile-rip glass-surface glass-interactive btn-tactile pill-round absolute top-5 right-5 z-20 inline-flex h-8 items-center gap-1 rounded-full border border-[var(--border-default)] px-3 text-[var(--type--1)] font-semibold text-[var(--ink-primary)] opacity-0 cursor-pointer"
-                          style={{
-                            transform: 'translateY(4px)',
-                            transition:
-                              'opacity 180ms var(--ease-out), transform 220ms var(--ease-out-strong), background-color 140ms var(--ease-out)',
-                          }}
-                        >
-                          <IconGallery size={13} />
-                          <span>展柜</span>
-                        </button>
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
-
-        {/* ALL MASTER CARDS ARCHIVE MODE */}
-        {vaultMode === 'cards' && (
-          <div className="mt-4">
-            {visibleCards.length === 0 ? (
-              <EmptyState
-                title={query ? `没有找到匹配「${query}」的闪卡` : '当前筛选条件下没有闪卡'}
-                description="切换稀有度筛选或输入其他关键词继续查找。"
-                actionLabel="清除筛选"
-                onAction={clearFilters}
-              />
-            ) : (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                {visibleCards.map((rec: MasterCardRecord, idx: number) => {
-                  const { primary: cardTitle } = splitCardTitle(rec.card.title);
-                  return (
-                    <button
-                      key={rec.card.id}
-                      type="button"
-                      onClick={() => onInspectCard(rec.card, rec.packId)}
-                      className="pack-tile squircle anim-item-rise group flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-2 text-left cursor-pointer"
-                      style={{
-                        boxShadow: 'var(--card-shadow)',
-                        animationDelay: `${Math.min(idx, 7) * 24}ms`,
-                        transition:
-                          'transform 260ms var(--ease-out-strong), border-color 180ms var(--ease-out), box-shadow 260ms var(--ease-out)',
-                      }}
-                    >
-                      <div className="relative aspect-[100/140] w-full overflow-hidden rounded-[var(--radius-sm)]">
-                        <ProgressiveThumb
-                          src={rec.card.coverImageSrc ?? ''}
-                          alt={rec.card.title}
-                          className="h-full w-full"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className="pack-tile-rip glass-surface pill-round absolute right-2 bottom-2 flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-primary)] opacity-0"
-                          style={{
-                            transform: 'translateY(4px)',
-                            transition:
-                              'opacity 180ms var(--ease-out), transform 220ms var(--ease-out-strong)',
-                          }}
-                        >
-                          <IconArrowUpRight size={13} />
-                        </span>
-                      </div>
-
-                      <div className="mt-2 px-1 pb-0.5">
-                        <div className="font-mono-code flex items-center justify-between gap-1 text-[var(--type--2)]">
-                          <span className="truncate text-[var(--ink-muted)]">{rec.card.code}</span>
-                          <span
-                            className="shrink-0 font-semibold"
-                            style={{ color: RARITY_COLOR[rec.card.rarity] }}
-                          >
-                            {rec.card.rarity}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-[var(--type-0)] font-semibold text-[var(--ink-primary)]">
-                          {cardTitle}
-                        </p>
-                        <p className="truncate text-[var(--type--1)] text-[var(--ink-muted)]">
-                          {rec.characterCn}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      </section>
     </div>
   );
-};
+}

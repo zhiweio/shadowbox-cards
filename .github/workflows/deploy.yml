@@ -1,26 +1,57 @@
-name: Deploy to Cloudflare Workers
+name: Validate and publish Shadowbox
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  deploy:
+  verify:
+    name: Test and build
     runs-on: ubuntu-latest
-    name: Build & Deploy Worker
+    outputs:
+      can_deploy: ${{ steps.credentials.outputs.available }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - run: npm ci
+      - run: npm run cf-typegen
+      - run: npm test
+      - run: npm run build
+      - run: npx --no-install wrangler deploy --dry-run
+      - name: Check deployment credentials
+        id: credentials
+        env:
+          AVAILABLE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          echo "available=$AVAILABLE" >> "$GITHUB_OUTPUT"
+          if [ "$AVAILABLE" != "true" ]; then
+            echo "::warning::Cloudflare secrets are missing. No deployment will be made by this run."
+            echo "Build verified. Publish manually or configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID." >> "$GITHUB_STEP_SUMMARY"
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then exit 1; fi
+          fi
 
+  deploy:
+    name: Deploy to Cloudflare Workers
+    needs: verify
+    if: needs.verify.outputs.can_deploy == 'true'
+    runs-on: ubuntu-latest
+    concurrency: shadowbox-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
       - run: npm run cf-typegen
       - run: npm run build
-
       - name: Deploy with Wrangler
         uses: cloudflare/wrangler-action@v3
         with:

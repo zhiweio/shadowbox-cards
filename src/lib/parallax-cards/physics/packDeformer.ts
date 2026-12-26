@@ -267,7 +267,8 @@ export class DeformableFoilPack {
       clearcoatRoughness: 0.24,
       iridescence: 0.54,
       iridescenceIOR: 1.38,
-      iridescenceThicknessRange: [150, 460],
+      iridescenceThicknessMinimum: 150,
+      iridescenceThicknessMaximum: 460,
       envMapIntensity: 1.18,
     });
 

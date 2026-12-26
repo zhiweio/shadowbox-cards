@@ -13,6 +13,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { createCardContext } from './rendererSupport';
 import {
   CARD_GEOMETRY,
   MOTION_PHYSICS,
@@ -125,9 +126,19 @@ const BEAT_META: Record<PackBeat, { code: string; label: string; hint: string }>
   },
 };
 
+const DEMO_CUES: Record<PackBeat, [seconds: number, stage: number]> = {
+  sealed: [0, 0],
+  'silver-mouth': [4.2, 4],
+  stack: [6.5, 5],
+  inspect: [11.6, 9],
+  slab: [19.6, 11],
+};
+
 export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
   cards,
   packTheme,
+  wrapper,
+  onWebGLUnavailable,
   initialBeat = 'sealed',
   ripVfx: controlledRipVfx,
   onRipVfxChange,
@@ -148,6 +159,12 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const wrapperOnly = Boolean(wrapper);
+  const wrapperRef = useRef(wrapper);
+  wrapperRef.current = wrapper;
+  const previousCover = useRef(wrapper?.coverIndex);
+  const unavailableRef = useRef(onWebGLUnavailable);
+  unavailableRef.current = onWebGLUnavailable;
 
   const [internalRipVfx, setInternalRipVfx] = useState<RipVfxArchetype>(
     controlledRipVfx ?? packTheme?.defaultRipVfx ?? 'slash',
@@ -224,6 +241,18 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     refreshPackSkin: (slideDir?: -1 | 0 | 1) => void;
   } | null>(null);
 
+  React.useImperativeHandle(wrapper?.controlsRef, () => ({
+    open: () => engineApiRef.current?.triggerRipNow(),
+    reset: () => engineApiRef.current?.reseal(),
+  }), []);
+
+  useEffect(() => {
+    const next = wrapper?.coverIndex;
+    if (next === undefined || next === previousCover.current) return;
+    engineApiRef.current?.refreshPackSkin(next > (previousCover.current ?? 0) ? 1 : -1);
+    previousCover.current = next;
+  }, [wrapper?.coverIndex]);
+
   const gyroRef = useRef<{ x: number; y: number; active: boolean; baseBeta: number | null }>({
     x: 0,
     y: 0,
@@ -260,13 +289,13 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     const isDarkMode = studioTheme === 'obsidian';
     const isVoxel = activeRipVfx === 'voxel';
     vfxEngineRef.current?.setStudioTheme(
-      isDarkMode,
+      isDarkMode && !wrapperOnly,
       chaseCard?.palette.accent ?? '#ff235e',
       chaseCard?.palette.accentSecondary ?? '#66d9ff',
       isVoxel,
     );
     postPipelineRef.current?.setStudioMode(isDarkMode, isVoxel ? 1.15 : 1.0);
-  }, [studioTheme, activeRipVfx, cards]);
+  }, [studioTheme, activeRipVfx, cards, wrapperOnly]);
 
   // Live re-bake 5-channel commercial PBR pack skin whenever user switches Rip VFX pill!
   useEffect(() => {
@@ -284,12 +313,14 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     const coverIdx = clamp(packTheme?.coverCardIndex ?? Math.min(6, cards.length - 1), 0, cards.length - 1);
 
     // 1. Renderer, Studio HDR Softbox Environment, 4-Light Cinema Rig & Selective HDR Bloom Post
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: true,
-      powerPreference: 'high-performance',
-    });
+    const context = createCardContext(canvas);
+    if (!context?.getExtension('EXT_color_buffer_float')) {
+      unavailableRef.current?.();
+      return;
+    }
+    const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true });
+    const onContextLost = () => unavailableRef.current?.();
+    canvas.addEventListener('webglcontextlost', onContextLost);
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -329,7 +360,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     const vfx = new RipVfxEngine(scene);
     vfxEngineRef.current = vfx;
     vfx.setStudioTheme(
-      studioThemeRef.current === 'obsidian',
+      studioThemeRef.current === 'obsidian' && !wrapperOnly,
       cards[resolvedChaseIdx]?.palette.accent ?? '#ff235e',
       cards[resolvedChaseIdx]?.palette.accentSecondary ?? '#66d9ff',
       activeRipVfxRef.current === 'voxel',
@@ -344,7 +375,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     const stackGroup = new THREE.Group();
     scene.add(stackGroup);
 
-    const cardRuntimes: PackCardRuntime[] = cards.map((card, idx) => {
+    const cardRuntimes: PackCardRuntime[] = (wrapperOnly ? [] : cards).map((card, idx) => {
       const bundle = buildCardTextureBundle(card);
 
       const crop = card.closeupCrop ?? { cx: 0.5, cy: 0.3, span: 0.42 };
@@ -423,14 +454,14 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     const renderPackSkin = (glow = 0, fullRebuild = true) => {
       lastBakedGlow = glow;
       const editions = coverEditionsRef.current;
-      const activeCoverIdx = editions[editionSlotRef.current % editions.length] ?? coverIdx;
+      const activeCoverIdx = wrapperRef.current?.coverIndex ?? editions[editionSlotRef.current % editions.length] ?? coverIdx;
       const coverCard = cards[activeCoverIdx] ?? cards[0];
       const wishColor = cards[resolvedChaseIdx]?.palette.accent ?? '#ff3868';
       const styleMeta = packSkin.render({
         skin: activeRipVfxRef.current,
         card: coverCard,
         theme: packTheme,
-        deckCount: cards.length,
+        deckCount: wrapperOnly ? Math.min(cards.length, 3) : cards.length,
         glow,
         wishColor,
         fullRebuild,
@@ -477,7 +508,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       notchSnapped: false,
       cardExtract: initialBeat === 'sealed' ? 0 : initialBeat === 'silver-mouth' ? MOTION_PHYSICS.extractPeek : 1,
       cardExtractTarget: initialBeat === 'sealed' ? 0 : initialBeat === 'silver-mouth' ? MOTION_PHYSICS.extractPeek : 1,
-      stackOrder: cards.map((_, i) => i),
+      stackOrder: cardRuntimes.map(rt => rt.index),
       swipedCount: 0,
       flying: [] as FlyingCardAnim[],
       // Pointer / Tilt
@@ -532,8 +563,8 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       holdTimer: null as number | null,
       lastTearDebrisAt: 0,
       // Demo timeline
-      demoElapsed: 0,
-      demoStage: 0,
+      demoElapsed: DEMO_CUES[initialBeat][0],
+      demoStage: DEMO_CUES[initialBeat][1],
     };
 
     if (initialBeat !== 'sealed') {
@@ -615,10 +646,16 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
      * `voxel`, `crystal`, or `vortex`) once the top tear seam crosses 94% or is tapped/Space-triggered!
      */
     const executePluggableRip = (speedHint = 0.9, pullAngleY = 0.25) => {
-      if (sim.pack.stripDetached || sim.ripTransitionActive) return;
+      if (sim.pack.stripDetached || sim.ripTransitionActive || wrapperRef.current?.paused) return;
 
+      wrapperRef.current?.onRip();
+      if (wrapperOnly && reducedMotion) {
+        sim.pack.stripDetached = true;
+        if (soundEnabledRef.current) defaultParallaxFoley.playStripOff();
+        return;
+      }
       const scheme = activeRipVfxRef.current;
-      const firstCard = cards[sim.stackOrder[0] ?? 0] ?? cards[0];
+      const firstCard = cards[wrapperRef.current?.coverIndex ?? sim.stackOrder[0] ?? 0] ?? cards[0];
       const accent = firstCard.palette.accent;
       const accentB = firstCard.palette.accentSecondary;
 
@@ -637,7 +674,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
 
       if (scheme === 'classic') {
         // Exact 1:1 Parallax-Cards Silver Mouth pull-out
-        sim.cardExtractTarget = MOTION_PHYSICS.extractPeek;
+        sim.cardExtractTarget = wrapperOnly ? 1 : MOTION_PHYSICS.extractPeek;
         if (soundEnabledRef.current) defaultParallaxFoley.playStripOff(sim.pack.tearDir * 0.35);
         vfx.emitDebrisBurst(0, 1.25, 0.25, { count: 18, dirX: sim.pack.tearDir, colors: [accent, accentB, '#ffffff'] });
         post.triggerImpact({ color: accent, shockStrength: 0.35, chroma: 0.18, bloomBoost: 0.14, impactFrame: 0.08 });
@@ -681,7 +718,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         if (soundEnabledRef.current) defaultParallaxFoley.playVoxelRebuild();
         sim.packHiddenByVfx = true;
         const packCanvas = packSkin.albedoCanvas;
-        const targetCanvas = cardRuntimes[sim.stackOrder[0] ?? 0]?.bundle.coverCanvas ?? null;
+        const targetCanvas = cardRuntimes[sim.stackOrder[0] ?? 0]?.bundle.coverCanvas ?? packSkin.backCanvas;
         vfx.triggerVoxelRebuild(packCanvas, targetCanvas, accent, () => {
           if (sim.beat === 'sealed') enterStackBeat({ depixelate: true, quiet: true });
         });
@@ -846,7 +883,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       sim.notchSnapped = false;
       sim.cardExtract = 0;
       sim.cardExtractTarget = 0;
-      sim.stackOrder = cards.map((_, i) => i);
+      sim.stackOrder = cardRuntimes.map(rt => rt.index);
       sim.swipedCount = 0;
       sim.flying = [];
       sim.swipeX = 0;
@@ -949,7 +986,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       reseal,
       refreshPackSkin: (slideDir = 0) => {
         renderPackSkin(0, true);
-        if (slideDir !== 0 && sim.beat === 'sealed') {
+        if (!reducedMotion && slideDir !== 0 && sim.beat === 'sealed') {
           sim.carouselX = slideDir * 3.4;
           sim.carouselVx = -slideDir * 2.2;
           sim.packOrbitY = slideDir * 0.56;
@@ -970,7 +1007,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       const aspect = w / h;
       isPortraitViewport = aspect < 0.72;
       camera.aspect = aspect;
-      camZ = aspect < 0.72 ? 11.8 : aspect < 1.1 ? 10.2 : 9.45;
+      camZ = wrapperOnly ? Math.max(6.85, 4.65 / aspect) : aspect < 0.72 ? 11.8 : aspect < 1.1 ? 10.2 : 9.45;
       camera.position.set(0, 0.08, camZ);
       camera.updateProjectionMatrix();
       post.resize(w, h, dpr);
@@ -996,11 +1033,16 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      if (!e.isPrimary || e.button !== 0 || (wrapperOnly && sim.pack.stripDetached)) return;
       if ((e.target as HTMLElement)?.closest('button')) return;
       stopDemoOnUserInput();
       const rect = container.getBoundingClientRect();
       const nx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       const ny = -(((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1);
+      if (wrapperOnly) {
+        const halfHeight = camZ * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+        if (Math.abs(nx * halfHeight * camera.aspect) > 1.28 || Math.abs(ny * halfHeight) > 1.83) return;
+      }
 
       sim.pointerDown = true;
       sim.pointerInside = true;
@@ -1020,7 +1062,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       }
 
       if (sim.beat === 'sealed') {
-        if (ny > 0.2 && Math.abs(nx) < 0.65) {
+        if (ny > (wrapperOnly ? 0.32 : 0.2) && (wrapperOnly || Math.abs(nx) < 0.65)) {
           sim.pointerMode = 'tear';
           sim.pack.tearDir = nx > 0.08 ? -1 : 1;
           sim.pack.pinchTension = 0.15;
@@ -1110,6 +1152,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         sim.packOrbitTargetY += dYaw;
         sim.packOrbitVel = dYaw * 14;
       } else if (sim.pointerMode === 'tear' && !sim.pack.stripDetached) {
+        if (wrapperOnly && !sim.notchSnapped && Math.abs(totalDx) > 8) sim.pack.tearDir = totalDx < 0 ? -1 : 1;
         const directionalDx = totalDx * sim.pack.tearDir;
         const chaseAccent = cards[resolvedChaseIdx]?.palette.accent ?? '#ff235e';
         // Smoothly turn pack back to front face if user spun it before ripping
@@ -1129,7 +1172,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
             if (soundEnabledRef.current) defaultParallaxFoley.playNotchSnap(nx * 0.4);
           }
         } else {
-          const tearWidthPx = Math.max(150, rect.width * 0.25);
+          const tearWidthPx = wrapperOnly ? Math.min(150, rect.width * 0.26) : Math.max(150, rect.width * 0.25);
           const nextProg = clamp(
             0.05 + (directionalDx - MOTION_PHYSICS.pinchYieldPx) / tearWidthPx,
             0.05,
@@ -1198,25 +1241,30 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     };
 
     const onPointerUp = (e: PointerEvent) => {
+      if (!sim.pointerDown || !e.isPrimary) return;
       cancelHoldTimer();
       const totalDx = e.clientX - sim.downClientX;
       const totalDy = e.clientY - sim.downClientY;
-      const wasTap = Math.hypot(totalDx, totalDy) < 10;
+      const wasTap = e.type === 'pointerup' && Math.hypot(totalDx, totalDy) < 10;
 
-      if (sim.pointerMode === 'pack-orbit') {
+      if (wrapperOnly && sim.pointerMode === 'belly' && wasTap) {
+        executePluggableRip();
+      } else if (sim.pointerMode === 'pack-orbit') {
         // Keep inertial spin free so user can inspect the 3D Back Fin Seal & Drop Odds; gentle tap resets front!
         if (wasTap) {
           sim.packOrbitTargetY = Math.round(sim.packOrbitTargetY / (Math.PI * 2)) * Math.PI * 2;
           sim.packOrbitVel = 0;
         }
       } else if (sim.pointerMode === 'tear' && !sim.pack.stripDetached) {
-        if (wasTap || sim.pack.tearProgress > 0.5) {
+        if (wasTap || (e.type === 'pointerup' && (sim.pack.tearProgress > 0.5 || (wrapperOnly && Math.abs(totalDx) > 54)))) {
           if (!sim.notchSnapped && soundEnabledRef.current) defaultParallaxFoley.playNotchSnap();
           if (!sim.airExhaled && soundEnabledRef.current) defaultParallaxFoley.playAirExhale();
           sim.notchSnapped = true;
           sim.airExhaled = true;
           executePluggableRip(1.0, 0.3);
         } else {
+          sim.notchSnapped = false;
+          sim.airExhaled = false;
           sim.pack.pinchTension = 0;
           sim.pack.tearProgress = 0;
           vfx.setTearCharge(0);
@@ -1287,6 +1335,8 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
 
     // 10. Keyboard Controls
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+      if (container.closest('[inert]') || e.target instanceof HTMLButtonElement) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const k = e.key.toLowerCase();
       if (k === '1' || k === 'r') {
@@ -1350,7 +1400,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         else if (sim.beat === 'slab') jumpToBeat('stack');
       }
     };
-    window.addEventListener('keydown', onKeyDown);
+    if (!wrapperOnly && showPhaseHud) window.addEventListener('keydown', onKeyDown);
 
     // 11. 120Hz Substepped Loop
     let rafId = 0;
@@ -1412,7 +1462,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         } else if (t > 9.3 && sim.demoStage < 7) {
           sim.demoStage = 7;
           commitSwipe(-1, 0.8);
-        } else if (t > 10.7 && sim.demoStage < 8) {
+        } else if (t > 10.7 && sim.demoStage < 8 && cards.length > 3) {
           sim.demoStage = 8;
           commitSwipe(1, 0.75);
         }
@@ -1455,6 +1505,11 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     };
 
     const animate = (now: number) => {
+      if (wrapperRef.current?.paused || container.closest('[inert]')) {
+        lastTime = now;
+        rafId = window.requestAnimationFrame(animate);
+        return;
+      }
       const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const elapsed = (now - startTime) / 1000;
@@ -1470,15 +1525,15 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       const dt = effDt / steps;
 
       for (let s = 0; s < steps; s++) {
-        stepDemoDirector(dt);
+        stepDemoDirector(showPhaseHud ? dt : dt * 1.55);
 
         const idle = reducedMotion ? 0 : MOTION_PHYSICS.idleAmp * Math.sin(elapsed * MOTION_PHYSICS.idleFreq);
         let tX = idle;
         let tY = 0.41 * idle;
-        if (sim.pointerInside) {
+        if (sim.pointerInside && (!reducedMotion || sim.pointerDown)) {
           tX = clamp(sim.pointerNdcX * 1.23 + idle, -1, 1);
           tY = clamp(sim.pointerNdcY + 0.41 * idle, -1, 1);
-        } else if (gyroRef.current.active) {
+        } else if (gyroRef.current.active && !reducedMotion) {
           tX = clamp(gyroRef.current.x + idle * 0.4, -1, 1);
           tY = clamp(gyroRef.current.y + idle * 0.25, -1, 1);
         }
@@ -1642,7 +1697,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       );
 
       // --- Update Foil Pack ---
-      const stageOffsetY = -0.06;
+      const stageOffsetY = wrapperOnly ? 0.08 : -0.06;
       let activePackPosY = stageOffsetY;
       let activePackPosZ = 0;
       let activePackTiltX = -sim.tiltY * MOTION_PHYSICS.packRotX;
@@ -1666,7 +1721,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
           let dropY = stageOffsetY + idleFloatY + jitterY - dropA * Math.max(5.5, 2.3 + 0.32 * camZ);
           let packScale = lerp(1, 0.62, dropO);
           let slashShiftX = sim.carouselX + jitterX;
-          let slashRotZ = -sim.carouselX * 0.036;
+          let slashRotZ = -sim.carouselX * 0.036 + (wrapperOnly && !reducedMotion ? 0.058 : 0);
 
           // Archetype-specific pack physical animation!
           if (sim.ripTransitionActive && sim.ripTransitionKind === 'slash') {
@@ -1685,7 +1740,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
             -sim.tiltY * MOTION_PHYSICS.packRotX +
             sim.pack.mouthGape * (1 - dropO) * 0.16 +
             silverMouthTilt;
-          const packTiltY = sim.tiltX * MOTION_PHYSICS.packRotY + sim.packOrbitY;
+          const packTiltY = sim.tiltX * MOTION_PHYSICS.packRotY + sim.packOrbitY - (wrapperOnly && !reducedMotion ? 0.14 : 0);
           const packTiltZ = sim.tiltX * MOTION_PHYSICS.packRotZ + slashRotZ;
           const dropZ = dropY * Math.tan(packTiltX) - 0.7 * dropO;
 
@@ -1954,7 +2009,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       shadowMesh.position.y = isSlabShadow
         ? -2.08
         : isPackShadow
-          ? -1.91
+          ? wrapperOnly ? -1.72 : -1.91
           : lerp(-1.6, -1.88, sim.inspectAmt);
       shadowMesh.position.z = isSlabShadow ? -0.45 : -0.55;
       shadowMesh.scale.set(
@@ -1974,6 +2029,8 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     rafId = window.requestAnimationFrame(animate);
 
     return () => {
+      engineApiRef.current = null;
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       cancelHoldTimer();
       clearTransientTimers();
       window.cancelAnimationFrame(rafId);
@@ -2008,11 +2065,11 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       envTex.dispose();
       renderer.dispose();
     };
-  }, [cards, initialBeat, packTheme]);
+  }, [cards, initialBeat, packTheme, wrapperOnly, showPhaseHud]);
 
   useEffect(() => {
-    if (demoRunning) engineApiRef.current?.reseal();
-  }, [demoRunning]);
+    if (demoRunning && initialBeat === 'sealed') engineApiRef.current?.reseal();
+  }, [demoRunning, initialBeat]);
 
   const activeCard = cards[activeCardIdx] ?? cards[0];
   const meta = BEAT_META[beat];
@@ -2052,7 +2109,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       ref={containerRef}
       className={`relative h-full w-full select-none overflow-hidden touch-none ${className}`}
       style={{
-        background: isDark
+        background: wrapperOnly || !showPhaseHud ? 'transparent' : isDark
           ? 'radial-gradient(66% 64% at 50% 46%, color-mix(in srgb, var(--stage-accent) 10%, var(--bg-stage-glow)) 0%, var(--bg-page) 74%)'
           : 'radial-gradient(70% 66% at 50% 44%, #ffffff 0%, var(--bg-page) 100%)',
         cursor:

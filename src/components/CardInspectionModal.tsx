@@ -1,56 +1,46 @@
-/**
- * Full-Viewport 3D Card Inspection Modal (used when opening a card from Vault Archive)
- * Shares the exact same monumental cinema-framed `SingleCardStage` as Showcase Spotlight mode.
- */
+import { lazy, Suspense, useState, type ComponentProps } from 'react';
+import type { CardFoilFinish } from '@/lib/parallax-cards/types';
+import { SurfaceDialog } from './SurfaceDialog';
+import { getFinish } from '@/lib/foils';
 
-import React from 'react';
-import {
-  type CardFoilFinish,
-  type CardRenderMode,
-  type ParallaxCardItem,
-  type StudioThemeMode,
-} from '@/lib/parallax-cards';
-import { SingleCardStage } from './SingleCardStage';
+const SingleCardStage = lazy(() => import('./SingleCardStage').then(m => ({ default: m.SingleCardStage })));
 
-interface CardInspectionModalProps {
-  card: ParallaxCardItem;
-  deck: ParallaxCardItem[];
-  studioTheme: StudioThemeMode;
-  renderMode: CardRenderMode;
-  showTypography: boolean;
-  soundMuted: boolean;
-  gyroEnabled: boolean;
-  encased: boolean;
-  flipped: boolean;
-  loupeEnabled: boolean;
-  foilOverride: CardFoilFinish | null;
-  backMode: 'collector-back' | 'closeup';
-  onEncasedChange: (v: boolean) => void;
-  onFlippedChange: (v: boolean) => void;
-  onLoupeChange: (v: boolean) => void;
-  onFoilChange: (v: CardFoilFinish | null) => void;
-  onBackModeChange: (v: 'collector-back' | 'closeup') => void;
-  onRenderModeChange: (v: CardRenderMode) => void;
-  onTypographyChange: (v: boolean) => void;
-  onSelectCard: (card: ParallaxCardItem) => void;
-  onClose: () => void;
-}
+type InspectionProps = Pick<ComponentProps<typeof SingleCardStage>,
+  'card' | 'deck' | 'renderMode' | 'studioTheme' | 'showTypography' | 'soundMuted' |
+  'gyroEnabled' | 'onRenderModeChange' | 'onTypographyChange' | 'onSelectCard'
+> & { onClose: () => void };
 
-export const CardInspectionModal: React.FC<CardInspectionModalProps> = (props) => {
-  const primaryTitle = props.card.title.split('·')[0]?.trim() || props.card.title;
+export function CardInspectionModal(props: InspectionProps) {
+  const [encased, setEncased] = useState(false);
+  const [flipped, setFlipped] = useState(false);
+  const [loupe, setLoupe] = useState(false);
+  const [foil, setFoil] = useState<CardFoilFinish | null>(() => getFinish(props.card));
+  const [back, setBack] = useState<'collector-back' | 'closeup'>('collector-back');
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`精赏 ${primaryTitle}`}
-      className="anim-scrim-in fixed inset-0 z-50 h-dvh w-full overflow-hidden"
-    >
-      <SingleCardStage
-        {...props}
-        presentation="modal"
-        onClose={props.onClose}
-      />
-    </div>
+    <SurfaceDialog className="inspection-dialog" label={'精赏 ' + props.card.title.split('·')[0]} onDismiss={props.onClose}>
+      <Suspense fallback={<div className="sky-loading" role="status">正在展开卡牌</div>}>
+        <SingleCardStage
+          {...props}
+          presentation="modal"
+          encased={encased}
+          flipped={flipped}
+          loupeEnabled={loupe}
+          foilOverride={foil}
+          backMode={back}
+          onEncasedChange={setEncased}
+          onFlippedChange={setFlipped}
+          onLoupeChange={setLoupe}
+          onFoilChange={setFoil}
+          onBackModeChange={setBack}
+          onSelectCard={card => {
+            setFlipped(false);
+            setLoupe(false);
+            setFoil(getFinish(card));
+            props.onSelectCard(card);
+          }}
+        />
+      </Suspense>
+    </SurfaceDialog>
   );
-};
+}

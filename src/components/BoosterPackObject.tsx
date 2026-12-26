@@ -13,6 +13,7 @@ import { ProgressiveThumb } from './ProgressiveThumb';
 
 interface BoosterPackObjectProps {
   pack: EnrichedPackEntry;
+  cardCount?: number;
   /** Visual scale preset: 'tile' for Vault shelf cards, 'hero' for Spotlight display */
   size?: 'tile' | 'hero' | 'companion';
   /** Optional custom cover image override (for multi-edition pack previews) */
@@ -26,6 +27,7 @@ const SAWTOOTH_CLIP =
 
 export const BoosterPackObject: React.FC<BoosterPackObjectProps> = ({
   pack,
+  cardCount = pack.cards.length,
   size = 'tile',
   coverSrcOverride,
   className = '',
@@ -197,7 +199,7 @@ export const BoosterPackObject: React.FC<BoosterPackObjectProps> = ({
                 className="font-mono-code font-semibold tracking-[0.16em] uppercase text-[#e8dec5]/80"
                 style={{ fontSize: isHero ? '8px' : '6.5px' }}
               >
-                {pack.meta.editionCode} · {pack.cards.length} CARDS
+                {pack.meta.editionCode} · {cardCount} CARDS
               </span>
               <span
                 className="h-px w-3 opacity-60"

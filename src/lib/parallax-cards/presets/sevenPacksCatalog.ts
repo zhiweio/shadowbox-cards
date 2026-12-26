@@ -11,6 +11,7 @@
 import type { PackThemeConfig, ParallaxCardItem } from '../types';
 
 export type ParallaxPackId =
+  | "celestial"
   | "leg-couture"
   | "all-new-21"
   | "all-new-chase"
@@ -29,6 +30,7 @@ export type ParallaxPackId =
   | "belle";
 
 export const PARALLAX_PACK_IDS: readonly ParallaxPackId[] = [
+  "celestial",
   "leg-couture",
   "all-new-21",
   "all-new-chase",
@@ -2646,6 +2648,40 @@ export const LEG_COUTURE_DECK: ParallaxCardItem[] = [
 ];
 
 export const PARALLAX_PACK_CATALOG: Record<ParallaxPackId, ParallaxBoosterPackEntry> = {
+  celestial: {
+    id: 'celestial',
+    group: 'theme',
+    name: '星海巡礼',
+    shortLabel: '星海巡礼',
+    subtitle: '从霜月下的刀光到天文台的金色星轨，九位角色的星空之旅。',
+    cards: [
+      MIYABI_ELEVEN_DECK[2],
+      YOR_ELEVEN_DECK[5],
+      BELLE_ELEVEN_DECK[4],
+      ZHUYUAN_ELEVEN_DECK[3],
+      SHIZUKA_ELEVEN_DECK[1],
+      EVELYN_ELEVEN_DECK[2],
+      NAMI_ELEVEN_DECK[1],
+      TRIGGER_ELEVEN_DECK[5],
+      JANEDOE_ELEVEN_DECK[5],
+    ].map((card, index) => ({
+      ...card,
+      number: index + 1,
+      series: 'CELESTIAL ODYSSEY',
+    })),
+    theme: {
+      coverCardIndex: 0,
+      coverEditions: [0, 1, 2, 7, 8],
+      seriesCode: 'CELESTIAL ODYSSEY',
+      accentRose: '#6151de',
+      inkColor: '#191b3c',
+      slabSeriesLabel: 'CELESTIAL',
+      sealBadge: 'ASTRAL',
+      hankoChar: '星',
+      cnSeriesLabel: '星 海 巡 礼',
+      defaultRipVfx: 'crystal',
+    },
+  },
   "leg-couture": {
     id: "leg-couture",
     group: 'theme',

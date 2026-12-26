@@ -1,48 +1,62 @@
-# Shadowbox Holo Cards
+# Shadowbox · 星海闪卡馆
 
-5-Plane 3D Shadowbox holographic collectible cards, deformable 3D foil booster packs, and a scalable character archive hosted on Cloudflare Workers and R2.
+[进入展厅](https://cards.zhiweio.me/) · [拆开卡包](https://cards.zhiweio.me/?view=pack) · [每日挑战](https://cards.zhiweio.me/?view=match&daily=1) · [我的卡册](https://cards.zhiweio.me/?view=vault) · [工艺坊](https://cards.zhiweio.me/?view=library)
 
-## Live deployment
+[![星海巡礼展厅](public/social-card.jpg)](https://cards.zhiweio.me/)
 
-- Custom domain: https://cards.zhiweio.me
-- Workers subdomain: https://shadowbox-cards.zhiweio.workers.dev
-- Edge health endpoint: https://cards.zhiweio.me/api/health
+## 玩法
 
-## Architecture
+- 在展厅左右滑动、滚动或点选卡片。点中央卡进入精赏，双击或双指缩放，查看特写、卡背和评级壳。工艺坊可以为每张卡保存一种镀膜。
+- 每包免费抽出三张不同的卡。当前卡包尚未集齐时，至少一张是新卡。未获得的心愿卡拥有三倍抽取权重。演示模式不计入进度。
+- 翻牌挑战提供 4、6、8 对三档难度。找齐所有配对即可获得一张新卡，优先满足心愿。每日挑战按本地日期生成同一副六对牌阵，首通发奖，重玩可以刷新当日最佳步数。
+- 同一张原图出现在多个套组时只计一次。卡册、心愿、镀膜、最佳步数和偏好保存在当前浏览器。清除网站数据会移除记录，限制存储的环境只能保留本次会话的进度。
 
-- Static SPA assets are served via Cloudflare Workers Static Assets (`env.ASSETS`) with an R2 fallback (`_site/`).
-- 5-plane WebP textures (`far`, `mid`, `near`, `fore`, `lineart`, `text`, `full`) stream same-origin from Cloudflare R2 (`shadowbox-cards-assets`) through `worker/index.ts` with Cloudflare Edge Cache (`caches.default`) and immutable 1-year headers.
-- Three main views share one top bar and floating capsule dock:
-  - Showcase (`?view=cards`): unified WebGL3 gallery with 120Hz tilt physics, 180-degree flip, and 3D/2D comparison.
-  - Unpack (`?view=pack`): 64×52 deformable 3D foil pack, 6 rip VFX schemes, cover carousel, corner edge peek, fake-out upgrade, and GEM MT 10 acrylic slab.
-  - Vault (`?view=vault`): searchable, filterable archive of all character packs, curated compilations, and unique master cards built to scale across daily character drops.
-- Command palette (`⌘K` or `/`) switches packs from any screen.
-- Inspection room opens any card in a dedicated 3D viewer with slab encasing, 2.38× raycast loupe, 9 live foil craft overrides, and deck stepping.
+## 快捷键
 
-## Adding a daily character pack
+| 操作 | 快捷键 |
+| --- | --- |
+| 搜索卡包 | `/` 或 `⌘/Ctrl + K`，方向键选择，`Enter` 查看，`Shift + Enter` 拆包 |
+| 上一包、下一包 | `[`、`]` |
+| 切卡、精赏、翻面、切换展墙 | `←` / `→`、`Enter`、`F`、`G` |
+| 精赏时开关放大镜、恢复缩放 | `L`、`0` |
+| 拆包或翻开、再拆一包、演示 | `Space`、`R`、`P` |
+| 切换日夜、音效、视差、铭文 | `T`、`M`、`2`、`X` |
+| 隐藏或恢复界面、退出弹窗 | `H`、`Esc` |
 
-1. Upload the new character's 5-plane WebP layers to R2 under `v3-shadowbox/<pack-id>/` using `ASSETS_DIR=/path/to/v3-shadowbox npm run r2:upload`.
-2. Register the deck in `src/lib/parallax-cards/presets/sevenPacksCatalog.ts` and add its release metadata (`dropOrder`, `editionCode`, `releasedAt`, `subjectCn`, `subjectEn`, `collection`, `keywords`) in `src/lib/parallax-cards/presets/packRegistry.ts`. The Vault latest-drop spotlight, pack grid, search palette, and unique card archive update automatically.
+## 开发
 
-## Development and build
+使用 Node.js 22.13 或更高版本。安装依赖后可启动 Vite 和本地 Worker。
 
-```bash
-npm install
+```sh
+npm ci
 npm run cf-typegen
 npm run dev
-npm run check
-npm run build
 ```
 
-## Keyboard shortcuts
+开发和预览优先读取 `assets-local/v3-shadowbox/`，缺少的卡图会从正式站按需读取。无须为本地调试上传素材。首屏使用 CSS 分层卡面，打开精赏、拆包或工艺坊时再加载 Three.js。软件渲染或 WebGL 不可用时提供平面预览。
 
-| Key | Action |
-| :--- | :--- |
-| `⌘K` or `/` | Open pack search palette |
-| `[` / `]` | Step to previous or next pack |
-| `T` | Switch between Obsidian dark vault and Alabaster gallery light |
-| `2` | Toggle 5-plane 3D shadowbox and flat 2D comparison |
-| `X` | Toggle glass surface gold typography |
-| `L` | Toggle 2.38× optical loupe in Inspection room |
-| `H` | Hide or restore interface chrome |
-| `M` | Mute or unmute procedural Web Audio foley |
+### 验证
+
+```sh
+npm test
+npm run check
+npm run build
+npx --no-install wrangler deploy --dry-run
+npm run preview
+```
+
+测试覆盖真实卡包的抽取保底、跨套组去重、存储降级、翻牌计分、每日奖励和每张卡的精赏直链。检查发布版本时还要在桌面和手机视口验证正反面、触控、领奖和刷新后的状态。
+
+### 增加卡组
+
+1. 在 [卡组目录](src/lib/parallax-cards/presets/sevenPacksCatalog.ts) 注册卡组，在 [卡组索引](src/lib/parallax-cards/presets/packRegistry.ts) 添加角色、系列、发行顺序和检索别名。合集可在 [展厅标题](src/lib/editions.ts) 定义独立的中英文名。
+2. 为每张卡提供 `far`、`mid`、`near`、`fore`、`lineart`、`text` 和 `full` 七份 WebP。复用同一张卡时保持封面路径一致。变更已发布图片时换用新文件名，避免长期缓存命中旧图。
+3. 确认 R2 目标后，使用 `ASSETS_DIR=/path/to/v3-shadowbox npm run r2:upload` 发布卡图。更新首页主卡时同步更新 [场景和分享预览](docs/SCENERY.md)。
+
+## 发布
+
+[Worker](worker/index.ts) 通过 `ASSETS` 提供 Vite 产物，通过 `CARD_ASSETS` 从 R2 存储桶 `shadowbox-cards-assets` 读取卡图。域名和现有绑定由 Cloudflare 管理。
+
+推送到 `main` 时，GitHub Actions 运行测试、构建和 Wrangler 预检。仓库配置了 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID` 时才会自动部署。缺少凭据时，推送检查会发出警告并跳过部署，手动触发的发布会报错。
+
+本地已登录 Wrangler 并具有对应 Worker 权限时，可运行 `npm run deploy`。发布后检查[正式域名](https://cards.zhiweio.me/)、[Workers 子域名](https://shadowbox-cards.zhiweio.workers.dev/)及[健康检查](https://cards.zhiweio.me/api/health)，并验证至少一张卡图可从 R2 加载。

@@ -370,7 +370,7 @@ export class PackSkinSynthesizer {
     this.embossCanvas = document.createElement('canvas');
     this.embossCanvas.width = 512;
     this.embossCanvas.height = 768;
-    this.embossCtx = this.embossCanvas.getContext('2d')!;
+    this.embossCtx = this.embossCanvas.getContext('2d', { willReadFrequently: true })!;
 
     this.roughCanvas = document.createElement('canvas');
     this.roughCanvas.width = 512;
@@ -872,7 +872,7 @@ export class PackSkinSynthesizer {
     ctx.shadowBlur = 18;
     ctx.fillStyle = '#fff4d8';
     ctx.font = '900 58px "Songti SC", "STSong", "PingFang SC", serif';
-    ctx.fillText(`${cnSeries} · ${cnName}`, cx, h - 266);
+    ctx.fillText(`${cnSeries} · ${cnName}`, cx, h - 266, w - 160);
     ctx.shadowBlur = 0;
     ctx.fillStyle = gold;
     ctx.font = '700 21px ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -1090,7 +1090,7 @@ export class PackSkinSynthesizer {
     ctx.shadowBlur = 18;
     ctx.fillStyle = '#fff7d8';
     ctx.font = '900 60px "Songti SC", "STSong", "PingFang SC", Georgia, serif';
-    ctx.fillText(`${cnSeries} · ${cnName}`, cx, botY - 82);
+    ctx.fillText(`${cnSeries} · ${cnName}`, cx, botY - 82, w - 160);
     ctx.shadowBlur = 0;
     ctx.fillStyle = gold;
     ctx.font = '800 23px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
@@ -1918,8 +1918,8 @@ export class PackSkinSynthesizer {
     ctx.textAlign = 'left';
     ctx.fillText(theme?.slabSeriesLabel ?? 'COLLECTOR SERIES', 34, 152);
     ctx.fillText(`${deckCount} HOLO 3D CARDS`, 34, 174);
-    ctx.fillText('3-PLANE PARALLAX', 34, 196);
-    ctx.fillText('11 FOIL CRAFTS', 34, 218);
+    ctx.fillText('5-PLANE PARALLAX', 34, 196);
+    ctx.fillText('SHADOWBOX COLLECTION', 34, 218);
 
     // Retail foil barcode block (bottom-left)
     ctx.fillStyle = 'rgba(244, 248, 255, 0.88)';
@@ -1930,15 +1930,13 @@ export class PackSkinSynthesizer {
       ctx.fillRect(42 + i * 5.2, h - 188, bw, 46);
     }
 
-    // Right-half rarity drop rate odds table
     ctx.fillStyle = hexToRgba(gold, 0.82);
     ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText('RARITY · DROP ODDS', cx + 26, 152);
+    ctx.fillText('COLLECTOR GUIDE', cx + 26, 152);
     ctx.fillStyle = 'rgba(210, 224, 248, 0.68)';
-    ctx.fillText('CHASE #11    1 / PACK', cx + 26, 178);
-    ctx.fillText('SSR 24K FOIL  5 / 11', cx + 26, 200);
-    ctx.fillText('SR PRISM      5 / 11', cx + 26, 222);
-    ctx.fillText('GEM MT 10 SLAB INCL.', cx + 26, 244);
+    ctx.fillText('TEAR ACROSS TOP', cx + 26, 178);
+    ctx.fillText('FLIP TO REVEAL', cx + 26, 200);
+    ctx.fillText('TAP TO INSPECT', cx + 26, 222);
 
     // Subtle edition emblem stamp on bottom-right
     drawStarDialEmblem(ctx, cx + 124, h - 164, 0.34, accent);
@@ -1948,6 +1946,8 @@ export class PackSkinSynthesizer {
   }
 
   public dispose(): void {
+    this.imgCache.forEach(({ img }) => { img.onload = null; });
+    this.imgCache.clear();
     this.albedoTex.dispose();
     this.normalTex.dispose();
     this.backNormalTex.dispose();
