@@ -17,6 +17,7 @@ import { createCardContext } from './rendererSupport';
 import {
   CARD_GEOMETRY,
   MOTION_PHYSICS,
+  PACK_GEOMETRY,
   SLAB_GEOMETRY,
   STACK_OFFSETS,
   PRINT_INK,
@@ -36,11 +37,13 @@ import {
   createStudioEnvironment,
 } from '../shaders/shadowShaders';
 import { createSilverCrinkleNormalMap } from '../textures/proceduralMaps';
+import { resolvePackFoilEdition } from '../textures/packEditions';
 import { PackSkinSynthesizer } from '../textures/packSkinSynthesizer';
 import { buildCardTextureBundle, type CardTextureBundle } from '../textures/deckArtGenerator';
 import {
   createInitialPackDeformState,
   DeformableFoilPack,
+  stepNitrogenPhysics,
   type PackDeformState,
 } from '../physics/packDeformer';
 import { createGradedAcrylicSlab } from '../physics/gradedSlabBuilder';
@@ -136,6 +139,7 @@ const DEMO_CUES: Record<PackBeat, [seconds: number, stage: number]> = {
 };
 
 export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
+  packId,
   cards,
   packTheme,
   wrapper,
@@ -451,6 +455,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     scene.add(foilPack.root);
 
     let lastBakedGlow = -1;
+    const packEdition = resolvePackFoilEdition(packId, packTheme);
     const renderPackSkin = (glow = 0, fullRebuild = true) => {
       lastBakedGlow = glow;
       const editions = coverEditionsRef.current;
@@ -459,6 +464,8 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       const styleMeta = packSkin.render({
         skin: activeRipVfxRef.current,
         card: coverCard,
+        packId,
+        edition: packEdition,
         theme: packTheme,
         deckCount: wrapperOnly ? Math.min(cards.length, 3) : cards.length,
         glow,
@@ -480,10 +487,24 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     const sim = {
       beat: initialBeat as PackBeat,
       pack: createInitialPackDeformState() as PackDeformState,
-      // 360° Inertial Sealed Pack Orbit Inspection + Cover Edition Carousel
+      // 360° Inertial Sealed Pack Orbit Inspection + Corner Pinch + Cover Edition Carousel
       packOrbitY: 0,
       packOrbitTargetY: 0,
       packOrbitVel: 0,
+      packOrbitX: 0,
+      packOrbitTargetX: 0,
+      cornerGrabbed: false,
+      targetTwist: 0,
+      targetFlex: 0,
+      autoTear: {
+        active: false,
+        elapsed: 0,
+        duration: 0.68,
+        speedHint: 1.0,
+        pullAngleY: 0.25,
+      },
+      lastMistAt: 0,
+      downTime: 0,
       carouselX: 0,
       carouselVx: 0,
       // Climax Hitstop, FOV Punch & Dynamic HDR Flash Point Light
@@ -860,6 +881,14 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       sim.packOrbitY = 0;
       sim.packOrbitTargetY = 0;
       sim.packOrbitVel = 0;
+      sim.packOrbitX = 0;
+      sim.packOrbitTargetX = 0;
+      sim.cornerGrabbed = false;
+      sim.targetTwist = 0;
+      sim.targetFlex = 0;
+      sim.autoTear.active = false;
+      sim.autoTear.elapsed = 0;
+      sim.lastMistAt = 0;
       sim.carouselX = 0;
       sim.carouselVx = 0;
       sim.hitstopLeft = 0;
@@ -971,6 +1000,31 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       }
     };
 
+    const beginAutoTear = (speedHint = 1.0, pullAngleY = 0.25) => {
+      if (sim.beat !== 'sealed' || sim.pack.stripDetached || sim.ripTransitionActive || sim.autoTear.active || wrapperRef.current?.paused) {
+        return;
+      }
+      if (reducedMotion) {
+        executePluggableRip(speedHint, pullAngleY);
+        return;
+      }
+      sim.pointerDown = false;
+      sim.pointerMode = 'none';
+      sim.cornerGrabbed = false;
+      sim.pack.tearDir = 1;
+      sim.packOrbitTargetY = Math.round(sim.packOrbitTargetY / (Math.PI * 2)) * Math.PI * 2;
+      sim.packOrbitTargetX = 0;
+      sim.packOrbitVel = 0;
+      sim.autoTear.active = true;
+      sim.autoTear.elapsed = 0;
+      sim.autoTear.duration = 0.68;
+      sim.autoTear.speedHint = speedHint;
+      sim.autoTear.pullAngleY = pullAngleY;
+      sim.notchSnapped = false;
+      sim.airExhaled = false;
+      if (soundEnabledRef.current) defaultParallaxFoley.playCreak(0.45, -0.35);
+    };
+
     engineApiRef.current = {
       jumpToBeat,
       swipeNext: (dir = 1) => commitSwipe(dir, 0.7),
@@ -978,7 +1032,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       toggleInspect,
       toggleInspectFlip,
       triggerRipNow: () => {
-        if (sim.beat === 'sealed') executePluggableRip(1.1, 0.3);
+        beginAutoTear(1.05, 0.28);
       },
       reseal,
       refreshPackSkin: (slideDir = 0) => {
@@ -1029,27 +1083,41 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       }
     };
 
+    const pointerToPackLocal = (nx: number, ny: number) => {
+      const stageOffsetY = wrapperOnly ? 0.08 : -0.06;
+      const halfHeight = camZ * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const worldX = nx * halfHeight * camera.aspect;
+      const worldY = ny * halfHeight;
+      const facingBack = Math.cos(sim.packOrbitY) < 0;
+      const faceSign: 1 | -1 = facingBack ? -1 : 1;
+      const localX = (worldX / (PACK_GEOMETRY.width * 0.5)) * faceSign;
+      const localY = (worldY - stageOffsetY) / (PACK_GEOMETRY.height * 0.5);
+      return { worldX, worldY, localX, localY, faceSign };
+    };
+
     const onPointerDown = (e: PointerEvent) => {
-      if (!e.isPrimary || e.button !== 0 || (wrapperOnly && sim.pack.stripDetached)) return;
+      if (!e.isPrimary || e.button !== 0 || sim.autoTear.active || (wrapperOnly && sim.pack.stripDetached)) return;
       if ((e.target as HTMLElement)?.closest('button')) return;
       stopDemoOnUserInput();
       const rect = container.getBoundingClientRect();
       const nx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       const ny = -(((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1);
+      const hit = pointerToPackLocal(nx, ny);
       if (wrapperOnly) {
-        const halfHeight = camZ * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-        if (Math.abs(nx * halfHeight * camera.aspect) > 1.28 || Math.abs(ny * halfHeight) > 1.83) return;
+        if (Math.abs(hit.worldX) > 1.28 || Math.abs(hit.worldY) > 1.83) return;
       }
 
+      const now = performance.now();
       sim.pointerDown = true;
       sim.pointerInside = true;
       sim.pointerNdcX = nx;
       sim.pointerNdcY = ny;
       sim.downClientX = e.clientX;
       sim.downClientY = e.clientY;
+      sim.downTime = now;
       sim.lastClientX = e.clientX;
       sim.lastClientY = e.clientY;
-      sim.lastMoveTime = performance.now();
+      sim.lastMoveTime = now;
       sim.velX = 0;
 
       try {
@@ -1059,16 +1127,28 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       }
 
       if (sim.beat === 'sealed') {
-        if (ny > (wrapperOnly ? 0.32 : 0.2) && (wrapperOnly || Math.abs(nx) < 0.65)) {
+        if (hit.localY > 0.56 && (wrapperOnly || Math.abs(hit.localX) < 1.12)) {
           sim.pointerMode = 'tear';
           sim.pack.tearDir = nx > 0.08 ? -1 : 1;
           sim.pack.pinchTension = 0.15;
           if (soundEnabledRef.current) defaultParallaxFoley.playCreak(0.2, nx * 0.4);
+        } else if (Math.abs(hit.localX) > 0.54 || hit.localY < -0.54) {
+          // Corner / rim fingertip pinch grip: flattens edge, pulls diagonal folds & rotates in 3D!
+          sim.pointerMode = 'pack-orbit';
+          sim.cornerGrabbed = true;
+          sim.packOrbitVel = 0;
+          sim.pack.cornerX = clamp(hit.localX, -0.96, 0.96);
+          sim.pack.cornerY = clamp(hit.localY, -0.92, 0.46);
+          sim.pack.cornerPullX = 0;
+          sim.pack.cornerPullY = 0;
+          if (soundEnabledRef.current) defaultParallaxFoley.playCornerPinch(nx * 0.4);
         } else {
-          // Belly press immediately; horizontal drag promotes seamlessly to 360° Pack Orbit Inspection!
+          // Plump nitrogen cushion belly squish (with volume conservation & rebound bounce on release!)
           sim.pointerMode = 'belly';
-          sim.pack.bellyX = clamp(nx * 2.1, -1, 1);
-          sim.pack.bellyY = clamp(ny * 1.8, -1, 1);
+          sim.cornerGrabbed = false;
+          sim.pack.bellyFace = hit.faceSign;
+          sim.pack.bellyX = clamp(hit.localX, -0.84, 0.84);
+          sim.pack.bellyY = clamp(hit.localY, -0.74, 0.58);
           if (soundEnabledRef.current) defaultParallaxFoley.playBellyPress(nx * 0.3);
         }
       } else if (sim.beat === 'silver-mouth') {
@@ -1135,27 +1215,52 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
 
       const totalDx = e.clientX - sim.downClientX;
       const totalDy = e.clientY - sim.downClientY;
+      const hit = pointerToPackLocal(nx, ny);
 
       if (sim.pointerMode === 'belly') {
-        if (Math.abs(totalDx) > 18) {
-          // Promote cleanly to Inertial 360° Foil Pack Spin Inspection!
+        if (Math.abs(totalDx) > 34) {
+          // Promote cleanly to corner-pinched 3D Foil Pack Spin Inspection!
           sim.pointerMode = 'pack-orbit';
+          sim.cornerGrabbed = true;
           sim.packOrbitVel = 0;
+          sim.pack.cornerX = clamp(hit.localX, -0.94, 0.94);
+          sim.pack.cornerY = clamp(hit.localY, -0.88, 0.45);
+          if (soundEnabledRef.current) defaultParallaxFoley.playCornerPinch(nx * 0.35);
         } else {
-          sim.pack.bellyX = clamp(nx * 2.1, -1, 1);
-          sim.pack.bellyY = clamp(ny * 1.8, -1, 1);
+          // Roll the thumb dimple smoothly across the taut nitrogen pillow!
+          sim.pack.bellyX = clamp(hit.localX, -0.84, 0.84);
+          sim.pack.bellyY = clamp(hit.localY, -0.74, 0.58);
+          const stepMag = Math.hypot(dxStep, dyStep);
+          if (stepMag > 2.2 && soundEnabledRef.current) {
+            defaultParallaxFoley.playFoilFlex(clamp(stepMag / 16, 0.2, 0.85), nx * 0.3);
+          }
         }
       } else if (sim.pointerMode === 'pack-orbit') {
-        const dYaw = dxStep * 0.013;
+        const dYaw = dxStep * 0.0135;
+        const dPitch = dyStep * 0.0072;
         sim.packOrbitTargetY += dYaw;
-        sim.packOrbitVel = dYaw * 14;
+        sim.packOrbitVel = dYaw * 15;
+        sim.packOrbitTargetX = clamp(sim.packOrbitTargetX + dPitch, -0.52, 0.52);
+
+        // Drive torsional twist, flexural bend & slight corner tug proportional to drag force!
+        const leverageY = Math.sign(sim.pack.cornerY || 1) * (0.45 + Math.abs(sim.pack.cornerY) * 0.55);
+        sim.targetTwist = clamp(dYaw * 6.5 * -leverageY, -0.34, 0.34);
+        sim.targetFlex = clamp(dPitch * 5.2 + Math.abs(dYaw) * 1.4, -0.24, 0.24);
+        sim.pack.cornerPullX = clamp(sim.pack.cornerPullX * 0.72 + dxStep * 0.0045 * hit.faceSign, -0.14, 0.14);
+        sim.pack.cornerPullY = clamp(sim.pack.cornerPullY * 0.72 - dyStep * 0.0045, -0.14, 0.14);
+
+        const speed = Math.hypot(dxStep, dyStep);
+        if (speed > 4.5 && soundEnabledRef.current) {
+          defaultParallaxFoley.playFoilFlex(clamp(speed / 24, 0.25, 1.0), nx * 0.4);
+        }
       } else if (sim.pointerMode === 'tear' && !sim.pack.stripDetached) {
         if (wrapperOnly && !sim.notchSnapped && Math.abs(totalDx) > 8) sim.pack.tearDir = totalDx < 0 ? -1 : 1;
         const directionalDx = totalDx * sim.pack.tearDir;
-        const chaseAccent = PRINT_INK.vermilion;
+        const chaseAccent = packEdition.accent;
         // Smoothly turn pack back to front face if user spun it before ripping
         const frontSnap = Math.round(sim.packOrbitTargetY / (Math.PI * 2)) * Math.PI * 2;
         sim.packOrbitTargetY = lerp(sim.packOrbitTargetY, frontSnap, 0.32);
+        sim.packOrbitTargetX = lerp(sim.packOrbitTargetX, 0, 0.32);
         sim.packOrbitVel = 0;
 
         if (!sim.notchSnapped) {
@@ -1166,14 +1271,19 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
           if (sim.pack.pinchTension >= 1.0) {
             sim.notchSnapped = true;
             sim.pack.recoilKick = 1.0;
-            sim.pack.tearProgress = 0.05;
-            if (soundEnabledRef.current) defaultParallaxFoley.playNotchSnap(nx * 0.4);
+            sim.pack.tearProgress = 0.06;
+            sim.pack.reboundWave = 0.72;
+            if (soundEnabledRef.current) {
+              defaultParallaxFoley.playNotchSnap(nx * 0.4);
+              defaultParallaxFoley.playAirExhale(nx * 0.35);
+            }
+            sim.airExhaled = true;
           }
         } else {
-          const tearWidthPx = wrapperOnly ? Math.min(150, rect.width * 0.26) : Math.max(150, rect.width * 0.25);
+          const tearWidthPx = wrapperOnly ? Math.min(165, rect.width * 0.28) : Math.max(155, rect.width * 0.26);
           const nextProg = clamp(
-            0.05 + (directionalDx - MOTION_PHYSICS.pinchYieldPx) / tearWidthPx,
-            0.05,
+            0.06 + (directionalDx - MOTION_PHYSICS.pinchYieldPx) / tearWidthPx,
+            0.06,
             1.0,
           );
           if (nextProg > sim.pack.tearProgress) {
@@ -1187,6 +1297,12 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
             if (soundEnabledRef.current) {
               defaultParallaxFoley.playTear(nextProg, (nextProg - 0.5) * sim.pack.tearDir * 0.65);
               defaultParallaxFoley.playTearCharge(nextProg, (nextProg - 0.5) * 0.5);
+              if (sim.pack.airVelocity > 0.08) {
+                defaultParallaxFoley.playNitrogenHiss(
+                  clamp(sim.pack.airVelocity * 1.2, 0.2, 1.0),
+                  (nextProg - 0.5) * sim.pack.tearDir * 0.5,
+                );
+              }
             }
             if (now - sim.lastTearDebrisAt > 55) {
               sim.lastTearDebrisAt = now;
@@ -1195,11 +1311,11 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                 count: 4,
                 dirX: sim.pack.tearDir,
                 isVoxel: activeRipVfxRef.current === 'voxel',
-                colors: [chaseAccent, PRINT_INK.brass, PRINT_INK.paper],
+                colors: [chaseAccent, packEdition.trim, packEdition.paper],
               });
             }
           }
-          if (!sim.airExhaled && sim.pack.tearProgress >= MOTION_PHYSICS.tearAirExhaleAt) {
+          if (!sim.airExhaled && sim.pack.tearProgress >= 0.06) {
             sim.airExhaled = true;
             if (soundEnabledRef.current) defaultParallaxFoley.playAirExhale();
           }
@@ -1243,18 +1359,34 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       cancelHoldTimer();
       const totalDx = e.clientX - sim.downClientX;
       const totalDy = e.clientY - sim.downClientY;
+      const holdMs = performance.now() - sim.downTime;
       const wasTap = e.type === 'pointerup' && Math.hypot(totalDx, totalDy) < 10;
+      const wasQuickTap = wasTap && holdMs < 220;
 
-      if (wrapperOnly && sim.pointerMode === 'belly' && wasTap) {
-        executePluggableRip();
+      if (sim.pointerMode === 'belly') {
+        if (wrapperOnly && wasQuickTap) {
+          beginAutoTear(1.0, 0.25);
+        } else {
+          // Elastic nitrogen cushion rebound pop on release!
+          sim.pack.reboundWave = Math.max(sim.pack.reboundWave, 0.92);
+          if (soundEnabledRef.current) defaultParallaxFoley.playBellyRebound(sim.pointerNdcX * 0.3);
+        }
       } else if (sim.pointerMode === 'pack-orbit') {
-        // Keep inertial spin free so user can inspect the 3D Back Fin Seal & Drop Odds; gentle tap resets front!
-        if (wasTap) {
+        sim.cornerGrabbed = false;
+        sim.targetTwist = 0;
+        sim.targetFlex = 0;
+        sim.packOrbitTargetX = 0;
+        sim.pack.reboundWave = Math.max(sim.pack.reboundWave, 0.52);
+        if (wasQuickTap) {
           sim.packOrbitTargetY = Math.round(sim.packOrbitTargetY / (Math.PI * 2)) * Math.PI * 2;
           sim.packOrbitVel = 0;
+        } else if (soundEnabledRef.current) {
+          defaultParallaxFoley.playBellyRebound(sim.pointerNdcX * 0.35);
         }
       } else if (sim.pointerMode === 'tear' && !sim.pack.stripDetached) {
-        if (wasTap || (e.type === 'pointerup' && (sim.pack.tearProgress > 0.5 || (wrapperOnly && Math.abs(totalDx) > 54)))) {
+        if (wasTap) {
+          beginAutoTear(1.0, 0.28);
+        } else if (e.type === 'pointerup' && (sim.pack.tearProgress > 0.48 || (wrapperOnly && Math.abs(totalDx) > 54))) {
           if (!sim.notchSnapped && soundEnabledRef.current) defaultParallaxFoley.playNotchSnap();
           if (!sim.airExhaled && soundEnabledRef.current) defaultParallaxFoley.playAirExhale();
           sim.notchSnapped = true;
@@ -1540,12 +1672,60 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         sim.tiltX += (tX - sim.tiltX) * tiltAlpha;
         sim.tiltY += (tY - sim.tiltY) * tiltAlpha;
 
-        // 360° Inertial Sealed Pack Spin + Weighted Carousel Edition Spring
+        // 360° Inertial Sealed Pack Spin + 2-Axis Corner Pitch + Weighted Carousel Edition Spring
         if (sim.pointerMode !== 'pack-orbit' && Math.abs(sim.packOrbitVel) > 0.004) {
           sim.packOrbitTargetY += sim.packOrbitVel * dt;
-          sim.packOrbitVel *= Math.exp(-4.8 * dt);
+          sim.packOrbitVel *= Math.exp(-4.6 * dt);
         }
         sim.packOrbitY += (sim.packOrbitTargetY - sim.packOrbitY) * (1 - Math.exp(-dt * 12));
+        sim.packOrbitX += (sim.packOrbitTargetX - sim.packOrbitX) * (1 - Math.exp(-dt * 10));
+        if (sim.pointerMode !== 'pack-orbit') {
+          // Inertial angular momentum subtly twists the taut nitrogen pouch while spinning freely!
+          sim.targetTwist = clamp(-sim.packOrbitVel * 0.045, -0.22, 0.22);
+          sim.targetFlex *= Math.exp(-dt * 8);
+        } else {
+          sim.targetTwist *= Math.exp(-dt * 7);
+          sim.targetFlex *= Math.exp(-dt * 7);
+        }
+
+        // Cinematic Physical Auto-Tear Sequence (click "立即拆包" / quick tap -> visible tear + slow nitrogen exhale!)
+        if (sim.autoTear.active && !sim.pack.stripDetached) {
+          sim.autoTear.elapsed += dt;
+          const u = clamp(sim.autoTear.elapsed / sim.autoTear.duration, 0, 1);
+          const chaseAccent = packEdition.accent;
+          if (u < 0.16) {
+            sim.pack.pinchTension = smoothstep(0, 0.16, u);
+          } else {
+            if (!sim.notchSnapped) {
+              sim.notchSnapped = true;
+              sim.airExhaled = true;
+              sim.pack.pinchTension = 0;
+              sim.pack.recoilKick = 1.0;
+              sim.pack.reboundWave = 0.7;
+              if (soundEnabledRef.current) {
+                defaultParallaxFoley.playNotchSnap(-0.35);
+                defaultParallaxFoley.playAirExhale(-0.2);
+              }
+            }
+            const tearT = (u - 0.16) / 0.84;
+            const easedTear = tearT < 0.5 ? 2 * tearT * tearT : 1 - Math.pow(-2 * tearT + 2, 2) / 2;
+            const nextProg = clamp(0.06 + easedTear * 0.92, 0.06, 0.98);
+            sim.pack.tearProgress = nextProg;
+            vfx.setTearCharge(nextProg, chaseAccent);
+            foilPack.setTearLipGlow(nextProg, chaseAccent);
+            post.setTearCharge(nextProg, chaseAccent);
+            if (Math.abs(nextProg - lastBakedGlow) > 0.12) {
+              renderPackSkin(Math.min(1, nextProg * 1.2), false);
+            }
+            if (soundEnabledRef.current) {
+              defaultParallaxFoley.playTear(nextProg, (nextProg - 0.5) * 0.6);
+            }
+          }
+          if (u >= 1) {
+            sim.autoTear.active = false;
+            executePluggableRip(sim.autoTear.speedHint, sim.autoTear.pullAngleY);
+          }
+        }
 
         const cAcc = -sim.carouselX * 185 - sim.carouselVx * 16;
         sim.carouselVx += cAcc * dt;
@@ -1561,17 +1741,38 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         if (sim.flashIntensity > 0.01) sim.flashIntensity *= Math.exp(-7.5 * dt);
         else sim.flashIntensity = 0;
 
-        // Belly Press, Air Exhale & Mouth Gape
-        const targetBelly = sim.pointerMode === 'belly' ? 1 : 0;
-        if (!demoRunningRef.current) {
-          sim.pack.bellyPress += (targetBelly - sim.pack.bellyPress) * (1 - Math.exp(-dt * 14));
+        // 120Hz Nitrogen Cushion, Corner Pinch, Torsional Twist & Slow Orifice Deflation Physics
+        stepNitrogenPhysics(sim.pack, dt, {
+          targetBelly: demoRunningRef.current ? sim.pack.bellyPress : sim.pointerMode === 'belly' ? 1 : 0,
+          targetCornerPinch: sim.cornerGrabbed ? 1 : 0,
+          targetTwist: sim.targetTwist,
+          targetFlex: sim.targetFlex,
+        });
+
+        // Continuous translucent cold nitrogen vapor mist escaping the active tear seam!
+        if (
+          sim.pack.airVelocity > 0.055 &&
+          !sim.packHiddenByVfx &&
+          foilPack.root.visible &&
+          elapsed - sim.lastMistAt > 0.062
+        ) {
+          sim.lastMistAt = elapsed;
+          const openProg = sim.pack.stripDetached ? 0.5 + Math.sin(elapsed * 9) * 0.35 : sim.pack.tearProgress;
+          const slitX = (sim.pack.tearDir > 0 ? openProg - 0.5 : 0.5 - openProg) * 1.78;
+          const stageOffY = wrapperOnly ? 0.08 : -0.06;
+          vfx.emitNitrogenMist(
+            slitX,
+            stageOffY + PACK_GEOMETRY.tearSeamY + 0.05,
+            0.26,
+            sim.pack.tearDir * 0.45,
+            clamp(sim.pack.airVelocity * 1.35, 0.25, 1.1),
+            sim.pack.stripDetached ? 2 : 3,
+          );
         }
-        const targetAir =
-          sim.pack.tearProgress >= MOTION_PHYSICS.tearAirExhaleAt || sim.pack.stripDetached ? 0.55 : 1.0;
-        sim.pack.airPressure += (targetAir - sim.pack.airPressure) * (1 - Math.exp(-dt * 6.5));
-        const targetGape = sim.pack.stripDetached ? 1.0 : sim.pack.tearProgress * 0.42;
+
+        const targetGape = sim.pack.stripDetached ? 1.0 : sim.pack.tearProgress * 0.48;
         sim.pack.mouthGape += (targetGape - sim.pack.mouthGape) * (1 - Math.exp(-dt * 7.5));
-        foilPack?.updateStripSprings(sim.pack, dt, sim.pointerMode === 'tear');
+        foilPack?.updateStripSprings(sim.pack, dt, sim.pointerMode === 'tear' || sim.autoTear.active);
 
         // Special Rip Transition timers (slash recoil, vortex implode)
         if (sim.ripTransitionActive) {
@@ -1736,6 +1937,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
           const silverMouthTilt = sim.beat === 'silver-mouth' ? 0.14 : 0;
           const packTiltX =
             -sim.tiltY * MOTION_PHYSICS.packRotX +
+            sim.packOrbitX +
             sim.pack.mouthGape * (1 - dropO) * 0.16 +
             silverMouthTilt;
           const packTiltY = sim.tiltX * MOTION_PHYSICS.packRotY + sim.packOrbitY - (wrapperOnly && !reducedMotion ? 0.14 : 0);
@@ -2061,7 +2263,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       envTex.dispose();
       renderer.dispose();
     };
-  }, [cards, initialBeat, packTheme, wrapperOnly, showPhaseHud]);
+  }, [packId, cards, initialBeat, packTheme, wrapperOnly, showPhaseHud]);
 
   useEffect(() => {
     if (demoRunning && initialBeat === 'sealed') engineApiRef.current?.reseal();

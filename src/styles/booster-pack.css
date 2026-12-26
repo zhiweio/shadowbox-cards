@@ -1,0 +1,353 @@
+@layer shadowbox {
+  .booster-pouch-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    container-type: inline-size;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .booster-pouch {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--pack-stock, var(--print-sea));
+    color: var(--pack-trim, var(--print-brass));
+    font: 650 3.1cqw/1 var(--font-mono);
+    letter-spacing: .08em;
+    text-align: center;
+    transition: opacity 240ms var(--ease-out);
+  }
+
+  .booster-pouch-wrap[data-ready-3d='true'] .booster-pouch {
+    opacity: 0;
+  }
+
+  /* Sculpted Mylar pillow volume using layered soft inset shadows (flat-ink compliant) */
+  .booster-pouch::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow:
+      inset 5.5cqw 0 7.5cqw -2.5cqw rgb(4 15 44 / 52%),
+      inset -5.5cqw 0 7.5cqw -2.5cqw rgb(4 15 44 / 52%),
+      inset 0 8cqw 7cqw -5cqw rgb(255 255 255 / 24%),
+      inset 0 -7cqw 7cqw -4cqw rgb(4 15 44 / 42%),
+      inset 0 0 0 .45cqw rgb(255 245 215 / 18%);
+  }
+
+  .booster-astro {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .booster-pouch .booster-portrait {
+    position: absolute;
+    inset: 15.8% 5.5% 22.8%;
+    z-index: 1;
+    background: transparent;
+  }
+
+  .booster-pouch[data-skin='classic'] .booster-portrait {
+    inset: 12.2% 0 13.8%;
+    background: var(--print-sea) url('../assets/pack-seal.svg') center / cover;
+  }
+
+  .booster-pouch .booster-portrait img {
+    object-fit: cover;
+    object-position: center 16%;
+  }
+
+  .booster-pouch .booster-frame {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .booster-pouch .booster-series,
+  .booster-pouch .booster-stamp,
+  .booster-pouch .booster-wax,
+  .booster-pouch strong,
+  .booster-pouch small {
+    position: absolute;
+    z-index: 3;
+  }
+
+  .booster-pouch .booster-series {
+    inset-inline: 8%;
+    top: 10.6%;
+    color: var(--pack-plate-ink, var(--print-paper));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .booster-pouch-wrap[data-edition='ivory-atelier'] .booster-series {
+    color: var(--pack-plate-fill);
+  }
+
+  .booster-pouch .booster-stamp {
+    inset: 18.8% 8.5% auto auto;
+    width: 11.2%;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    color: var(--pack-paper, var(--print-paper));
+    background: var(--pack-accent, var(--print-wax));
+    box-shadow: 0 0 0 .5cqw var(--pack-trim, var(--print-brass)), inset 0 0 0 .45cqw var(--pack-plate-fill, var(--print-sea));
+    font: 700 6.2cqw/1 var(--font-display);
+  }
+
+  .booster-pouch[data-skin='voxel'] .booster-stamp {
+    color: var(--pack-plate-fill, var(--print-sea));
+    background: var(--pack-paper, var(--print-paper));
+  }
+
+  .booster-pouch[data-skin='lightning'] .booster-stamp {
+    color: var(--pack-plate-fill, var(--print-sea));
+    background: var(--pack-trim, var(--print-brass));
+    transform: rotate(45deg);
+  }
+
+  .booster-pouch[data-skin='lightning'] .booster-stamp span {
+    transform: rotate(-45deg);
+  }
+
+  .booster-pouch .booster-wax {
+    left: 50%;
+    top: 63.4%;
+    transform: translate(-50%, -50%);
+    width: 22%;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-pill);
+    background: var(--pack-accent, var(--print-wax));
+    color: var(--pack-paper, var(--print-paper));
+    box-shadow:
+      0 1cqw 2.4cqw rgb(6 16 44 / 45%),
+      inset 0 0 0 1.1cqw var(--pack-trim, var(--print-brass)),
+      inset 0 0 0 1.8cqw var(--pack-accent, var(--print-wax)),
+      inset 0 0 0 2.1cqw rgb(255 240 198 / 65%);
+    font: 800 3.2cqw/1 var(--font-display);
+    letter-spacing: .04em;
+  }
+
+  .booster-pouch .booster-nameplate {
+    position: absolute;
+    inset: auto 0 9.1% 0;
+    height: 14%;
+    z-index: 2;
+    background: var(--pack-plate-fill, var(--print-sea));
+    border-top: .45cqw solid var(--pack-trim, var(--print-brass));
+    box-shadow: inset 0 .7cqw 0 0 var(--pack-plate-fill, var(--print-sea)), inset 0 .95cqw 0 0 var(--pack-trim, var(--print-brass));
+  }
+
+  .booster-pouch[data-skin='classic'] .booster-nameplate {
+    height: 6.2%;
+    border-top: none;
+    box-shadow: none;
+  }
+
+  .booster-pouch strong {
+    inset-inline: 8%;
+    top: 78.6%;
+    font: 700 6.4cqw/1.15 var(--font-display);
+    color: var(--pack-plate-ink, var(--print-paper));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .booster-pouch small {
+    inset-inline: 8%;
+    top: 84.9%;
+    font-size: 3cqw;
+    letter-spacing: .14em;
+    color: var(--pack-plate-sub, var(--print-brass));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .booster-pouch[data-skin='classic'] strong {
+    display: none;
+  }
+
+  .booster-pouch[data-skin='classic'] small {
+    top: 86.2%;
+    color: var(--print-paper);
+    font-size: 2.8cqw;
+  }
+
+  /* Photorealistic 3D PBR WebGL rendered booster pack layer */
+  .booster-3d-img {
+    position: absolute;
+    top: -3.55%;
+    left: -4.95%;
+    width: 109.9%;
+    height: 107.1%;
+    max-width: none;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 260ms var(--ease-out);
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+
+  .booster-pouch-wrap[data-ready-3d='true'] .booster-3d-img {
+    opacity: 1;
+  }
+
+  /* Live dynamic foil specular sheen band coupled to pointer tilt */
+  .booster-sheen {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    overflow: hidden;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+
+  .booster-sheen[data-masked-3d='true'] {
+    inset: auto;
+    top: -3.55%;
+    left: -4.95%;
+    width: 109.9%;
+    height: 107.1%;
+    mask-size: contain;
+    -webkit-mask-size: contain;
+    mask-position: center;
+    -webkit-mask-position: center;
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+  }
+
+  .booster-sheen::before,
+  .booster-sheen::after {
+    content: '';
+    position: absolute;
+    top: -38%;
+    left: 42%;
+    height: 176%;
+    pointer-events: none;
+    opacity: 0;
+    transition: transform 190ms ease-out, opacity 240ms var(--ease-out);
+  }
+
+  .booster-sheen::before {
+    width: 14%;
+    background: var(--print-paper);
+    filter: blur(8px);
+    transform: translateX(calc(var(--tilt-x, 0) * -360% + var(--tilt-y, 0) * 140%)) rotate(24deg);
+  }
+
+  .booster-sheen::after {
+    width: 6%;
+    left: 56%;
+    background: var(--print-brass);
+    filter: blur(6px);
+    transform: translateX(calc(var(--tilt-x, 0) * -420% + var(--tilt-y, 0) * 165%)) rotate(24deg);
+  }
+
+  .booster-pouch-wrap[data-tilting='true'] .booster-sheen::before {
+    opacity: .34;
+  }
+
+  .booster-pouch-wrap[data-tilting='true'] .booster-sheen::after {
+    opacity: .26;
+  }
+
+  /* Tear-seam anticipation shimmer when hovering "拆包" */
+  .booster-seam-glint {
+    position: absolute;
+    left: -20%;
+    top: 13.7%;
+    width: 36%;
+    height: 1.6%;
+    border-radius: var(--radius-pill);
+    background: var(--print-brass);
+    filter: blur(2.5px);
+    opacity: 0;
+    transform: translateX(-110%);
+    pointer-events: none;
+  }
+
+  @keyframes booster-seam-sweep {
+    0% {
+      opacity: 0;
+      transform: translateX(-80%);
+    }
+    28% {
+      opacity: .92;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(420%);
+    }
+  }
+
+  @keyframes booster-glint-sweep {
+    0% {
+      opacity: 0;
+      transform: translateX(-620%) rotate(24deg);
+    }
+    38% {
+      opacity: .42;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(620%) rotate(24deg);
+    }
+  }
+
+  /* PackRoom fallback effect stamp overrides preserved */
+  [data-effect='crystal'] .booster-stamp,
+  [data-effect='classic'] .booster-stamp {
+    border-radius: var(--radius-pill);
+    outline: .4cqw solid var(--print-brass);
+    outline-offset: -1.4cqw;
+  }
+
+  [data-effect='voxel'] .booster-stamp {
+    color: var(--print-sea);
+    background: var(--print-paper);
+  }
+
+  [data-effect='vortex'] .booster-stamp,
+  [data-effect='classic'] .booster-stamp {
+    color: var(--print-brass);
+    background: var(--print-sea);
+  }
+
+  [data-effect='lightning'] .booster-stamp {
+    color: var(--print-sea);
+    background: var(--print-brass);
+    transform: rotate(45deg);
+  }
+
+  [data-effect='lightning'] .booster-stamp span {
+    transform: rotate(-45deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .booster-pouch,
+    .booster-3d-img,
+    .booster-sheen::before,
+    .booster-sheen::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}

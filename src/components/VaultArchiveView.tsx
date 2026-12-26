@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Check, ChevronDown, Heart, Layers, Package, Search, Sliders, X } from './Icons';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { BookOpen, Check, ChevronDown, Heart, Layers, Package, Search, Sliders, Sparkle, X } from './Icons';
 import { GlassButton, GlassCounter, GlassTabs } from '@/components/liquid-glass';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { GlassSelect } from '@/components/liquid-glass/glass-select';
@@ -28,6 +28,7 @@ import {
 import type { ParallaxPackId } from '@/lib/parallax-cards/presets/sevenPacksCatalog';
 import type { CardRarity, ParallaxCardItem } from '@/lib/parallax-cards/types';
 import { splitCardTitle } from '@/lib/typography';
+import { BoosterPackObject } from './BoosterPackObject';
 import { ProgressiveThumb } from './ProgressiveThumb';
 import '@/styles/album.css';
 
@@ -89,6 +90,25 @@ function AlbumSeal({ count }: { count: number }) {
   );
 }
 
+function PackShelfOrbit() {
+  return (
+    <svg className="album-pack-orbit" viewBox="0 0 320 320" fill="none" stroke="currentColor" aria-hidden="true">
+      <g transform="translate(160 160)">
+        <g opacity=".34">
+          <circle r="134" />
+          <circle r="142" strokeWidth=".65" />
+          <circle r="126" strokeDasharray="1 6" />
+          <ellipse rx="154" ry="52" transform="rotate(-24)" />
+        </g>
+        <g fill="var(--print-brass)" stroke="var(--print-paper)" strokeWidth="1.2">
+          <path d="M-112-86l2.5 11 10 2.5-10 2.5-2.5 11-2.5-11-10-2.5 10-2.5z" />
+          <path d="M116 64l2 8.5 8 2-8 2-2 8.5-2-8.5-8-2 8-2z" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 function AlbumPack({ pack, current, count, preview, open }: {
   pack: EnrichedPackEntry;
   current: boolean;
@@ -98,21 +118,78 @@ function AlbumPack({ pack, current, count, preview, open }: {
 }) {
   const name = editionName(pack.id);
   const complete = count === pack.cards.length;
+  const stageRef = useRef<HTMLSpanElement>(null);
+  const frameRef = useRef(0);
+  const [tilting, setTilting] = useState(false);
+
+  useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
+
+  function handlePointerMove(event: PointerEvent<HTMLSpanElement>) {
+    if (event.pointerType === 'touch' || event.buttons) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const node = stageRef.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    const x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
+    const y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1));
+    if (!tilting) setTilting(true);
+    cancelAnimationFrame(frameRef.current);
+    frameRef.current = requestAnimationFrame(() => {
+      node.style.setProperty('--tilt-x', x.toFixed(3));
+      node.style.setProperty('--tilt-y', y.toFixed(3));
+    });
+  }
+
+  function resetTilt() {
+    cancelAnimationFrame(frameRef.current);
+    setTilting(false);
+    const node = stageRef.current;
+    if (!node) return;
+    node.style.setProperty('--tilt-x', '0');
+    node.style.setProperty('--tilt-y', '0');
+  }
+
   return (
-    <article className="album-pack">
+    <article
+      className="album-pack"
+      data-current={current || undefined}
+      data-complete={complete || undefined}
+    >
       <button type="button" className="album-preview" onClick={preview} aria-label={`查看套组 ${name}`}>
-        <span className="album-fan" aria-hidden="true">
-          {pack.previewCovers.map((src, i) => (
-            <ProgressiveThumb className="album-print" key={i} src={src} alt="" />
-          ))}
+        <span
+          ref={stageRef}
+          className="album-pack-stage"
+          data-tilting={tilting}
+          aria-hidden="true"
+          onPointerMove={handlePointerMove}
+          onPointerLeave={resetTilt}
+          onPointerCancel={resetTilt}
+        >
+          {current && <PackShelfOrbit />}
+          <span className="album-pack-shadow" />
+          <span className="album-pack-rig">
+            <BoosterPackObject
+              pack={pack}
+              size="tile"
+              cardCount={pack.cards.length}
+              render3d
+              interactiveSheen
+              tilting={tilting}
+            />
+          </span>
         </span>
         <span className="album-pack-title">
-          {name}
-          {current && <span>当前</span>}
+          <span className="album-pack-name">{name}</span>
+          {current && <span className="album-pack-badge">当前</span>}
         </span>
         <span className="album-pack-progress">
-          <span aria-hidden="true"><span style={{ width: `${count / pack.cards.length * 100}%` }} /></span>
-          {complete ? '已集齐' : `${count} / ${pack.cards.length} 张`}
+          <span className="album-pack-bar" aria-hidden="true">
+            <span style={{ width: `${(count / pack.cards.length) * 100}%` }} />
+          </span>
+          <span className="album-pack-count">
+            {complete && <Sparkle variant="fill" size={13} />}
+            {complete ? '已集齐' : `${count} / ${pack.cards.length} 张`}
+          </span>
         </span>
       </button>
       <GlassButton size="sm" icon={<Package />} iconPosition="start"

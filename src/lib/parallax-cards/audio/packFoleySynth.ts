@@ -16,6 +16,8 @@ export class ParallaxFoleySynth {
   private lastCreakAt = 0;
   private lastTearAt = 0;
   private lastSlideAt = 0;
+  private lastFlexAt = 0;
+  private lastHissAt = 0;
 
   public isMuted(): boolean {
     return this.muted;
@@ -176,22 +178,79 @@ export class ParallaxFoleySynth {
     osc.stop(t0 + dur + 0.02);
   }
 
-  /** 1. Belly press — hollow Mylar pillow crinkle + soft air thump */
+  /** 1. Belly press — hollow nitrogen-filled Mylar pillow crinkle + soft pneumatic thump */
   public playBellyPress(pan = 0): void {
     this.playFilteredNoise({
-      freq: 2800,
-      freqEnd: 2100,
-      q: 3.2,
-      duration: 0.072,
-      gain: 0.22,
+      freq: 2900,
+      freqEnd: 2050,
+      q: 3.0,
+      duration: 0.088,
+      gain: 0.24,
       pan,
     });
     this.playTone({
-      freq: 145,
-      freqEnd: 88,
+      freq: 158,
+      freqEnd: 92,
       type: 'sine',
-      duration: 0.065,
-      gain: 0.12,
+      duration: 0.08,
+      gain: 0.14,
+      pan,
+    });
+  }
+
+  /** 1b. Belly release rebound — elastic nitrogen cushion bounce-back pop */
+  public playBellyRebound(pan = 0): void {
+    this.playFilteredNoise({
+      freq: 2250,
+      freqEnd: 3150,
+      q: 3.4,
+      duration: 0.068,
+      gain: 0.15,
+      attack: 0.008,
+      pan,
+    });
+    this.playTone({
+      freq: 108,
+      freqEnd: 164,
+      type: 'sine',
+      duration: 0.075,
+      gain: 0.09,
+      pan,
+    });
+  }
+
+  /** 1c. Corner fingertip pinch — crisp Mylar edge crimp crinkle */
+  public playCornerPinch(pan = 0): void {
+    this.playFilteredNoise({
+      freq: 4600,
+      freqEnd: 3100,
+      q: 3.8,
+      duration: 0.052,
+      gain: 0.19,
+      pan,
+    });
+    this.playTone({
+      freq: 420,
+      freqEnd: 260,
+      type: 'triangle',
+      duration: 0.036,
+      gain: 0.06,
+      pan,
+    });
+  }
+
+  /** 1d. Continuous Mylar flex / squish rustle while twisting or rolling thumb on taut pillow */
+  public playFoilFlex(intensity = 0.5, pan = 0): void {
+    const now = performance.now();
+    if (now - this.lastFlexAt < 68) return;
+    this.lastFlexAt = now;
+    const s = Math.max(0.15, Math.min(1, intensity));
+    this.playFilteredNoise({
+      freq: 3100 + s * 1700,
+      freqEnd: 2400 + s * 1100,
+      q: 4.0,
+      duration: 0.048,
+      gain: 0.075 + s * 0.09,
       pan,
     });
   }
@@ -248,15 +307,44 @@ export class ParallaxFoleySynth {
     });
   }
 
-  /** 5. Air exhale — soft sealed-pillow decompression whoosh at tearProgress >= 0.16 */
+  /** 5. Nitrogen exhale — sustained pressurized gas decompression hiss sweeping gently down */
   public playAirExhale(pan = 0): void {
+    // High breathy initial orifice hiss
     this.playFilteredNoise({
-      freq: 1200,
-      freqEnd: 680,
-      q: 1.4,
-      duration: 0.14,
-      gain: 0.22,
-      attack: 0.018,
+      freq: 2700,
+      freqEnd: 920,
+      q: 1.5,
+      duration: 0.78,
+      gain: 0.2,
+      attack: 0.025,
+      pan,
+    });
+    // Low pillow body sigh as taut Mylar relaxes
+    this.playFilteredNoise({
+      freq: 980,
+      freqEnd: 460,
+      q: 1.1,
+      duration: 0.96,
+      gain: 0.16,
+      attack: 0.06,
+      delay: 0.04,
+      pan,
+    });
+  }
+
+  /** 5b. Continuous nitrogen leak micro-hiss modulated by active deflation velocity */
+  public playNitrogenHiss(intensity = 0.5, pan = 0): void {
+    const now = performance.now();
+    if (now - this.lastHissAt < 110) return;
+    this.lastHissAt = now;
+    const s = Math.max(0.1, Math.min(1, intensity));
+    this.playFilteredNoise({
+      freq: 1500 + s * 1650,
+      freqEnd: 780 + s * 620,
+      q: 1.6,
+      duration: 0.22,
+      gain: 0.065 + s * 0.11,
+      attack: 0.02,
       pan,
     });
   }

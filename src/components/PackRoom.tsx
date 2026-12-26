@@ -32,12 +32,12 @@ interface PackRoomProps extends ParallaxPackExperienceProps {
 }
 
 const effects = {
-  slash: { name: '刀光', ms: 590 },
-  lightning: { name: '雷霆', ms: 730 },
-  voxel: { name: '像素', ms: 1040 },
-  crystal: { name: '晶碎', ms: 790 },
-  vortex: { name: '星门', ms: 830 },
-  classic: { name: '撕条', ms: 540 },
+  slash: { name: '刀光', ms: 620 },
+  lightning: { name: '雷霆', ms: 760 },
+  voxel: { name: '像素', ms: 1060 },
+  crystal: { name: '晶碎', ms: 820 },
+  vortex: { name: '星门', ms: 860 },
+  classic: { name: '撕条', ms: 960 },
 };
 
 const demoStages: Record<PackBeat, string> = {
@@ -88,6 +88,7 @@ export function PackRoom({
   const [effectId, setEffectId] = useState<RipVfxArchetype>(theme.defaultRipVfx ?? 'slash');
   const effect = ripVfx ?? effectId;
   const [fallback, setFallback] = useState(false);
+  const [openingRip, setOpeningRip] = useState(false);
   const [draw, setDraw] = useState<DrawResult | null>(null);
   const [dealt, setDealt] = useState(false);
   const [replay, setReplay] = useState(false);
@@ -96,7 +97,7 @@ export function PackRoom({
   const demoRunning = autoplay || startingBeat !== 'sealed';
   const controls = useRef<{ open: () => void; reset: () => void } | null>(null);
   const fallbackDrag = useRef<number | null>(null);
-  const sealed = !draw && !replay;
+  const sealed = !draw && !replay && !openingRip;
   const collected = cards.filter(card => owned.has(cardKey(card))).length;
   const beforeDraw = collected - (draw?.newCards.length ?? 0);
   const wishing = cards.some(card => favorites.has(cardKey(card)) && !owned.has(cardKey(card)));
@@ -122,6 +123,7 @@ export function PackRoom({
 
   function beginDraw() {
     if (draw || demoRunning) return;
+    setOpeningRip(false);
     const drawn = drawPack(cards);
     const result = collectPack(drawn);
     for (const card of drawn) {
@@ -132,17 +134,19 @@ export function PackRoom({
   }
 
   function open() {
-    if (draw || demoRunning) return;
+    if (draw || openingRip || demoRunning) return;
     if (fallback || !controls.current) {
       if (soundEnabled) defaultParallaxFoley.playStripOff();
       beginDraw();
     } else {
+      setOpeningRip(true);
       controls.current.open();
     }
   }
 
   function reset(reopen: boolean) {
     controls.current?.reset();
+    setOpeningRip(false);
     setDraw(null);
     setDealt(false);
     setReplay(reopen);
@@ -224,12 +228,13 @@ export function PackRoom({
               </button>
             ) : (
               <ParallaxPackExperience key={demoRunning ? 'demo' : 'game'}
+                packId={packId}
                 cards={demoRunning ? demo.cards : cards} packTheme={demoRunning ? demo.theme : theme}
                 studioTheme={studioTheme} renderMode={renderMode} gyroEnabled={gyroEnabled}
                 showTypography={showTypography} soundEnabled={soundEnabled} hideChrome showPhaseHud={false}
                 ripVfx={effect} initialBeat={startingBeat} demoRunning={demoRunning} onDemoRunningChange={changeDemo}
                 onBeatChange={setDemoBeat} enableFakeoutUpgrade={enableFakeoutUpgrade}
-                onWebGLUnavailable={() => { setFallback(true); changeDemo(false); }}
+                onWebGLUnavailable={() => { setOpeningRip(false); setFallback(true); changeDemo(false); }}
                 wrapper={demoRunning ? undefined : { controlsRef: controls, onRip: beginDraw, coverIndex, paused: dealt }}
               />
             )}
@@ -335,8 +340,8 @@ export function PackRoom({
                 )}
               </div>
               <p className="pack-hint">
-                {wishing && sealed ? <><Heart size={15} variant="fill" trigger="parent" />横划封口拆包，心愿卡更容易抽中</>
-                  : fallback ? '横划或点按卡包拆开' : '横划封口拆包，拖动包身旋转'}
+                {wishing && sealed ? <><Heart size={15} variant="fill" trigger="parent" />横划封口撕开，按压包身或捏住边角旋转</>
+                  : fallback ? '横划或点按卡包拆开' : '横划封口撕开，按压包身或捏住边角旋转'}
               </p>
             </div>
           </div>

@@ -14,6 +14,7 @@
 
 import * as THREE from 'three';
 import { MOTION_PHYSICS, PACK_GEOMETRY } from '../tokens/motionTokens';
+import type { PackFoilEdition } from '../textures/packEditions';
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -45,40 +46,54 @@ export function buildUnevenTearProfile(segX = PACK_GEOMETRY.segX): Float32Array 
   return arr;
 }
 
-/** Sculpted commercial pillow inflation profile + physical 44-tooth crimp corrugation + waist pinch */
+/** Sculpted commercial nitrogen-filled pillow inflation profile + physical 44-tooth crimp corrugation + waist pinch */
 export function samplePackPillowProfile(
   u: number,
   v: number,
   airPressure: number,
-): { z: number; waistScale: number } {
+): { z: number; waistScale: number; midMask: number; cardCore: number } {
   const uc = clamp(u, 0, 1);
   const vc = clamp(v, 0, 1);
 
-  const crimpBot = smoothstep(0.075, 0.145, vc);
-  const crimpTop = 1 - smoothstep(0.835, 0.915, vc);
+  const crimpBot = smoothstep(0.072, 0.142, vc);
+  const crimpTop = 1 - smoothstep(0.838, 0.916, vc);
   const midMask = crimpBot * crimpTop;
 
   const sx = Math.sin(Math.PI * uc);
-  const sy = Math.sin(Math.PI * clamp((vc - 0.075) / 0.84, 0, 1));
+  const sy = Math.sin(Math.PI * clamp((vc - 0.072) / 0.844, 0, 1));
   const pillow =
-    Math.pow(Math.max(0, sx), 0.72) *
-    Math.pow(Math.max(0, sy), 0.54) *
-    0.205 *
+    Math.pow(Math.max(0, sx), 0.66) *
+    Math.pow(Math.max(0, sy), 0.5) *
+    0.242 *
     midMask *
     airPressure;
 
+  // Nested rigid card stack silhouette softly revealed as nitrogen slowly leaks out
+  const cardU = smoothstep(0.08, 0.15, uc) * (1 - smoothstep(0.85, 0.92, uc));
+  const cardV = smoothstep(0.125, 0.19, vc) * (1 - smoothstep(0.75, 0.82, vc));
+  const cardCore = cardU * cardV * 0.048;
+
+  // Smooth max between inflated nitrogen cushion and internal rigid card stack
+  const deflateFactor = clamp(1 - airPressure, 0, 1);
+  const slackPleat =
+    deflateFactor *
+    midMask *
+    (1 - cardU * cardV * 0.72) *
+    (Math.sin(uc * Math.PI * 7 + vc * 5.2) * 0.0085 + Math.cos(vc * Math.PI * 9 - uc * 4.0) * 0.006);
+
   // Real 3D physical crimp ridge wave at top & bottom heat-seal bands!
   const crimpBand = Math.max(1 - smoothstep(0.06, 0.105, vc), smoothstep(0.895, 0.94, vc));
-  const crimpRidge = Math.cos(uc * PACK_GEOMETRY.teethCount * Math.PI * 2) * 0.009 * crimpBand;
+  const crimpRidge = Math.cos(uc * PACK_GEOMETRY.teethCount * Math.PI * 2) * 0.0095 * crimpBand;
 
   // Subtle side-seam tension micro-wave
-  const edgeWave = Math.sin(vc * Math.PI * 5 + 0.6) * 0.003 * (1 - sx) * midMask;
+  const edgeWave = Math.sin(vc * Math.PI * 5 + 0.6) * 0.0032 * (1 - sx) * midMask;
 
-  // Authentic 2.2% hourglass waist pinch along mid-height
+  // Authentic hourglass waist pinch — tauter when inflated, relaxes slightly when deflated
   const waistScale =
-    1 - 0.022 * Math.sin(Math.PI * clamp((vc - 0.08) / 0.84, 0, 1)) * midMask;
+    1 - (0.02 + 0.008 * airPressure) * Math.sin(Math.PI * clamp((vc - 0.08) / 0.84, 0, 1)) * midMask;
 
-  return { z: 0.011 + pillow + crimpRidge + edgeWave, waistScale };
+  const cushionZ = Math.max(pillow, cardCore + pillow * 0.42);
+  return { z: 0.011 + cushionZ + slackPleat + crimpRidge + edgeWave, waistScale, midMask, cardCore };
 }
 
 /** Backwards-compatible scalar pillow helper */
@@ -88,10 +103,24 @@ export function samplePackPillowZ(u: number, v: number, airPressure: number): nu
 
 export interface PackDeformState {
   airPressure: number;
+  airVelocity: number;
   mouthGape: number;
   bellyPress: number;
+  bellyPressVel: number;
+  bellyFace: 1 | -1;
   bellyX: number;
   bellyY: number;
+  reboundWave: number;
+  cornerPinch: number;
+  cornerPinchVel: number;
+  cornerX: number;
+  cornerY: number;
+  cornerPullX: number;
+  cornerPullY: number;
+  twistAngle: number;
+  twistVel: number;
+  flexBend: number;
+  flexVel: number;
   pinchTension: number;
   tearProgress: number;
   tearDir: 1 | -1;
@@ -113,10 +142,24 @@ export interface PackDeformState {
 export function createInitialPackDeformState(): PackDeformState {
   return {
     airPressure: 1.0,
+    airVelocity: 0.0,
     mouthGape: 0.0,
     bellyPress: 0.0,
+    bellyPressVel: 0.0,
+    bellyFace: 1,
     bellyX: 0,
     bellyY: 0,
+    reboundWave: 0.0,
+    cornerPinch: 0.0,
+    cornerPinchVel: 0.0,
+    cornerX: 0.72,
+    cornerY: -0.68,
+    cornerPullX: 0,
+    cornerPullY: 0,
+    twistAngle: 0,
+    twistVel: 0,
+    flexBend: 0,
+    flexVel: 0,
     pinchTension: 0,
     tearProgress: 0,
     tearDir: 1,
@@ -134,6 +177,75 @@ export function createInitialPackDeformState(): PackDeformState {
     stripSpin: 0,
     recoilKick: 0,
   };
+}
+
+export interface NitrogenPhysicsInput {
+  targetBelly: number;
+  targetCornerPinch: number;
+  targetTwist: number;
+  targetFlex: number;
+  allowDeflate?: boolean;
+}
+
+/** 120Hz damped pneumatic cushion, corner pinch, torsional twist & slow nitrogen deflation integrator */
+export function stepNitrogenPhysics(
+  state: PackDeformState,
+  dt: number,
+  input: NitrogenPhysicsInput,
+): void {
+  // Elastic pneumatic belly spring (fast responsive squeeze, juicy 1.5-cycle rebound bounce on release!)
+  const bellyK = input.targetBelly > 0.05 ? 310 : 340;
+  const bellyC = input.targetBelly > 0.05 ? 24 : 13.5;
+  const bAcc = bellyK * (input.targetBelly - state.bellyPress) - bellyC * state.bellyPressVel;
+  state.bellyPressVel += bAcc * dt;
+  state.bellyPress = clamp(state.bellyPress + state.bellyPressVel * dt, -0.34, 1.18);
+
+  // Corner fingertip pinch spring
+  const cpAcc = 270 * (input.targetCornerPinch - state.cornerPinch) - 20 * state.cornerPinchVel;
+  state.cornerPinchVel += cpAcc * dt;
+  state.cornerPinch = clamp(state.cornerPinch + state.cornerPinchVel * dt, 0, 1.15);
+
+  if (input.targetCornerPinch < 0.05) {
+    const pullDecay = Math.exp(-dt * 12);
+    state.cornerPullX *= pullDecay;
+    state.cornerPullY *= pullDecay;
+  }
+
+  // Torsional Mylar twist spring driven by rotational drag / inertia
+  const twAcc = 185 * (input.targetTwist - state.twistAngle) - 13.5 * state.twistVel;
+  state.twistVel += twAcc * dt;
+  state.twistAngle = clamp(state.twistAngle + state.twistVel * dt, -0.42, 0.42);
+
+  // Flexural bow spring
+  const flAcc = 170 * (input.targetFlex - state.flexBend) - 12.5 * state.flexVel;
+  state.flexVel += flAcc * dt;
+  state.flexBend = clamp(state.flexBend + state.flexVel * dt, -0.35, 0.35);
+
+  // Pneumatic surface rebound wave decay
+  if (state.reboundWave > 0.002) {
+    state.reboundWave *= Math.exp(-dt * 4.8);
+  } else {
+    state.reboundWave = 0;
+  }
+
+  // Realistic orifice nitrogen decompression: slow steady hiss as tear opens, sighing down to 0.18
+  const allowDeflate = input.allowDeflate !== false;
+  const isPunctured = allowDeflate && (state.tearProgress >= 0.055 || state.stripDetached);
+  if (isPunctured) {
+    const airFloor = 0.18;
+    const excess = Math.max(0, state.airPressure - airFloor);
+    const orifice = state.stripDetached
+      ? 1.0
+      : 0.22 + smoothstep(0.055, 0.96, state.tearProgress) * 0.78;
+    // Pressurized nitrogen bleeds gradually (~1.6–2.4s full exhale so deflation is unmistakably tactile!)
+    const leakRate = excess * (0.48 + orifice * 1.18);
+    state.airPressure = Math.max(airFloor, state.airPressure - leakRate * dt);
+    state.airVelocity = leakRate;
+  } else {
+    // Sealed taut nitrogen cushion recovers slowly if tear was abandoned before puncture
+    state.airPressure += (1.0 - state.airPressure) * (1 - Math.exp(-dt * 5.0));
+    state.airVelocity *= Math.exp(-dt * 10);
+  }
 }
 
 interface SheetGeoData {
@@ -390,13 +502,29 @@ export class DeformableFoilPack {
     this.updateGeometry(createInitialPackDeformState(), 0);
   }
 
-  public setVisualStyle(opts: { backFinHex?: string; emissiveIntensity?: number }): void {
+  public setVisualStyle(opts: {
+    backFinHex?: string;
+    emissiveIntensity?: number;
+    pbr?: PackFoilEdition['pbr'];
+  }): void {
     if (opts.backFinHex) {
-      // Lift dark base slightly toward metallic satin so the 3D back fin flap catches crisp specular highlights!
-      this.backFinMat.color.set(opts.backFinHex).lerp(new THREE.Color('#5a6782'), 0.34);
+      this.backFinMat.color.set(opts.backFinHex).lerp(new THREE.Color('#64708a'), 0.22);
     }
     if (opts.emissiveIntensity !== undefined) {
       this.frontMat.emissiveIntensity = opts.emissiveIntensity;
+    }
+    if (opts.pbr) {
+      this.frontMat.clearcoat = opts.pbr.clearcoat;
+      this.frontMat.clearcoatRoughness = opts.pbr.clearcoatRoughness;
+      this.frontMat.iridescence = opts.pbr.iridescence;
+      this.frontMat.iridescenceThicknessMinimum = opts.pbr.iriMin;
+      this.frontMat.iridescenceThicknessMaximum = opts.pbr.iriMax;
+      this.frontMat.envMapIntensity = opts.pbr.envIntensity;
+
+      this.backMat.clearcoat = opts.pbr.clearcoat;
+      this.backMat.clearcoatRoughness = opts.pbr.clearcoatRoughness;
+      this.backMat.iridescence = opts.pbr.iridescence * 0.72;
+      this.backMat.envMapIntensity = opts.pbr.envIntensity * 0.95;
     }
   }
 
@@ -454,9 +582,17 @@ export class DeformableFoilPack {
     const { width, height, segX, segYBody, segYStrip } = PACK_GEOMETRY;
     const bx = state.bellyX * (width * 0.44);
     const by = state.bellyY * (height * 0.36);
+    const gx = state.cornerX * (width * 0.46);
+    const gy = state.cornerY * (height * 0.42);
 
     const notchX = state.tearDir > 0 ? -width * 0.5 : width * 0.5;
     const notchY = PACK_GEOMETRY.tearSeamY;
+
+    // Global internal nitrogen pressure spike when belly is pressed or corner pinched
+    const pressureSurge =
+      (Math.max(0, state.bellyPress) * 0.16 + state.cornerPinch * 0.08) * state.airPressure;
+    const twistAmt = state.twistAngle;
+    const flexAmt = state.flexBend;
 
     const deformBodySheet = (sheet: SheetGeoData, zSign: 1 | -1, innerOffset: number) => {
       const pos = sheet.geo.attributes.position as THREE.BufferAttribute;
@@ -471,7 +607,9 @@ export class DeformableFoilPack {
           const v = sheet.baseV[idx];
           const prof = samplePackPillowProfile(u, v, state.airPressure);
 
-          const x = (u - 0.5) * width * prof.waistScale;
+          // Nitrogen conservation widens the taut waist slightly under thumb compression
+          const waistWithPressure = prof.waistScale * (1 + pressureSurge * 0.16 * prof.midMask);
+          let x = (u - 0.5) * width * waistWithPressure;
           let y = (v - 0.5) * height;
 
           // Organic jagged tear profile along mouth rim
@@ -482,23 +620,71 @@ export class DeformableFoilPack {
             y += this.tearProfile[col] * rimWeight * Math.max(tornMask, state.stripDetached ? 1 : 0);
           }
 
-          let zMag = prof.z;
+          let zMag = prof.z + pressureSurge * 0.13 * prof.midMask;
 
-          // Belly Press Gaussian thumb dimple + peripheral air displacement
-          if (state.bellyPress > 0.001) {
+          // Volume-conserving Belly Press Gaussian thumb dimple + radial foil creases + opposite-face bulge
+          if (Math.abs(state.bellyPress) > 0.002 || state.reboundWave > 0.004) {
             const dx = x - bx;
             const dy = y - by;
             const d2 = dx * dx + dy * dy;
-            if (zSign > 0) {
-              zMag = Math.max(
-                0.024,
-                zMag -
-                  Math.exp(-d2 / 0.22) * 0.145 * state.bellyPress +
-                  Math.exp(-d2 / 1.35) * 0.032 * state.bellyPress,
-              );
-            } else {
-              zMag += Math.exp(-d2 / 1.1) * 0.03 * state.bellyPress;
+            const dist = Math.sqrt(d2);
+            const bp = state.bellyPress;
+            const isPressedFace = zSign === state.bellyFace;
+
+            if (bp > 0.002) {
+              const airScale = Math.max(0.28, state.airPressure);
+              if (isPressedFace) {
+                const pit = Math.exp(-d2 / 0.19) * 0.185 * bp * airScale;
+                const collar = Math.exp(-Math.pow(dist - 0.66, 2) / 0.22) * 0.056 * bp * state.airPressure;
+                const theta = Math.atan2(dy, dx);
+                const rimCrease =
+                  Math.sin(theta * 8 + dist * 5.2) *
+                  Math.exp(-Math.pow(dist - 0.34, 2) / 0.065) *
+                  0.017 *
+                  bp *
+                  prof.midMask;
+                zMag = Math.max(0.018, zMag - pit + collar + rimCrease);
+              } else {
+                // Displaced nitrogen pushes the rear/opposite chamber visibly outward!
+                zMag += Math.exp(-d2 / 1.05) * 0.068 * bp * state.airPressure * prof.midMask;
+              }
+            } else if (bp < -0.002) {
+              // Pneumatic spring bounce overshoot upon thumb release
+              zMag += Math.exp(-d2 / 0.65) * (-bp) * 0.095 * state.airPressure * prof.midMask;
             }
+
+            if (state.reboundWave > 0.004) {
+              zMag +=
+                Math.sin(dist * 10.5 - time * 26) *
+                Math.exp(-dist * 1.15) *
+                state.reboundWave *
+                0.014 *
+                prof.midMask *
+                state.airPressure;
+            }
+          }
+
+          // Corner Pinch Grip: flattens foil between fingertips + radiates diagonal tension folds across belly
+          if (state.cornerPinch > 0.002) {
+            const cdx = x - gx;
+            const cdy = y - gy;
+            const cd2 = cdx * cdx + cdy * cdy;
+            const cdist = Math.sqrt(cd2);
+            const pinchMask = Math.exp(-cd2 / 0.15) * state.cornerPinch;
+            zMag = Math.max(0.01, zMag * (1 - 0.76 * pinchMask));
+
+            const cTheta = Math.atan2(cdy, cdx);
+            const cornerFolds =
+              Math.sin(cTheta * 10 + cdist * 7.2) *
+              Math.exp(-cdist * 1.1) *
+              0.024 *
+              state.cornerPinch *
+              prof.midMask;
+            zMag += cornerFolds;
+
+            const pullMask = Math.exp(-cd2 / 0.42) * state.cornerPinch;
+            x += state.cornerPullX * pullMask;
+            y += state.cornerPullY * pullMask;
           }
 
           // 16-lobe radial pinch tension wrinkles near tear notch before yield
@@ -515,22 +701,48 @@ export class DeformableFoilPack {
             zMag += wrinkle;
           }
 
-          // Silver mouth gape opening revealing crinkled champagne-silver inner foil
+          // Active nitrogen exhale gently flutters & puffs the mouth lip as gas rushes out
+          const exhaleLift = state.airVelocity * mouthInfluence * Math.sin(u * Math.PI) * 0.09;
           const gapeAmt =
             state.mouthGape * mouthInfluence * Math.max(tornMask, state.stripDetached ? 1 : 0);
-          if (gapeAmt > 0.001) {
+          if (gapeAmt > 0.001 || exhaleLift > 0.001) {
             const arch = Math.sin(u * Math.PI);
-            zMag += gapeAmt * (0.12 + 0.24 * arch);
+            zMag += gapeAmt * (0.12 + 0.24 * arch) + exhaleLift;
             y += zSign > 0 ? -gapeAmt * 0.115 * arch : gapeAmt * 0.055 * arch;
           }
 
-          const micro =
-            Math.sin(time * 1.8 + u * 4.0 + v * 3.0) *
-            0.0015 *
-            smoothstep(0.1, 0.3, v) *
-            smoothstep(0.9, 0.7, v);
+          // Shear crinkle ripple when twisting the nitrogen pouch
+          const shearRipple =
+            Math.abs(twistAmt) > 0.004
+              ? Math.sin((u * 6.5 + v * 5.0) * Math.PI) * Math.abs(twistAmt) * 0.022 * prof.midMask
+              : 0;
 
-          pos.setXYZ(idx, x, y, zSign * (zMag + micro) + innerOffset);
+          // Subtle nitrogen taut micro-breathing shimmer
+          const micro =
+            Math.sin(time * 1.9 + u * 4.0 + v * 3.0) *
+            (0.0018 * state.airPressure + 0.0005) *
+            prof.midMask;
+
+          let finalX = x;
+          let finalZ = zSign * (zMag + shearRipple + micro) + innerOffset;
+
+          // Torsional twist along vertical axis relative to grab anchor + subtle flexural Z-bow
+          if (Math.abs(twistAmt) > 0.001) {
+            const relV = (y - gy * 0.65) / height;
+            const ang = twistAmt * relV;
+            const c = Math.cos(ang);
+            const s = Math.sin(ang);
+            const tx = finalX * c + finalZ * s;
+            const tz = -finalX * s + finalZ * c;
+            finalX = tx;
+            finalZ = tz;
+          }
+          if (Math.abs(flexAmt) > 0.001) {
+            const bow = 1 - 4 * Math.pow(v - 0.5, 2);
+            finalZ += flexAmt * bow * 0.16;
+          }
+
+          pos.setXYZ(idx, finalX, y, finalZ);
         }
       }
       pos.needsUpdate = true;
@@ -603,6 +815,21 @@ export class DeformableFoilPack {
               x += state.tearDir * state.pinchTension * 0.055 * cornerProx;
               y += state.pinchTension * 0.032 * cornerProx;
               z += state.pinchTension * 0.065 * cornerProx;
+            }
+
+            if (!state.stripDetached && Math.abs(twistAmt) > 0.001) {
+              const relV = (y - gy * 0.65) / height;
+              const ang = twistAmt * relV;
+              const c = Math.cos(ang);
+              const s = Math.sin(ang);
+              const tx = x * c + z * s;
+              const tz = -x * s + z * c;
+              x = tx;
+              z = tz;
+            }
+            if (!state.stripDetached && Math.abs(flexAmt) > 0.001) {
+              const bow = 1 - 4 * Math.pow(v - 0.5, 2);
+              z += flexAmt * bow * 0.16;
             }
 
             pos.setXYZ(idx, x, y, z);

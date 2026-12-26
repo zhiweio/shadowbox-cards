@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { PACK_GEOMETRY, PRINT_INK } from '../tokens/motionTokens';
 import { drawStarDialEmblem } from './proceduralMaps';
+import { resolvePackFoilEdition, type PackFoilEdition } from './packEditions';
 import type { PackThemeConfig, ParallaxCardItem, RipVfxArchetype } from '../types';
 
 const TEETH_COUNT = PACK_GEOMETRY.teethCount;
@@ -177,6 +178,7 @@ function buildSilhouetteFromAlpha(
   targetW: number,
   targetH: number,
   rimHex: string,
+  fillHex: string = PRINT_INK.sea,
 ): { silCanvas: HTMLCanvasElement; emCanvas: HTMLCanvasElement } {
   const c = document.createElement('canvas');
   c.width = targetW;
@@ -239,7 +241,7 @@ function buildSilhouetteFromAlpha(
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   };
   const [rr, rg, rb] = parseRgb(rimHex);
-  const [ir, ig, ib] = parseRgb(PRINT_INK.sea);
+  const [ir, ig, ib] = parseRgb(fillHex);
   for (let y = 3; y < targetH - 3; y++) {
     for (let x = 3; x < targetW - 3; x++) {
       const idx = y * targetW + x;
@@ -279,12 +281,20 @@ function buildSilhouetteFromAlpha(
 export interface PackSkinRenderOptions {
   skin: RipVfxArchetype;
   card: ParallaxCardItem;
+  packId?: string;
+  edition?: PackFoilEdition;
   theme?: PackThemeConfig;
   deckCount: number;
   glow?: number;
   wishColor?: string;
   fullRebuild?: boolean;
   onAssetLoaded?: () => void;
+}
+
+export interface PackSkinVisualStyle {
+  backFinHex: string;
+  emissiveIntensity: number;
+  pbr: PackFoilEdition['pbr'];
 }
 
 export class PackSkinSynthesizer {
@@ -312,7 +322,10 @@ export class PackSkinSynthesizer {
   private readonly emissiveCtx: CanvasRenderingContext2D;
   private readonly backCtx: CanvasRenderingContext2D;
   private readonly baseHeight: Float32Array;
-  private readonly imgCache = new Map<string, { img: HTMLImageElement; loaded: boolean }>();
+  private readonly imgCache = new Map<
+    string,
+    { img: HTMLImageElement; loaded: boolean; failed: boolean; promise?: Promise<boolean> }
+  >();
   private readonly silCache = new Map<string, { silCanvas: HTMLCanvasElement; emCanvas: HTMLCanvasElement }>();
 
   constructor() {
@@ -394,54 +407,96 @@ export class PackSkinSynthesizer {
     if (!src) return null;
     const existing = this.imgCache.get(src);
     if (existing) {
-      return existing.loaded ? existing.img : null;
+      if (existing.loaded) return existing.img;
+      if (!existing.failed && onReady && existing.promise) {
+        existing.promise.then((ok) => {
+          if (ok) onReady();
+        });
+      }
+      return null;
     }
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    const entry = { img, loaded: false };
-    this.imgCache.set(src, entry);
-    img.onload = () => {
-      entry.loaded = true;
-      onReady?.();
+    const entry: { img: HTMLImageElement; loaded: boolean; failed: boolean; promise?: Promise<boolean> } = {
+      img,
+      loaded: false,
+      failed: false,
     };
+    entry.promise = new Promise<boolean>((resolve) => {
+      img.onload = () => {
+        entry.loaded = true;
+        onReady?.();
+        resolve(true);
+      };
+      img.onerror = () => {
+        entry.failed = true;
+        resolve(false);
+      };
+    });
+    this.imgCache.set(src, entry);
     img.src = src;
     return null;
   }
 
-  public render(opts: PackSkinRenderOptions): { backFinHex: string; emissiveIntensity: number } {
+  public async preloadCard(card: ParallaxCardItem, skin: RipVfxArchetype): Promise<void> {
+    const fullSrc = card.coverImageSrc ?? card.backgroundImageSrc;
+    const nearSrc = card.foregroundImageSrc;
+    const wait = (src: string | undefined): Promise<boolean> => {
+      if (!src) return Promise.resolve(false);
+      if (this.loadImg(src)) return Promise.resolve(true);
+      return this.imgCache.get(src)?.promise ?? Promise.resolve(false);
+    };
+    if (skin === 'classic') {
+      await Promise.all([wait(fullSrc), wait(nearSrc)]);
+      return;
+    }
+    if (nearSrc) {
+      const ok = await wait(nearSrc);
+      if (ok || skin === 'voxel') return;
+    }
+    await wait(fullSrc);
+  }
+
+  public render(opts: PackSkinRenderOptions): PackSkinVisualStyle {
     const {
       skin,
       card,
+      packId,
+      edition: explicitEdition,
       theme,
       deckCount,
       glow = 0,
-      wishColor = PRINT_INK.brass,
+      wishColor,
       fullRebuild = true,
       onAssetLoaded,
     } = opts;
 
-    const fullImg = this.loadImg(card.coverImageSrc ?? card.backgroundImageSrc, onAssetLoaded);
-    const nearImg = this.loadImg(card.foregroundImageSrc, onAssetLoaded);
+    const edition = explicitEdition ?? resolvePackFoilEdition(packId, theme);
+    const activeWish = wishColor ?? edition.trim;
 
-    const backFinHex = PRINT_INK.sea;
-    this.drawStock(skin);
+    const nearImg = this.loadImg(card.foregroundImageSrc, onAssetLoaded);
+    const nearFailed = card.foregroundImageSrc ? Boolean(this.imgCache.get(card.foregroundImageSrc)?.failed) : true;
+    const needFull = skin === 'classic' || !card.foregroundImageSrc || nearFailed;
+    const fullImg = needFull ? this.loadImg(card.coverImageSrc ?? card.backgroundImageSrc, onAssetLoaded) : null;
+
+    this.drawStock(skin, edition);
 
     if (skin === 'slash') {
-      this.renderSlashSkin(card, theme, deckCount, wishColor, glow, fullImg, nearImg, fullRebuild);
+      this.renderSlashSkin(card, theme, edition, deckCount, activeWish, glow, fullImg, nearImg, fullRebuild);
     } else if (skin === 'lightning') {
-      this.renderLightningSkin(card, theme, deckCount, wishColor, glow, fullImg, nearImg, fullRebuild);
+      this.renderLightningSkin(card, theme, edition, deckCount, activeWish, glow, fullImg, nearImg, fullRebuild);
     } else if (skin === 'voxel') {
-      this.renderVoxelSkin(card, theme, deckCount, wishColor, glow, nearImg, fullRebuild);
+      this.renderVoxelSkin(card, theme, edition, deckCount, activeWish, glow, nearImg, fullRebuild);
     } else if (skin === 'crystal') {
-      this.renderCrystalSkin(card, theme, deckCount, wishColor, glow, fullImg, nearImg, fullRebuild);
+      this.renderCrystalSkin(card, theme, edition, deckCount, activeWish, glow, fullImg, nearImg, fullRebuild);
     } else if (skin === 'vortex') {
-      this.renderVortexSkin(card, theme, deckCount, wishColor, glow, fullImg, nearImg, fullRebuild);
+      this.renderVortexSkin(card, theme, edition, deckCount, activeWish, glow, fullImg, nearImg, fullRebuild);
     } else {
-      this.renderClassicSkin(card, theme, deckCount, wishColor, glow, fullImg, nearImg, fullRebuild);
+      this.renderClassicSkin(card, theme, edition, deckCount, activeWish, glow, fullImg, nearImg, fullRebuild);
     }
 
     if (fullRebuild) {
-      this.renderBackWrapper(card, theme, deckCount);
+      this.renderBackWrapper(card, theme, edition, deckCount);
       this.normalTex.needsUpdate = true;
       this.roughTex.needsUpdate = true;
       this.metalTex.needsUpdate = true;
@@ -452,76 +507,343 @@ export class PackSkinSynthesizer {
     this.emissiveTex.needsUpdate = true;
 
     const emissiveIntensity =
-      (skin === 'voxel' ? 1.55 : skin === 'slash' ? 1.38 : 1.28) + glow * 1.45;
-    return { backFinHex, emissiveIntensity };
+      (skin === 'voxel' ? 1.55 : skin === 'slash' ? 1.38 : 1.24) + glow * 1.45;
+    return { backFinHex: edition.backFinHex, emissiveIntensity, pbr: edition.pbr };
   }
 
-  private drawStock(skin: RipVfxArchetype) {
+  private drawStock(skin: RipVfxArchetype, edition: PackFoilEdition) {
     const ctx = this.albedoCtx;
     const { width: w, height: h } = this.albedoCanvas;
-    ctx.fillStyle = PRINT_INK.sea;
+    ctx.fillStyle = edition.stock;
     ctx.fillRect(0, 0, w, h);
     if (skin === 'classic' || skin === 'voxel') return;
 
+    const cx = w * 0.5;
+    const cy = 692;
     ctx.save();
-    ctx.translate(w / 2, 692);
-    ctx.fillStyle = hexToRgba(PRINT_INK.paper, 0.52);
-    ctx.strokeStyle = ctx.fillStyle;
-    ctx.lineWidth = 2;
-    for (const r of [364, 400, 426]) {
+
+    if (edition.motif === 'astrolabe') {
+      ctx.translate(cx, cy);
+      ctx.fillStyle = hexToRgba(edition.patternInk, 0.52);
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.lineWidth = 2;
+      for (const r of [364, 400, 426]) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 462, 160, -0.44, 0, Math.PI * 2);
       ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 462, 160, -0.44, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let i = 0; i < 120; i++) {
-      ctx.fillRect(-1.5, -426, 3, i % 5 === 0 ? 25 : 10);
-      ctx.rotate(Math.PI / 60);
-    }
-    ctx.fillStyle = PRINT_INK.brass;
-    for (const [x, y, size] of [[-308, -246, 30], [328, -222, 22], [-352, 44, 12], [354, -273, 10]]) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(size, size);
+      for (let i = 0; i < 120; i++) {
+        ctx.fillRect(-1.5, -426, 3, i % 5 === 0 ? 25 : 10);
+        ctx.rotate(Math.PI / 60);
+      }
+      ctx.fillStyle = edition.trim;
+      for (const [x, y, size] of [[-308, -246, 30], [328, -222, 22], [-352, 44, 12], [354, -273, 10]]) {
+        this.drawFourPointStar(ctx, x, y, size);
+      }
+    } else if (edition.motif === 'urushi-wave') {
+      // Japanese Seigaiha concentric lacquer wave arcs + vertical gold hairlines
+      ctx.strokeStyle = hexToRgba(edition.patternInk, 0.14);
+      ctx.lineWidth = 1.6;
+      const stepX = 128;
+      const stepY = 66;
+      for (let row = 0; row < 17; row++) {
+        const y = 230 + row * stepY;
+        const offsetX = row % 2 === 0 ? 0 : stepX * 0.5;
+        for (let col = -1; col <= 9; col++) {
+          const x = col * stepX + offsetX;
+          for (const r of [56, 42, 28, 14]) {
+            ctx.beginPath();
+            ctx.arc(x, y, r, Math.PI, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      }
+      // Precision gold solar halo behind the heroine
+      ctx.strokeStyle = hexToRgba(edition.trim, 0.42);
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(0, -1);
-      ctx.quadraticCurveTo(.12, -.12, .85, 0);
-      ctx.quadraticCurveTo(.12, .12, 0, 1);
-      ctx.quadraticCurveTo(-.12, .12, -.85, 0);
-      ctx.quadraticCurveTo(-.12, -.12, 0, -1);
+      ctx.arc(cx, cy - 28, 344, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = hexToRgba(edition.trim, 0.24);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 28, 368, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = edition.trim;
+      this.drawFourPointStar(ctx, cx - 318, cy - 318, 18);
+      this.drawFourPointStar(ctx, cx + 318, cy - 318, 14);
+    } else if (edition.motif === 'palace-arch') {
+      // Fine silk brocade vertical micro-weave + imperial stepped octagonal arch
+      ctx.strokeStyle = hexToRgba(edition.patternInk, 0.08);
+      ctx.lineWidth = 1.2;
+      for (let x = 64; x < w - 64; x += 18) {
+        ctx.beginPath();
+        ctx.moveTo(x, 224);
+        ctx.lineTo(x, h - 350);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = hexToRgba(edition.trim, 0.5);
+      ctx.lineWidth = 2.6;
+      const drawOctFrame = (pad: number, bevel: number) => {
+        const l = pad;
+        const r = w - pad;
+        const t = 250 + (pad - 74);
+        const b = h - 376 - (pad - 74) * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(l + bevel, t);
+        ctx.lineTo(r - bevel, t);
+        ctx.lineTo(r, t + bevel);
+        ctx.lineTo(r, b - bevel);
+        ctx.lineTo(r - bevel, b);
+        ctx.lineTo(l + bevel, b);
+        ctx.lineTo(l, b - bevel);
+        ctx.lineTo(l, t + bevel);
+        ctx.closePath();
+        ctx.stroke();
+      };
+      drawOctFrame(76, 68);
+      ctx.strokeStyle = hexToRgba(edition.patternInk, 0.34);
+      ctx.lineWidth = 1.4;
+      drawOctFrame(92, 60);
+      ctx.beginPath();
+      ctx.arc(cx, cy - 12, 332, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (edition.motif === 'atelier-mat') {
+      // Parisian haute-couture blind-debossed passe-partout gallery mat
+      ctx.fillStyle = edition.stockDeep;
+      ctx.fillRect(68, 244, w - 136, h - 608);
+      ctx.fillStyle = edition.stock;
+      ctx.fillRect(92, 268, w - 184, h - 656);
+      ctx.strokeStyle = hexToRgba(edition.patternInk, 0.36);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(92, 268, w - 184, h - 656);
+      // Subtle geometric compass medallion watermark in the cotton rag
+      ctx.strokeStyle = hexToRgba(edition.patternInk, 0.28);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 22, 304, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy - 22, 280, 0, Math.PI * 2);
+      ctx.stroke();
+      // Minimalist corner registration marks
+      ctx.strokeStyle = hexToRgba(edition.trim, 0.85);
+      ctx.lineWidth = 2.2;
+      const marks: Array<[number, number, number, number]> = [
+        [108, 284, 1, 1],
+        [w - 108, 284, -1, 1],
+        [108, h - 404, 1, -1],
+        [w - 108, h - 404, -1, -1],
+      ];
+      for (const [mx, my, dx, dy] of marks) {
+        ctx.beginPath();
+        ctx.moveTo(mx, my + dy * 28);
+        ctx.lineTo(mx, my);
+        ctx.lineTo(mx + dx * 28, my);
+        ctx.stroke();
+      }
+    } else if (edition.motif === 'botanical-trellis') {
+      // Art-Nouveau pointed lancet arch + subtle diamond cloisonne trellis
+      ctx.strokeStyle = hexToRgba(edition.patternInk, 0.12);
+      ctx.lineWidth = 1.3;
+      for (let d = -h; d < w + h; d += 74) {
+        ctx.beginPath();
+        ctx.moveTo(d, 224);
+        ctx.lineTo(d + 540, h - 350);
+        ctx.moveTo(d + 540, 224);
+        ctx.lineTo(d, h - 350);
+        ctx.stroke();
+      }
+      ctx.fillStyle = hexToRgba(edition.stock, 0.72);
+      ctx.beginPath();
+      ctx.arc(cx, cy - 12, 344, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = hexToRgba(edition.trim, 0.56);
+      ctx.lineWidth = 2.6;
+      const drawArch = (inset: number) => {
+        const l = inset;
+        const r = w - inset;
+        const springY = 576;
+        const topY = 256 + (inset - 76);
+        const botY = h - 372;
+        ctx.beginPath();
+        ctx.moveTo(l, botY);
+        ctx.lineTo(l, springY);
+        ctx.quadraticCurveTo(l, topY + 60, cx, topY);
+        ctx.quadraticCurveTo(r, topY + 60, r, springY);
+        ctx.lineTo(r, botY);
+        ctx.closePath();
+        ctx.stroke();
+      };
+      drawArch(78);
+      ctx.strokeStyle = hexToRgba(edition.patternInk, 0.36);
+      ctx.lineWidth = 1.4;
+      drawArch(96);
+      // Faceted corner diamond studs
+      ctx.fillStyle = edition.trim;
+      for (const [dx, dy] of [[104, 286], [w - 104, 286], [104, h - 404], [w - 104, h - 404]]) {
+        ctx.beginPath();
+        ctx.moveTo(dx, dy - 12);
+        ctx.lineTo(dx + 12, dy);
+        ctx.lineTo(dx, dy + 12);
+        ctx.lineTo(dx - 12, dy);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (edition.motif === 'prism-cathedral') {
+      // Faceted nocturnal diamond prism + twin platinum cathedral ribs
+      ctx.strokeStyle = hexToRgba(edition.patternInk, 0.24);
+      ctx.lineWidth = 1.8;
+      for (const [rx, ry] of [[372, 466], [308, 392], [236, 304]]) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - ry);
+        ctx.lineTo(cx + rx, cy);
+        ctx.lineTo(cx, cy + ry);
+        ctx.lineTo(cx - rx, cy);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.strokeStyle = hexToRgba(edition.trim, 0.36);
+      ctx.lineWidth = 1.5;
+      for (const rx of [98, 114, w - 114, w - 98]) {
+        ctx.beginPath();
+        ctx.moveTo(rx, 240);
+        ctx.lineTo(rx, h - 364);
+        ctx.stroke();
+      }
+      ctx.fillStyle = edition.trim;
+      this.drawFourPointStar(ctx, cx, 266, 20);
+      this.drawFourPointStar(ctx, cx - 320, cy, 14);
+      this.drawFourPointStar(ctx, cx + 320, cy, 14);
+    } else if (edition.motif === 'solaris-rays') {
+      // Art-Deco sunburst geometry + concentric bronze solar rings
+      ctx.save();
+      ctx.translate(cx, cy - 32);
+      ctx.strokeStyle = hexToRgba(edition.patternInk, 0.2);
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 32; i++) {
+        const a = (i / 32) * Math.PI * 2;
+        const inner = i % 2 === 0 ? 204 : 254;
+        const outer = i % 2 === 0 ? 430 : 386;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+        ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = hexToRgba(edition.trim, 0.5);
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 316, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 344, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
+      // Art-Deco stepped corner pilasters
+      ctx.strokeStyle = hexToRgba(edition.trim, 0.65);
+      ctx.lineWidth = 2.2;
+      const stepCorner = (x: number, y: number, sx: number, sy: number) => {
+        ctx.beginPath();
+        ctx.moveTo(x, y + sy * 62);
+        ctx.lineTo(x + sx * 18, y + sy * 62);
+        ctx.lineTo(x + sx * 18, y + sy * 18);
+        ctx.lineTo(x + sx * 62, y + sy * 18);
+        ctx.lineTo(x + sx * 62, y);
+        ctx.stroke();
+      };
+      stepCorner(70, 246, 1, 1);
+      stepCorner(w - 70, 246, -1, 1);
+      stepCorner(70, h - 376, 1, -1);
+      stepCorner(w - 70, h - 376, -1, -1);
+    } else if (edition.motif === 'sakura-arch') {
+      // Domed Edo-modern arch + delicate geometric blossom motifs
+      ctx.strokeStyle = hexToRgba(edition.patternInk, 0.36);
+      ctx.lineWidth = 2.2;
+      const drawDome = (inset: number) => {
+        const l = inset;
+        const r = w - inset;
+        const rad = (r - l) * 0.5;
+        const domeY = 264 + rad;
+        const botY = h - 372;
+        ctx.beginPath();
+        ctx.moveTo(l, botY);
+        ctx.lineTo(l, domeY);
+        ctx.arc(cx, domeY, rad, Math.PI, 0);
+        ctx.lineTo(r, botY);
+        ctx.closePath();
+        ctx.stroke();
+      };
+      drawDome(82);
+      ctx.strokeStyle = hexToRgba(edition.trim, 0.48);
+      ctx.lineWidth = 1.4;
+      drawDome(98);
+      ctx.beginPath();
+      ctx.arc(cx, cy - 36, 304, 0, Math.PI * 2);
+      ctx.stroke();
+      // Minimal geometric 4-petal rose-gold blossoms
+      ctx.fillStyle = hexToRgba(edition.trim, 0.78);
+      for (const [bx, by, bs] of [[126, 314, 15], [w - 126, 314, 15], [140, 886, 12], [w - 140, 886, 12]]) {
+        this.drawFourPointStar(ctx, bx, by, bs);
+      }
     }
+
     ctx.restore();
   }
 
-  private drawNameplate(card: ParallaxCardItem, theme: PackThemeConfig | undefined, count: number) {
+  private drawFourPointStar(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size, size);
+    ctx.beginPath();
+    ctx.moveTo(0, -1);
+    ctx.quadraticCurveTo(0.14, -0.14, 0.85, 0);
+    ctx.quadraticCurveTo(0.14, 0.14, 0, 1);
+    ctx.quadraticCurveTo(-0.14, 0.14, -0.85, 0);
+    ctx.quadraticCurveTo(-0.14, -0.14, 0, -1);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  private drawNameplate(
+    card: ParallaxCardItem,
+    theme: PackThemeConfig | undefined,
+    edition: PackFoilEdition,
+    count: number,
+  ) {
     const ctx = this.albedoCtx;
     const { width: w, height: h } = this.albedoCanvas;
     const label = theme?.cnSeriesLabel ?? card.series;
     const title = card.title.split('·')[0].trim();
     ctx.save();
-    ctx.fillStyle = PRINT_INK.sea;
+    ctx.fillStyle = edition.plateFill;
     ctx.fillRect(0, h - 352, w, 212);
-    ctx.fillStyle = PRINT_INK.brass;
+    ctx.fillStyle = edition.trim;
     ctx.fillRect(56, h - 352, w - 112, 4);
     ctx.fillRect(56, h - 342, w - 112, 1.5);
     ctx.textAlign = 'center';
-    ctx.fillStyle = PRINT_INK.paper;
+    ctx.fillStyle = edition.plateInk;
     ctx.font = '700 60px "Songti SC", "STSong", "PingFang SC", serif';
     ctx.fillText(label + ' · ' + title, w / 2, h - 258, w - 168);
-    ctx.fillStyle = PRINT_INK.brass;
+    ctx.fillStyle = edition.plateSubInk;
     ctx.font = '600 25px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText((theme?.seriesCode ?? 'SHADOWBOX') + ' · ' + count + ' CARDS', w / 2, h - 206, w - 168);
     ctx.restore();
   }
 
-  private drawCrimps(ctx: CanvasRenderingContext2D, w: number, h: number, trimStroke: string): void {
+  private drawCrimps(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    trimStroke: string,
+    edition: PackFoilEdition,
+  ): void {
     const crimpH = Math.round(h * 0.088);
-    const crimpTint = PRINT_INK.sea;
-    const ridge = hexToRgba(PRINT_INK.brass, 0.78);
+    const crimpTint = edition.crimpValley;
+    const ridge = hexToRgba(edition.crimpRidge, 0.84);
     // 44 crisp vertical metallic heat-seal crimp teeth along top & bottom edges
     for (let i = 0; i < TEETH_COUNT; i++) {
       const x = (i / TEETH_COUNT) * w;
@@ -549,7 +871,7 @@ export class PackSkinSynthesizer {
   ): void {
     const seamPxY = Math.round((1 - SEAM_V) * h);
     ctx.save();
-    ctx.strokeStyle = hexToRgba(accentColor, 0.54);
+    ctx.strokeStyle = hexToRgba(accentColor, 0.58);
     ctx.lineWidth = 2.4;
     ctx.setLineDash([12, 10]);
     ctx.beginPath();
@@ -647,10 +969,10 @@ export class PackSkinSynthesizer {
     mCtx.fillRect(0, 0, ew, eh);
 
     const crimpH = Math.round(eh * 0.088);
-    rCtx.fillStyle = 'rgb(34, 34, 34)';
+    rCtx.fillStyle = 'rgb(30, 30, 30)';
     rCtx.fillRect(0, 0, ew, crimpH);
     rCtx.fillRect(0, eh - crimpH, ew, crimpH);
-    mCtx.fillStyle = 'rgb(240, 240, 240)';
+    mCtx.fillStyle = 'rgb(242, 242, 242)';
     mCtx.fillRect(0, 0, ew, crimpH);
     mCtx.fillRect(0, eh - crimpH, ew, crimpH);
 
@@ -668,18 +990,16 @@ export class PackSkinSynthesizer {
       const maskCtx = maskCanvas.getContext('2d')!;
       this.drawHeroCutoutContained(maskCtx, opts.heroCutout, hr, hr, 1.0);
 
-      // Paint satin roughness tint strictly inside the heroine's alpha silhouette
       maskCtx.globalCompositeOperation = 'source-in';
-      maskCtx.fillStyle = 'rgb(138, 138, 138)';
+      maskCtx.fillStyle = 'rgb(142, 142, 142)';
       maskCtx.fillRect(0, 0, ew, eh);
       rCtx.save();
       rCtx.globalAlpha = 0.88;
       rCtx.drawImage(maskCanvas, 0, 0);
       rCtx.restore();
 
-      // Paint low-metalness ink tint strictly inside the heroine's alpha silhouette
       maskCtx.globalCompositeOperation = 'source-in';
-      maskCtx.fillStyle = 'rgb(44, 44, 44)';
+      maskCtx.fillStyle = 'rgb(40, 40, 40)';
       maskCtx.fillRect(0, 0, ew, eh);
       mCtx.save();
       mCtx.globalAlpha = 0.92;
@@ -712,6 +1032,7 @@ export class PackSkinSynthesizer {
   private renderSlashSkin(
     card: ParallaxCardItem,
     theme: PackThemeConfig | undefined,
+    edition: PackFoilEdition,
     deckCount: number,
     wishColor: string,
     glow: number,
@@ -723,8 +1044,8 @@ export class PackSkinSynthesizer {
     const w = this.albedoCanvas.width;
     const h = this.albedoCanvas.height;
     const cx = w * 0.5;
-    const gold = PRINT_INK.brass;
-    const accent = PRINT_INK.vermilion;
+    const gold = edition.trim;
+    const accent = edition.accent;
     ctx.save();
     ctx.strokeStyle = hexToRgba(gold, 0.065);
     ctx.lineWidth = 1.5;
@@ -740,17 +1061,17 @@ export class PackSkinSynthesizer {
     const heroRect: Rect = { x: 54, y: 220, w: w - 108, h: Math.round((w - 108) * 1.38) };
     const heroSrc = nearImg ?? fullImg;
     if (heroSrc) {
-      this.drawHeroCutoutContained(ctx, heroSrc, clipRect, heroRect, 1.0, hexToRgba(accent, 0.45));
+      this.drawHeroCutoutContained(ctx, heroSrc, clipRect, heroRect, 1.0, hexToRgba(accent, 0.42));
     }
 
     ctx.save();
-    ctx.strokeStyle = hexToRgba(glow > 0.06 ? wishColor : accent, 0.5 + glow * 0.48);
+    ctx.strokeStyle = hexToRgba(glow > 0.06 ? wishColor : accent, 0.56 + glow * 0.44);
     ctx.lineWidth = 4.5 + glow * 5;
     ctx.beginPath();
     ctx.moveTo(52, h * 0.62);
     ctx.lineTo(w - 52, h * 0.34);
     ctx.stroke();
-    ctx.strokeStyle = PRINT_INK.paper;
+    ctx.strokeStyle = edition.paper;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(52, h * 0.62);
@@ -761,7 +1082,7 @@ export class PackSkinSynthesizer {
     ctx.save();
     const bx = w - 156;
     const by = 246;
-    ctx.fillStyle = PRINT_INK.sea;
+    ctx.fillStyle = edition.plateFill;
     ctx.fillRect(bx, by, 76, 260);
     ctx.strokeStyle = gold;
     ctx.lineWidth = 3;
@@ -769,10 +1090,10 @@ export class PackSkinSynthesizer {
 
     ctx.fillStyle = accent;
     ctx.fillRect(bx + 12, by + 16, 52, 52);
-    ctx.strokeStyle = PRINT_INK.paper;
+    ctx.strokeStyle = edition.paper;
     ctx.lineWidth = 1.8;
     ctx.strokeRect(bx + 16, by + 20, 44, 44);
-    ctx.fillStyle = PRINT_INK.paper;
+    ctx.fillStyle = edition.paper;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '900 30px "Songti SC", "STSong", serif';
@@ -785,7 +1106,7 @@ export class PackSkinSynthesizer {
     });
     ctx.restore();
 
-    this.drawNameplate(card, theme, deckCount);
+    this.drawNameplate(card, theme, edition, deckCount);
     ctx.save();
     ctx.strokeStyle = gold;
     ctx.lineWidth = 5.5;
@@ -793,10 +1114,9 @@ export class PackSkinSynthesizer {
     ctx.strokeStyle = hexToRgba(accent, 0.72);
     ctx.lineWidth = 2;
     ctx.strokeRect(56, 230, w - 112, h - 412);
-
     ctx.restore();
 
-    this.drawCrimps(ctx, w, h, gold);
+    this.drawCrimps(ctx, w, h, gold, edition);
     this.drawTearNotchAndPerf(ctx, w, h, accent);
 
     const em = this.emissiveCtx;
@@ -804,14 +1124,13 @@ export class PackSkinSynthesizer {
     const eh = this.emissiveCanvas.height;
     em.fillStyle = '#000000';
     em.fillRect(0, 0, ew, eh);
-    em.strokeStyle = hexToRgba(glow > 0.05 ? wishColor : accent, 0.38 + glow * 0.62);
+    em.strokeStyle = hexToRgba(glow > 0.05 ? wishColor : accent, 0.34 + glow * 0.62);
     em.lineWidth = 4 + glow * 8;
     em.beginPath();
     em.moveTo(26, eh * 0.62);
     em.lineTo(ew - 26, eh * 0.34);
     em.stroke();
-    // Subtle glowing Hanko seal core
-    em.fillStyle = hexToRgba(accent, 0.45 + glow * 0.5);
+    em.fillStyle = hexToRgba(accent, 0.36 + glow * 0.5);
     em.fillRect((w - 144) * 0.5, 262 * 0.5, 26, 26);
     this.drawSeamChargeGlow(em, ew, eh, wishColor, glow);
 
@@ -820,18 +1139,24 @@ export class PackSkinSynthesizer {
     this.bakePbrChannels(
       ew,
       eh,
-      { baseRough: 102, baseMetal: 144, heroCutout: nearImg, heroRect, normalStrength: 2.75 },
+      {
+        baseRough: edition.pbr.baseRough,
+        baseMetal: edition.pbr.baseMetal,
+        heroCutout: nearImg,
+        heroRect,
+        normalStrength: 2.75,
+      },
       (rCtx, mCtx, eb) => {
-        rCtx.strokeStyle = 'rgb(34,34,34)';
+        rCtx.strokeStyle = 'rgb(26,26,26)';
         rCtx.lineWidth = 6;
         rCtx.strokeRect(23, 110, ew - 46, eh - 196);
-        mCtx.strokeStyle = 'rgb(242,242,242)';
+        mCtx.strokeStyle = 'rgb(246,246,246)';
         mCtx.lineWidth = 6;
         mCtx.strokeRect(23, 110, ew - 46, eh - 196);
 
-        rCtx.fillStyle = 'rgb(42,42,42)';
+        rCtx.fillStyle = 'rgb(38,38,38)';
         rCtx.fillRect((w - 156) * 0.5, 123, 38, 130);
-        mCtx.fillStyle = 'rgb(230,230,230)';
+        mCtx.fillStyle = 'rgb(234,234,234)';
         mCtx.fillRect((w - 156) * 0.5, 123, 38, 130);
 
         eb.strokeStyle = '#ececec';
@@ -850,6 +1175,7 @@ export class PackSkinSynthesizer {
   private renderLightningSkin(
     card: ParallaxCardItem,
     theme: PackThemeConfig | undefined,
+    edition: PackFoilEdition,
     deckCount: number,
     wishColor: string,
     glow: number,
@@ -861,16 +1187,16 @@ export class PackSkinSynthesizer {
     const w = this.albedoCanvas.width;
     const h = this.albedoCanvas.height;
     const cx = w * 0.5;
-    const gold = PRINT_INK.brass;
-    const accent = PRINT_INK.paper;
+    const gold = edition.trim;
+    const accent = edition.paper;
     const clipRect: Rect = { x: 44, y: 224, w: w - 88, h: h - 404 };
     const heroRect: Rect = { x: 46, y: 224, w: w - 92, h: Math.round((w - 92) * 1.38) };
     const heroSrc = nearImg ?? fullImg;
     if (heroSrc) {
-      this.drawHeroCutoutContained(ctx, heroSrc, clipRect, heroRect, 1.0, hexToRgba(accent, 0.52));
+      this.drawHeroCutoutContained(ctx, heroSrc, clipRect, heroRect, 1.0, hexToRgba(accent, 0.42));
     }
 
-    this.drawNameplate(card, theme, deckCount);
+    this.drawNameplate(card, theme, edition, deckCount);
     const padX = 42;
     const topY = 224;
     const botY = h - 172;
@@ -879,16 +1205,15 @@ export class PackSkinSynthesizer {
     ctx.lineWidth = 6.5;
     ctx.strokeRect(padX, topY, w - padX * 2, botY - topY);
     ctx.lineWidth = 2;
-    ctx.strokeStyle = PRINT_INK.brass;
+    ctx.strokeStyle = gold;
     ctx.strokeRect(padX + 14, topY + 14, w - (padX + 14) * 2, botY - topY - 28);
 
-    // Numbered seal, kept clear of the portrait and tear strip.
-    ctx.fillStyle = PRINT_INK.sea;
+    ctx.fillStyle = edition.plateFill;
     ctx.strokeStyle = gold;
     ctx.lineWidth = 3;
     ctx.fillRect(w - 196, topY + 114, 132, 58);
     ctx.strokeRect(w - 196, topY + 114, 132, 58);
-    ctx.fillStyle = PRINT_INK.paper;
+    ctx.fillStyle = edition.plateInk;
     ctx.font = '900 22px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`${deckCount} CARDS`, w - 130, topY + 150, 120);
@@ -907,29 +1232,29 @@ export class PackSkinSynthesizer {
     ctx.closePath();
     ctx.fillStyle = gold;
     ctx.fill();
-    ctx.strokeStyle = PRINT_INK.paper;
+    ctx.strokeStyle = edition.paper;
     ctx.lineWidth = 4.5;
     ctx.stroke();
 
-    ctx.fillStyle = PRINT_INK.sea;
+    ctx.fillStyle = edition.plateFill;
     ctx.beginPath();
     ctx.arc(0, 0, 26, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = PRINT_INK.paper;
+    ctx.strokeStyle = edition.paper;
     ctx.lineWidth = 3.5;
     ctx.stroke();
-    ctx.fillStyle = glow > 0.1 ? wishColor : accent;
+    ctx.fillStyle = glow > 0.1 ? wishColor : edition.plateSubInk;
     ctx.beginPath();
     ctx.arc(0, 0, 13, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = PRINT_INK.paper;
+    ctx.fillStyle = edition.paper;
     ctx.beginPath();
     ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
     ctx.restore();
 
-    this.drawCrimps(ctx, w, h, gold);
+    this.drawCrimps(ctx, w, h, gold, edition);
     this.drawTearNotchAndPerf(ctx, w, h, gold);
 
     const em = this.emissiveCtx;
@@ -937,11 +1262,11 @@ export class PackSkinSynthesizer {
     const eh = this.emissiveCanvas.height;
     em.fillStyle = '#000000';
     em.fillRect(0, 0, ew, eh);
-    em.fillStyle = hexToRgba(glow > 0.1 ? wishColor : accent, 0.84);
+    em.fillStyle = hexToRgba(glow > 0.1 ? wishColor : accent, 0.78);
     em.beginPath();
     em.arc(pCx * 0.5, pCy * 0.5, 6.5 + glow * 6.5, 0, Math.PI * 2);
     em.fill();
-    em.fillStyle = hexToRgba(gold, 0.55 + glow * 0.45);
+    em.fillStyle = hexToRgba(gold, 0.48 + glow * 0.45);
     em.fillRect(padX * 0.5, topY * 0.5, (w - padX * 2) * 0.5, 3);
     em.fillRect(padX * 0.5, botY * 0.5 - 3, (w - padX * 2) * 0.5, 3);
     this.drawSeamChargeGlow(em, ew, eh, wishColor, glow);
@@ -951,13 +1276,18 @@ export class PackSkinSynthesizer {
     this.bakePbrChannels(
       ew,
       eh,
-      { baseRough: 136, baseMetal: 76, heroCutout: nearImg, heroRect, normalStrength: 2.75 },
+      {
+        baseRough: Math.min(180, edition.pbr.baseRough + 18),
+        baseMetal: Math.max(54, edition.pbr.baseMetal - 20),
+        heroCutout: nearImg,
+        heroRect,
+        normalStrength: 2.75,
+      },
       (rCtx, mCtx, eb) => {
-        // Mirror 24K gold outer frame & sculpted crest
-        rCtx.strokeStyle = 'rgb(30,30,30)';
+        rCtx.strokeStyle = 'rgb(26,26,26)';
         rCtx.lineWidth = 6.5;
         rCtx.strokeRect(padX * 0.5, topY * 0.5, (w - padX * 2) * 0.5, (botY - topY) * 0.5);
-        mCtx.strokeStyle = 'rgb(246,246,246)';
+        mCtx.strokeStyle = 'rgb(248,248,248)';
         mCtx.lineWidth = 6.5;
         mCtx.strokeRect(padX * 0.5, topY * 0.5, (w - padX * 2) * 0.5, (botY - topY) * 0.5);
 
@@ -974,7 +1304,7 @@ export class PackSkinSynthesizer {
           c2d.fill();
           c2d.restore();
         };
-        paintDiamond(rCtx, 'rgb(28,28,28)');
+        paintDiamond(rCtx, 'rgb(26,26,26)');
         paintDiamond(mCtx, 'rgb(248,248,248)');
 
         eb.strokeStyle = '#e6e6e6';
@@ -988,6 +1318,7 @@ export class PackSkinSynthesizer {
   private renderVoxelSkin(
     card: ParallaxCardItem,
     theme: PackThemeConfig | undefined,
+    edition: PackFoilEdition,
     deckCount: number,
     wishColor: string,
     glow: number,
@@ -999,11 +1330,11 @@ export class PackSkinSynthesizer {
     const h = this.albedoCanvas.height;
     const cx = w * 0.5;
     const cy = h * 0.47;
-    const rimA = PRINT_INK.brass;
-    const rimB = PRINT_INK.paper;
+    const rimA = edition.trim;
+    const rimB = edition.plateInk;
 
     ctx.save();
-    ctx.strokeStyle = hexToRgba(rimB, 0.09);
+    ctx.strokeStyle = hexToRgba(edition.patternInk, 0.14);
     ctx.lineWidth = 1.4;
     for (let x = 0; x < w; x += 44) {
       ctx.beginPath();
@@ -1020,7 +1351,7 @@ export class PackSkinSynthesizer {
     ctx.restore();
 
     ctx.save();
-    ctx.fillStyle = hexToRgba(rimA, .15);
+    ctx.fillStyle = hexToRgba(rimA, 0.16);
     ctx.beginPath();
     ctx.moveTo(0, h * 0.72);
     ctx.lineTo(w, h * 0.18);
@@ -1031,10 +1362,10 @@ export class PackSkinSynthesizer {
     ctx.restore();
 
     let silData: { silCanvas: HTMLCanvasElement; emCanvas: HTMLCanvasElement } | null = null;
-    const silKey = card.foregroundImageSrc ?? card.id;
+    const silKey = `${edition.id}:${card.foregroundImageSrc ?? card.id}`;
     if (nearImg && nearImg.naturalWidth > 0) {
       if (!this.silCache.has(silKey)) {
-        this.silCache.set(silKey, buildSilhouetteFromAlpha(nearImg, 512, 768, rimA));
+        this.silCache.set(silKey, buildSilhouetteFromAlpha(nearImg, 512, 768, rimA, edition.plateFill));
       }
       silData = this.silCache.get(silKey) ?? null;
     }
@@ -1065,20 +1396,20 @@ export class PackSkinSynthesizer {
       c2d.restore();
     };
     ctx.save();
-    ctx.shadowColor = PRINT_INK.brass;
+    ctx.shadowColor = rimA;
     ctx.shadowBlur = 6;
-    drawBolt(ctx, cx, cy + 84, 1.28, PRINT_INK.brass);
-    drawBolt(ctx, cx, cy + 84, 0.78, PRINT_INK.paper);
+    drawBolt(ctx, cx, cy + 84, 1.28, rimA);
+    drawBolt(ctx, cx, cy + 84, 0.78, edition.paper);
     ctx.restore();
 
     const voxels: Array<[number, number, number, string]> = [
       [182, 308, 22, rimA],
       [836, 336, 26, rimA],
-      [152, 756, 18, PRINT_INK.brass],
+      [152, 756, 18, edition.trim],
       [858, 678, 24, rimA],
       [234, 954, 16, rimB],
-      [790, 906, 20, PRINT_INK.brass],
-      [304, 268, 14, PRINT_INK.paper],
+      [790, 906, 20, edition.trim],
+      [304, 268, 14, edition.paper],
       [718, 258, 16, rimA],
     ];
     for (const [vx, vy, vs, vc] of voxels) {
@@ -1091,10 +1422,10 @@ export class PackSkinSynthesizer {
     ctx.rotate(0.11);
     ctx.strokeStyle = rimA;
     ctx.lineWidth = 4;
-    ctx.fillStyle = PRINT_INK.sea;
+    ctx.fillStyle = edition.plateFill;
     ctx.fillRect(-76, -44, 152, 88);
     ctx.strokeRect(-76, -44, 152, 88);
-    ctx.fillStyle = PRINT_INK.paper;
+    ctx.fillStyle = edition.plateInk;
     ctx.textAlign = 'center';
     ctx.font = '900 42px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
     ctx.fillText(String(deckCount), 0, 5);
@@ -1104,7 +1435,7 @@ export class PackSkinSynthesizer {
     ctx.restore();
 
     ctx.save();
-    ctx.fillStyle = PRINT_INK.sea;
+    ctx.fillStyle = edition.plateFill;
     ctx.fillRect(0, h - 436, w, 296);
     ctx.textAlign = 'center';
     ctx.fillStyle = rimA;
@@ -1112,11 +1443,11 @@ export class PackSkinSynthesizer {
     ctx.font = '800 94px ui-monospace, Menlo, monospace';
     ctx.fillText((theme?.sealBadge ?? 'SB') + ' · VOXEL', cx, h - 302, w - 160);
     ctx.font = '700 38px "Songti SC", "STSong", serif';
-    ctx.fillStyle = rimB;
+    ctx.fillStyle = edition.plateInk;
     ctx.fillText(card.title.split('·')[0].trim(), cx, h - 220, w - 140);
     ctx.restore();
 
-    this.drawCrimps(ctx, w, h, rimB);
+    this.drawCrimps(ctx, w, h, rimA, edition);
     this.drawTearNotchAndPerf(ctx, w, h, rimA);
 
     const em = this.emissiveCtx;
@@ -1127,7 +1458,7 @@ export class PackSkinSynthesizer {
     if (silData) {
       em.drawImage(silData.emCanvas, silRect.x * 0.5, silRect.y * 0.5, silRect.w * 0.5, silRect.h * 0.5);
     }
-    drawBolt(em, cx * 0.5, (cy + 84) * 0.5, 0.72, PRINT_INK.brass);
+    drawBolt(em, cx * 0.5, (cy + 84) * 0.5, 0.72, rimA);
     for (const [vx, vy, vs, vc] of voxels) {
       em.fillStyle = vc;
       em.fillRect(vx * 0.5, vy * 0.5, vs * 0.5, vs * 0.5);
@@ -1139,7 +1470,13 @@ export class PackSkinSynthesizer {
     this.bakePbrChannels(
       ew,
       eh,
-      { baseRough: 112, baseMetal: 158, heroCutout: null, heroRect: null, normalStrength: 2.85 },
+      {
+        baseRough: edition.pbr.baseRough,
+        baseMetal: edition.pbr.baseMetal,
+        heroCutout: null,
+        heroRect: null,
+        normalStrength: 2.85,
+      },
       (rCtx, _mCtx, eb) => {
         if (silData) {
           rCtx.save();
@@ -1156,6 +1493,7 @@ export class PackSkinSynthesizer {
   private renderCrystalSkin(
     card: ParallaxCardItem,
     theme: PackThemeConfig | undefined,
+    edition: PackFoilEdition,
     deckCount: number,
     wishColor: string,
     glow: number,
@@ -1167,19 +1505,19 @@ export class PackSkinSynthesizer {
     const w = this.albedoCanvas.width;
     const h = this.albedoCanvas.height;
     const cx = w * 0.5;
-    const gold = PRINT_INK.brass;
-    const accent = PRINT_INK.vermilion;
+    const gold = edition.trim;
+    const accent = edition.accent;
 
     ctx.save();
-    ctx.strokeStyle = hexToRgba(PRINT_INK.paper, 0.1);
+    ctx.strokeStyle = hexToRgba(edition.patternInk, 0.08);
     ctx.lineWidth = 1;
-    for (let i = 0; i < w; i += 18) {
+    for (let i = 0; i < w; i += 20) {
       ctx.beginPath();
       ctx.moveTo(i, 140);
       ctx.lineTo(i, h - 140);
       ctx.stroke();
     }
-    for (let j = 140; j < h - 140; j += 18) {
+    for (let j = 140; j < h - 140; j += 20) {
       ctx.beginPath();
       ctx.moveTo(0, j);
       ctx.lineTo(w, j);
@@ -1189,9 +1527,9 @@ export class PackSkinSynthesizer {
 
     const sealY = h * 0.635;
     ctx.save();
-    ctx.fillStyle = PRINT_INK.sea;
+    ctx.fillStyle = edition.plateFill;
     ctx.fillRect(cx - 38, 224, 76, h - 404);
-    ctx.strokeStyle = hexToRgba(gold, 0.65);
+    ctx.strokeStyle = hexToRgba(gold, 0.68);
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(cx - 34, 224);
@@ -1209,7 +1547,7 @@ export class PackSkinSynthesizer {
     }
 
     ctx.save();
-    ctx.fillStyle = PRINT_INK.sea;
+    ctx.fillStyle = edition.plateFill;
     ctx.fillRect(52, sealY - 32, w - 104, 64);
     ctx.fillRect(cx - 38, sealY, 76, h - 180 - sealY);
     ctx.strokeStyle = gold;
@@ -1226,7 +1564,7 @@ export class PackSkinSynthesizer {
     ctx.stroke();
 
     const waxR = 104;
-    ctx.shadowColor = hexToRgba(PRINT_INK.sea, 0.6);
+    ctx.shadowColor = hexToRgba(edition.plateFill, 0.62);
     ctx.shadowBlur = 8;
     ctx.beginPath();
     for (let i = 0; i <= 36; i++) {
@@ -1242,7 +1580,7 @@ export class PackSkinSynthesizer {
     ctx.fill();
     ctx.shadowBlur = 0;
 
-    ctx.strokeStyle = PRINT_INK.brass;
+    ctx.strokeStyle = gold;
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(cx, sealY, 80, 0, Math.PI * 2);
@@ -1252,21 +1590,21 @@ export class PackSkinSynthesizer {
     ctx.arc(cx, sealY, 68, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = PRINT_INK.paper;
+    ctx.fillStyle = edition.paper;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '900 30px Georgia, serif';
     ctx.fillText(theme?.sealBadge ?? 'SEAL', cx, sealY + 2, 114);
     ctx.restore();
 
-    this.drawNameplate(card, theme, deckCount);
+    this.drawNameplate(card, theme, edition, deckCount);
     ctx.save();
     ctx.strokeStyle = gold;
     ctx.lineWidth = 5;
     ctx.strokeRect(52, 224, w - 104, h - 404);
     ctx.restore();
 
-    this.drawCrimps(ctx, w, h, gold);
+    this.drawCrimps(ctx, w, h, gold, edition);
     this.drawTearNotchAndPerf(ctx, w, h, gold);
 
     const em = this.emissiveCtx;
@@ -1274,7 +1612,7 @@ export class PackSkinSynthesizer {
     const eh = this.emissiveCanvas.height;
     em.fillStyle = '#000000';
     em.fillRect(0, 0, ew, eh);
-    em.strokeStyle = hexToRgba(glow > 0.05 ? wishColor : accent, 0.34 + glow * 0.66);
+    em.strokeStyle = hexToRgba(glow > 0.05 ? wishColor : accent, 0.3 + glow * 0.66);
     em.lineWidth = 2 + glow * 4;
     em.beginPath();
     em.arc(ew / 2, sealY / 2, 40, 0, Math.PI * 2);
@@ -1286,17 +1624,22 @@ export class PackSkinSynthesizer {
     this.bakePbrChannels(
       ew,
       eh,
-      { baseRough: 148, baseMetal: 94, heroCutout: nearImg, heroRect, normalStrength: 2.7 },
+      {
+        baseRough: Math.min(182, edition.pbr.baseRough + 20),
+        baseMetal: Math.max(58, edition.pbr.baseMetal - 22),
+        heroCutout: nearImg,
+        heroRect,
+        normalStrength: 2.7,
+      },
       (rCtx, mCtx, eb) => {
-        // Glossy sculpted wax seal disc & gold frame
-        rCtx.strokeStyle = 'rgb(38,38,38)';
+        rCtx.strokeStyle = 'rgb(30,30,30)';
         rCtx.lineWidth = 5;
         rCtx.strokeRect(26, 112, ew - 52, eh - 202);
-        mCtx.strokeStyle = 'rgb(240,240,240)';
+        mCtx.strokeStyle = 'rgb(244,244,244)';
         mCtx.lineWidth = 5;
         mCtx.strokeRect(26, 112, ew - 52, eh - 202);
 
-        rCtx.fillStyle = 'rgb(52,52,52)';
+        rCtx.fillStyle = 'rgb(48,48,48)';
         rCtx.beginPath();
         rCtx.arc(ew * 0.5, sealY * 0.5, 55, 0, Math.PI * 2);
         rCtx.fill();
@@ -1320,6 +1663,7 @@ export class PackSkinSynthesizer {
   private renderVortexSkin(
     card: ParallaxCardItem,
     theme: PackThemeConfig | undefined,
+    edition: PackFoilEdition,
     deckCount: number,
     wishColor: string,
     glow: number,
@@ -1332,10 +1676,10 @@ export class PackSkinSynthesizer {
     const h = this.albedoCanvas.height;
     const cx = w * 0.5;
     const cy = h * 0.47;
-    const plat = PRINT_INK.paper;
-    const accent = PRINT_INK.brass;
+    const plat = edition.trim;
+    const accent = edition.patternInk;
     ctx.save();
-    ctx.strokeStyle = hexToRgba(plat, 0.24);
+    ctx.strokeStyle = hexToRgba(plat, 0.28);
     ctx.lineWidth = 1.6;
     [180, 290, 395].forEach((r) => {
       ctx.beginPath();
@@ -1359,17 +1703,20 @@ export class PackSkinSynthesizer {
     const heroRect: Rect = { x: 64, y: 228, w: w - 128, h: Math.round((w - 128) * 1.38) };
     const heroSrc = nearImg ?? fullImg;
     if (heroSrc) {
-      this.drawHeroCutoutContained(ctx, heroSrc, clipRect, heroRect, 1.0, hexToRgba(accent, 0.44));
+      this.drawHeroCutoutContained(ctx, heroSrc, clipRect, heroRect, 1.0, hexToRgba(plat, 0.42));
     }
 
-    this.drawNameplate(card, theme, deckCount);
+    this.drawNameplate(card, theme, edition, deckCount);
     ctx.save();
     ctx.strokeStyle = plat;
-    ctx.lineWidth = 4.4;
+    ctx.lineWidth = 4.6;
     ctx.strokeRect(50, 222, w - 100, h - 400);
+    ctx.strokeStyle = hexToRgba(edition.patternInk, 0.48);
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(60, 232, w - 120, h - 420);
     ctx.restore();
 
-    this.drawCrimps(ctx, w, h, plat);
+    this.drawCrimps(ctx, w, h, plat, edition);
     this.drawTearNotchAndPerf(ctx, w, h, plat);
 
     const em = this.emissiveCtx;
@@ -1377,7 +1724,7 @@ export class PackSkinSynthesizer {
     const eh = this.emissiveCanvas.height;
     em.fillStyle = '#000000';
     em.fillRect(0, 0, ew, eh);
-    em.strokeStyle = hexToRgba(glow > 0.05 ? wishColor : accent, 0.34 + glow * 0.66);
+    em.strokeStyle = hexToRgba(glow > 0.05 ? wishColor : plat, 0.28 + glow * 0.66);
     em.lineWidth = 2.6 + glow * 3;
     const dr = 95;
     em.beginPath();
@@ -1394,8 +1741,21 @@ export class PackSkinSynthesizer {
     this.bakePbrChannels(
       ew,
       eh,
-      { baseRough: 52, baseMetal: 214, heroCutout: nearImg, heroRect, normalStrength: 2.65 },
-      (_rCtx, _mCtx, eb) => {
+      {
+        baseRough: Math.max(46, edition.pbr.baseRough - 20),
+        baseMetal: Math.min(224, edition.pbr.baseMetal + 26),
+        heroCutout: nearImg,
+        heroRect,
+        normalStrength: 2.65,
+      },
+      (rCtx, mCtx, eb) => {
+        rCtx.strokeStyle = 'rgb(28,28,28)';
+        rCtx.lineWidth = 4;
+        rCtx.strokeRect(25, 111, ew - 50, eh - 200);
+        mCtx.strokeStyle = 'rgb(246,246,246)';
+        mCtx.lineWidth = 4;
+        mCtx.strokeRect(25, 111, ew - 50, eh - 200);
+
         eb.strokeStyle = '#ececec';
         eb.lineWidth = 3.5;
         eb.strokeRect(25, 111, ew - 50, eh - 200);
@@ -1413,6 +1773,7 @@ export class PackSkinSynthesizer {
   private renderClassicSkin(
     _card: ParallaxCardItem,
     theme: PackThemeConfig | undefined,
+    edition: PackFoilEdition,
     deckCount: number,
     wishColor: string,
     glow: number,
@@ -1423,8 +1784,8 @@ export class PackSkinSynthesizer {
     const ctx = this.albedoCtx;
     const w = this.albedoCanvas.width;
     const h = this.albedoCanvas.height;
-    const ink = PRINT_INK.sea;
-    const trim = PRINT_INK.brass;
+    const ink = edition.plateFill;
+    const trim = edition.trim;
     const clipRect: Rect = { x: 0, y: 186, w, h: h - 322 };
     const heroRect: Rect = { x: 0, y: 186, w, h: h - 322 };
     if (fullImg) {
@@ -1433,13 +1794,13 @@ export class PackSkinSynthesizer {
 
     ctx.fillStyle = ink;
     ctx.fillRect(0, h - 212, w, 76);
-    ctx.fillStyle = PRINT_INK.brass;
+    ctx.fillStyle = trim;
     ctx.fillRect(22, 200, 3.2, h - 356);
     ctx.fillRect(29, 200, 1.8, h - 356);
     ctx.fillRect(w - 25, 200, 3.2, h - 356);
     ctx.fillRect(w - 31, 200, 1.8, h - 356);
 
-    ctx.fillStyle = PRINT_INK.paper;
+    ctx.fillStyle = edition.paper;
     for (let i = 0; i < deckCount; i++) {
       const ty = h - 410 + i * 13;
       const tw = i === deckCount - 1 ? 22 : i % 2 === 0 ? 15 : 10;
@@ -1447,7 +1808,7 @@ export class PackSkinSynthesizer {
       ctx.fillRect(w - 34 - tw, ty, tw, 2.5);
     }
 
-    this.drawCrimps(ctx, w, h, PRINT_INK.brass);
+    this.drawCrimps(ctx, w, h, trim, edition);
 
     ctx.fillStyle = trim;
     ctx.fillRect(0, 44, w, 78);
@@ -1473,16 +1834,16 @@ export class PackSkinSynthesizer {
       const dx = 286 + i * 43;
       ctx.fillStyle = ink;
       ctx.fillRect(dx, 71, 21, 24);
-      ctx.fillStyle = PRINT_INK.paper;
+      ctx.fillStyle = edition.paper;
       ctx.fillRect(dx + 21, 71, 6, 24);
     }
 
     this.drawTearNotchAndPerf(ctx, w, h, trim);
     const starY = h - 302;
-    drawStarDialEmblem(ctx, w * 0.5, starY, 0.88, PRINT_INK.vermilion);
+    drawStarDialEmblem(ctx, w * 0.5, starY, 0.88, edition.accent);
 
     if (theme?.seriesCode) {
-      ctx.fillStyle = PRINT_INK.paper;
+      ctx.fillStyle = edition.plateInk;
       ctx.font = '700 18px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.textAlign = 'center';
       ctx.fillText(theme.seriesCode, w * 0.5, h - 170);
@@ -1493,7 +1854,7 @@ export class PackSkinSynthesizer {
     const eh = this.emissiveCanvas.height;
     em.fillStyle = '#000000';
     em.fillRect(0, 0, ew, eh);
-    em.fillStyle = hexToRgba(trim, .85);
+    em.fillStyle = hexToRgba(trim, 0.82);
     em.beginPath();
     em.arc(ew / 2, starY / 2, 6 + glow * 12, 0, Math.PI * 2);
     em.fill();
@@ -1504,14 +1865,19 @@ export class PackSkinSynthesizer {
     this.bakePbrChannels(
       ew,
       eh,
-      { baseRough: 112, baseMetal: 96, heroCutout: nearImg, heroRect, normalStrength: 2.55 },
+      {
+        baseRough: edition.pbr.baseRough,
+        baseMetal: Math.min(130, edition.pbr.baseMetal),
+        heroCutout: nearImg,
+        heroRect,
+        normalStrength: 2.55,
+      },
       (rCtx, mCtx, eb) => {
-        // Glossy metallic Star-Dial medallion + side pinstripes
-        rCtx.fillStyle = 'rgb(34,34,34)';
+        rCtx.fillStyle = 'rgb(30,30,30)';
         rCtx.beginPath();
         rCtx.arc(ew * 0.5, starY * 0.5, 44, 0, Math.PI * 2);
         rCtx.fill();
-        mCtx.fillStyle = 'rgb(242,242,242)';
+        mCtx.fillStyle = 'rgb(244,244,244)';
         mCtx.beginPath();
         mCtx.arc(ew * 0.5, starY * 0.5, 44, 0, Math.PI * 2);
         mCtx.fill();
@@ -1527,56 +1893,61 @@ export class PackSkinSynthesizer {
   private renderBackWrapper(
     card: ParallaxCardItem,
     theme: PackThemeConfig | undefined,
+    edition: PackFoilEdition,
     deckCount: number,
   ): void {
     const ctx = this.backCtx;
     const w = this.backCanvas.width;
     const h = this.backCanvas.height;
     const cx = w * 0.5;
-    const accent = PRINT_INK.vermilion;
-    const gold = PRINT_INK.brass;
-    ctx.fillStyle = PRINT_INK.sea;
+    const accent = edition.accent;
+    const gold = edition.trim;
+    const isLightStock = edition.id === 'ivory-atelier';
+    const bodyText = isLightStock ? edition.plateFill : edition.plateInk;
+    const headingText = isLightStock ? edition.plateFill : gold;
+
+    ctx.fillStyle = edition.stock;
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = hexToRgba(gold, 0.32);
+    ctx.fillStyle = hexToRgba(gold, 0.38);
     ctx.fillRect(cx - 1, 0, 2, h);
     ctx.fillRect(cx + 6, 0, 1, h);
     ctx.strokeStyle = gold;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.2;
     ctx.strokeRect(18, 96, w - 36, h - 192);
     ctx.strokeRect(22, 100, w - 44, h - 200);
 
     // Left-half technical specs + authentic foil barcode
     ctx.save();
-    ctx.fillStyle = PRINT_INK.paper;
+    ctx.fillStyle = bodyText;
     ctx.font = '700 12.5px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'left';
     ctx.fillText(theme?.slabSeriesLabel ?? 'COLLECTOR SERIES', 34, 152, cx - 58);
     ctx.fillText(`${deckCount} HOLO 3D CARDS`, 34, 174);
-    ctx.fillText('5-PLANE PARALLAX', 34, 196);
-    ctx.fillText('SHADOWBOX COLLECTION', 34, 218);
+    ctx.fillText('NITROGEN SEALED FOIL', 34, 196);
+    ctx.fillText(edition.labelCn + ' · SHADOWBOX', 34, 218, cx - 58);
 
     // Retail foil barcode block (bottom-left)
-    ctx.fillStyle = PRINT_INK.paper;
+    ctx.fillStyle = isLightStock ? '#ffffff' : edition.paper;
     ctx.fillRect(34, h - 196, 140, 64);
-    ctx.fillStyle = PRINT_INK.sea;
+    ctx.fillStyle = edition.plateFill;
     for (let i = 0; i < 24; i++) {
       const bw = (i * 7 + card.number) % 3 === 0 ? 4 : 2;
       ctx.fillRect(42 + i * 5.2, h - 188, bw, 46);
     }
 
-    ctx.fillStyle = hexToRgba(gold, 0.82);
+    ctx.fillStyle = headingText;
     ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText('COLLECTOR GUIDE', cx + 26, 152);
-    ctx.fillStyle = PRINT_INK.paper;
+    ctx.fillStyle = bodyText;
     ctx.fillText('TEAR ACROSS TOP', cx + 26, 178);
-    ctx.fillText('FLIP TO REVEAL', cx + 26, 200);
+    ctx.fillText('PRESS · PINCH · SPIN', cx + 26, 200);
     ctx.fillText('TAP TO INSPECT', cx + 26, 222);
 
     // Subtle edition emblem stamp on bottom-right
     drawStarDialEmblem(ctx, cx + 124, h - 164, 0.34, accent);
     ctx.restore();
 
-    this.drawCrimps(ctx, w, h, gold);
+    this.drawCrimps(ctx, w, h, gold, edition);
   }
 
   public dispose(): void {

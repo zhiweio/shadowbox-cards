@@ -168,6 +168,23 @@ interface VortexStar {
   b: number;
 }
 
+interface NitrogenMistPuff {
+  active: boolean;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  rot: number;
+  vrot: number;
+  startSize: number;
+  endSize: number;
+  life: number;
+  maxLife: number;
+  peakAlpha: number;
+}
+
 export class RipVfxEngine {
   public readonly root = new THREE.Group();
   private readonly disposables: Array<{ dispose(): void }> = [];
@@ -198,6 +215,14 @@ export class RipVfxEngine {
   private debrisMesh!: THREE.InstancedMesh;
   private debrisPool: DebrisParticle[] = [];
   private debrisCursor = 0;
+
+  // 1b. Translucent Nitrogen Vapor Mist Pool (48 soft drifting wisps escaping torn foil seam)
+  private readonly maxMist = 48;
+  private mistMesh!: THREE.InstancedMesh;
+  private mistAlphaAttr!: THREE.InstancedBufferAttribute;
+  private mistMat!: THREE.ShaderMaterial;
+  private mistPool: NitrogenMistPuff[] = [];
+  private mistCursor = 0;
 
   // 2. Archetype `voxel`: 16x22 (352) 3D Voxel Shatter -> Target Card Reconstruction
   private readonly vCols = 16;
@@ -268,6 +293,7 @@ export class RipVfxEngine {
     scene.add(this.root);
     this.buildStageHelpers();
     this.buildDebrisPool();
+    this.buildNitrogenMistPool();
     this.buildVoxelMatrix();
     this.buildLightningSystem();
     this.buildSlashRupture();
@@ -1325,6 +1351,111 @@ export class RipVfxEngine {
     }
   }
 
+  private buildNitrogenMistPool(): void {
+    const geo = new THREE.PlaneGeometry(0.46, 0.46);
+    const alphas = new Float32Array(this.maxMist);
+    this.mistAlphaAttr = new THREE.InstancedBufferAttribute(alphas, 1);
+    this.mistAlphaAttr.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aAlpha', this.mistAlphaAttr);
+
+    this.mistMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uColor: { value: new THREE.Color('#eef7ff') },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aAlpha;
+        varying vec2 vUv;
+        varying float vAlpha;
+        void main() {
+          vUv = uv;
+          vAlpha = aAlpha;
+          gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        varying vec2 vUv;
+        varying float vAlpha;
+        void main() {
+          if (vAlpha <= 0.002) discard;
+          vec2 p = vUv * 2.0 - 1.0;
+          float r2 = dot(p, p);
+          float wisp = exp(-r2 * 3.2) * (0.78 + 0.22 * sin(p.x * 5.0 + p.y * 4.0));
+          float edge = smoothstep(1.0, 0.2, sqrt(r2));
+          float alpha = wisp * edge * vAlpha;
+          gl_FragColor = vec4(uColor, alpha);
+        }
+      `,
+    });
+
+    this.mistMesh = new THREE.InstancedMesh(geo, this.mistMat, this.maxMist);
+    this.mistMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mistMesh.frustumCulled = false;
+    this.mistMesh.renderOrder = 14;
+
+    _scale.set(0, 0, 0);
+    _m4.compose(_pos.set(0, -99, 0), _quat, _scale);
+    for (let i = 0; i < this.maxMist; i++) {
+      this.mistPool.push({
+        active: false,
+        x: 0,
+        y: -99,
+        z: 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        rot: 0,
+        vrot: 0,
+        startSize: 0.4,
+        endSize: 1.5,
+        life: 0,
+        maxLife: 0.75,
+        peakAlpha: 0.26,
+      });
+      this.mistMesh.setMatrixAt(i, _m4);
+    }
+    this.mistMesh.instanceMatrix.needsUpdate = true;
+    this.root.add(this.mistMesh);
+    this.disposables.push(geo, this.mistMat);
+  }
+
+  /** Emits delicate cold nitrogen vapor wisps escaping the torn foil seam */
+  public emitNitrogenMist(
+    x: number,
+    y: number,
+    z: number,
+    dirX = 0,
+    intensity = 0.7,
+    count = 3,
+  ): void {
+    const strength = Math.max(0.15, Math.min(1.2, intensity));
+    for (let i = 0; i < count; i++) {
+      const idx = this.mistCursor;
+      this.mistCursor = (this.mistCursor + 1) % this.maxMist;
+      const m = this.mistPool[idx];
+      const r1 = seededRand(this.time * 43 + idx * 5.7 + i * 1.9);
+      const r2 = seededRand(this.time * 67 + idx * 9.1 + i * 3.3);
+      const r3 = seededRand(this.time * 29 + idx * 13.7 + i * 7.1);
+      m.active = true;
+      m.x = x + (r1 - 0.5) * 0.24;
+      m.y = y + (r2 - 0.5) * 0.08;
+      m.z = z + 0.06 + r3 * 0.12;
+      m.vx = dirX * (0.45 + r1 * 0.55) + (r2 - 0.5) * 0.65;
+      m.vy = 0.55 + r3 * 0.85 * strength;
+      m.vz = 0.35 + r1 * 0.55;
+      m.rot = r2 * Math.PI * 2;
+      m.vrot = (r3 - 0.5) * 1.9;
+      m.startSize = 0.32 + r1 * 0.22;
+      m.endSize = 1.25 + r2 * 0.95 * strength;
+      m.life = 0;
+      m.maxLife = 0.52 + r3 * 0.44;
+      m.peakAlpha = (this.isDarkStudio ? 0.3 : 0.24) * strength;
+    }
+  }
+
   public triggerShockwave(color: string = PRINT_INK.vermilion, accent: string = PRINT_INK.brass): void {
     this.shockMat.uniforms.uColor.value.set(color);
     this.shockMat.uniforms.uAccent.value.set(accent);
@@ -1371,6 +1502,11 @@ export class RipVfxEngine {
       b.active = false;
       b.mesh.visible = false;
     }
+    for (let i = 0; i < this.maxMist; i++) {
+      this.mistPool[i].active = false;
+      this.mistAlphaAttr.setX(i, 0);
+    }
+    this.mistAlphaAttr.needsUpdate = true;
     this.shakeIntensity = 0;
   }
 
@@ -1453,6 +1589,45 @@ export class RipVfxEngine {
     if (debrisDirty) {
       this.debrisMesh.instanceMatrix.needsUpdate = true;
       if (this.debrisMesh.instanceColor) this.debrisMesh.instanceColor.needsUpdate = true;
+    }
+
+    // Translucent Nitrogen Vapor Mist Pool
+    let mistDirty = false;
+    for (let i = 0; i < this.maxMist; i++) {
+      const m = this.mistPool[i];
+      if (!m.active) continue;
+      mistDirty = true;
+      m.life += dt;
+      if (m.life >= m.maxLife) {
+        m.active = false;
+        this.mistAlphaAttr.setX(i, 0);
+        _scale.set(0, 0, 0);
+        _m4.compose(_pos.set(0, -99, 0), _quat, _scale);
+        this.mistMesh.setMatrixAt(i, _m4);
+        continue;
+      }
+      const u = m.life / m.maxLife;
+      const drag = Math.exp(-2.6 * dt);
+      m.vx *= drag;
+      m.vy = m.vy * Math.exp(-1.8 * dt) + 0.24 * dt;
+      m.vz *= drag;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      m.z += m.vz * dt;
+      m.rot += m.vrot * dt;
+      const s = m.startSize + (m.endSize - m.startSize) * easeOutExpo(u);
+      const env = u < 0.18 ? u / 0.18 : Math.pow(1 - (u - 0.18) / 0.82, 1.55);
+      this.mistAlphaAttr.setX(i, m.peakAlpha * env);
+      _pos.set(m.x, m.y, m.z);
+      _euler.set(0, 0, m.rot);
+      _quat.setFromEuler(_euler);
+      _scale.set(s, s, 1);
+      _m4.compose(_pos, _quat, _scale);
+      this.mistMesh.setMatrixAt(i, _m4);
+    }
+    if (mistDirty) {
+      this.mistMesh.instanceMatrix.needsUpdate = true;
+      this.mistAlphaAttr.needsUpdate = true;
     }
 
     // 352-Cube Voxel Matrix

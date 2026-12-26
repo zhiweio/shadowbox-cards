@@ -230,6 +230,7 @@ export interface ParallaxCardGridProps {
 }
 
 export interface ParallaxPackExperienceProps {
+  packId?: string;
   cards: ParallaxCardItem[];
   packTheme?: PackThemeConfig;
   /** Standalone foil wrapper. The host owns the draw and post-tear interaction. */
