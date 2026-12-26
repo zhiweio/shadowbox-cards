@@ -24,15 +24,18 @@ const aliases: Record<string, ParallaxPackId> = {
 export function readRoute(): Route {
   const params = new URLSearchParams(location.search);
   const value = (params.get('view') || location.hash.slice(1)).toLowerCase();
-  const page = value === 'pack' || value === 'match' || value === 'vault' || value === 'library' ? value : 'cards';
+  const requestedPage = value === 'pack' || value === 'match' || value === 'vault' || value === 'library' ? value : 'cards';
   const requested = params.get('pack')?.toLowerCase().trim() ?? '';
   const pack = Object.hasOwn(aliases, requested) ? aliases[requested]
     : Object.hasOwn(PARALLAX_PACK_CATALOG, requested) ? requested as ParallaxPackId : 'celestial';
+  const entry = PARALLAX_PACK_CATALOG[pack];
+  const page = entry.printOnly && (requestedPage === 'pack' || requestedPage === 'library') ? 'cards' : requestedPage;
   const mode = params.get('mode')?.toLowerCase() ?? '';
   const layout = mode === 'grid' || params.get('layout') === 'grid' ? 'grid' : 'carousel';
   const inspecting = page === 'cards' && ['spotlight', 'single', 'focus'].includes(mode);
   const card = params.get('card');
-  const index = Math.max(0, PARALLAX_PACK_CATALOG[pack].cards.findIndex(c => c.id === card || c.code === card));
+  const index = Math.max(0, entry.cards.findIndex(c =>
+    c.id === card || c.code === card || (card && /^\d{1,2}$/.test(card) && Number(card) === c.number)));
   const filter = page === 'vault' ? params.get('filter') : null;
   const album = filter === 'owned' || filter === 'favorites' || filter === 'packs' ? filter : 'all';
   return { page, pack, layout, inspecting, index, album };

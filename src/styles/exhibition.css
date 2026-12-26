@@ -59,6 +59,7 @@
     text-indent: .34em;
     text-transform: uppercase;
   }
+  .exhibition-links { display: flex; align-items: center; gap: 16px; white-space: nowrap; }
   .edition-heading .print-link { margin: 2px 0 -10px; text-decoration: none; }
   @media (max-height: 600px) {
     .edition-heading .print-link { display: none; }

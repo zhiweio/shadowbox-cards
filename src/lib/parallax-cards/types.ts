@@ -149,6 +149,7 @@ export interface CardPalette {
 
 export interface ParallaxCardItem {
   id: string;
+  printOnly?: boolean;
   /** First published cover URL, shared by subsequent printings and anthology copies. */
   collectionKey?: string;
   number: number;

@@ -33,8 +33,14 @@ export function searchPacks(query: string, group: PackFilterKind, order: PackSor
     packs.sort((a, b) => editionName(a.id).localeCompare(editionName(b.id), 'zh-Hans-CN'));
   }
   if (!query.trim()) return packs;
-  const matches = new Set([...filterAndSortPacks(query, group, order), ...matchEditions(query)]);
-  return packs.filter(pack => matches.has(pack));
+  const names = new Set(matchEditions(query));
+  const matches = new Set([...filterAndSortPacks(query, group, order), ...names]);
+  const results = packs.filter(pack => matches.has(pack));
+  if (order === 'latest') {
+    const rank = (pack: typeof results[number]) => names.has(pack) ? 0 : pack.group === 'character' ? 1 : 2;
+    results.sort((a, b) => rank(a) - rank(b));
+  }
+  return results;
 }
 
 const characters = new Map(UNIQUE_MASTER_CARDS.map(entry => [entry.card.coverImageSrc, entry]));

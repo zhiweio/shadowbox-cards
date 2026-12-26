@@ -10,7 +10,11 @@
 
 import type { PackThemeConfig, ParallaxCardItem } from '../types';
 
+import { printEditions, printPacks, type PrintPackId } from './printPacks.ts';
+
 export type ParallaxPackId =
+  | PrintPackId
+  | 'swim'
   | "celestial"
   | "leg-couture"
   | "all-new-21"
@@ -26,8 +30,7 @@ export type ParallaxPackId =
   | "janedoe"
   | "evelyn"
   | "zhuyuan"
-  | "trigger"
-  | "belle";
+  | "trigger";
 
 export const PARALLAX_PACK_IDS: readonly ParallaxPackId[] = [
   "celestial",
@@ -46,12 +49,14 @@ export const PARALLAX_PACK_IDS: readonly ParallaxPackId[] = [
   "evelyn",
   "zhuyuan",
   "trigger",
-  "belle",
+  "swim",
+  ...printEditions.map(item => item.id),
 ] as const;
 
 export interface ParallaxBoosterPackEntry {
   id: ParallaxPackId;
   group: 'theme' | 'character';
+  printOnly?: boolean;
   name: string;
   shortLabel: string;
   subtitle: string;
@@ -3480,214 +3485,10 @@ export const TRIGGER_ELEVEN_DECK: ParallaxCardItem[] = [
   },
 ];
 
-export const BELLE_PACK_THEME: PackThemeConfig = {
-  coverCardIndex: 5,
-  coverEditions: [5, 2, 4, 1, 3, 0],
-  seriesCode: "PHAETHON · RANDOM PLAY",
-  accentRose: "#ff7a29",
-  inkColor: '#0b1b21',
-  slabSeriesLabel: "RANDOM PLAY",
-  sealBadge: "PLAY",
-  hankoChar: "铃",
-  cnSeriesLabel: "录 像 梦 游",
-  defaultRipVfx: "voxel",
-};
-
-export const BELLE_ELEVEN_DECK: ParallaxCardItem[] = [
-  {
-    id: "belle-v3-01",
-    number: 1,
-    code: "BL-01",
-    title: "软萌白丝梦游 · Cozy Knit White Stockings",
-    subtitle: "暖光磁带泡泡梦 · 超大奶白露肩毛衣与蕾丝过膝白丝",
-    series: "RANDOM PLAY",
-    rarity: "SR",
-    coverImageSrc: "/assets/v3-shadowbox/belle/card_01_full.webp",
-    backgroundImageSrc: "/assets/v3-shadowbox/belle/card_01_far.webp",
-    midgroundImageSrc: "/assets/v3-shadowbox/belle/card_01_mid.webp",
-    foregroundImageSrc: "/assets/v3-shadowbox/belle/card_01_near.webp",
-    extremeForegroundImageSrc: "/assets/v3-shadowbox/belle/card_01_fore.webp",
-    lineartImageSrc: "/assets/v3-shadowbox/belle/card_01_lineart.webp",
-    typographyImageSrc: "/assets/v3-shadowbox/belle/card_01_text.webp",
-    parallaxDepth: 2.25,
-    foregroundFit: 'exact',
-    fxProfile: "alley-confetti",
-    foilFinish: "cosmos",
-    closeupCrop: { cx: 0.5231, cy: 0.2034, span: 0.34 },
-    palette: {
-      bgTop: "#f0ae9f",
-      bgMid: "#c29888",
-      bgBottom: "#c7c0ae",
-      accent: "#ff8f40",
-      accentSecondary: "#68f2db",
-      ink: "#2c2c2c",
-      foilTint: 0.65,
-      foilWeight: 0.72,
-    },
-  },
-  {
-    id: "belle-v3-02",
-    number: 2,
-    code: "BL-02",
-    title: "午夜胶片反差 · Midnight Cinema Velvet",
-    subtitle: "复古胶片午夜影厅 · 墨蓝丝绒小礼裙与橘带蕾丝黑丝",
-    series: "PACK COVER · 02/03",
-    rarity: "SSR",
-    coverImageSrc: "/assets/v3-shadowbox/belle/card_02_full.webp",
-    backgroundImageSrc: "/assets/v3-shadowbox/belle/card_02_far.webp",
-    midgroundImageSrc: "/assets/v3-shadowbox/belle/card_02_mid.webp",
-    foregroundImageSrc: "/assets/v3-shadowbox/belle/card_02_near.webp",
-    extremeForegroundImageSrc: "/assets/v3-shadowbox/belle/card_02_fore.webp",
-    lineartImageSrc: "/assets/v3-shadowbox/belle/card_02_lineart.webp",
-    typographyImageSrc: "/assets/v3-shadowbox/belle/card_02_text.webp",
-    parallaxDepth: 2.25,
-    foregroundFit: 'exact',
-    fxProfile: "neon-sweep",
-    foilFinish: "qcsr",
-    closeupCrop: { cx: 0.4814, cy: 0.2194, span: 0.36 },
-    palette: {
-      bgTop: "#031b3e",
-      bgMid: "#0a2441",
-      bgBottom: "#041c3a",
-      accent: "#ff7426",
-      accentSecondary: "#50e8e0",
-      ink: "#080b17",
-      foilTint: 2.85,
-      foilWeight: 0.86,
-    },
-  },
-  {
-    id: "belle-v3-03",
-    number: 3,
-    code: "BL-03-EX",
-    title: "彩墨法厄同星潮 · Neon Phaethon Muse",
-    subtitle: "隐藏款 · 浮世绘霓虹浪潮、幻彩赛博礼装与星闪黑丝",
-    series: "SECRET CHASE · 03/03",
-    rarity: "CHASE",
-    isChase: true,
-    coverImageSrc: "/assets/v3-shadowbox/belle/card_03_full.webp",
-    backgroundImageSrc: "/assets/v3-shadowbox/belle/card_03_far.webp",
-    midgroundImageSrc: "/assets/v3-shadowbox/belle/card_03_mid.webp",
-    foregroundImageSrc: "/assets/v3-shadowbox/belle/card_03_near.webp",
-    extremeForegroundImageSrc: "/assets/v3-shadowbox/belle/card_03_fore.webp",
-    lineartImageSrc: "/assets/v3-shadowbox/belle/card_03_lineart.webp",
-    typographyImageSrc: "/assets/v3-shadowbox/belle/card_03_text.webp",
-    parallaxDepth: 2.25,
-    foregroundFit: 'exact',
-    fxProfile: "ash-spire",
-    foilFinish: "chase-engraved",
-    closeupCrop: { cx: 0.4952, cy: 0.23, span: 0.4 },
-    palette: {
-      bgTop: "#0f2156",
-      bgMid: "#1f4e7f",
-      bgBottom: "#0f2452",
-      accent: "#ff7a29",
-      accentSecondary: "#4cf5e6",
-      ink: "#080e21",
-      foilTint: 4.75,
-      foilWeight: 1.04,
-    },
-  },
-  {
-    id: "belle-v3-04",
-    number: 4,
-    code: "BL-04",
-    title: "昭和落日海滨 · 1980S City Pop Boardwalk",
-    subtitle: "80 年代昭和 City-Pop · 薄荷白水手裙、复古耳机与落日海滨磁带梦",
-    series: "NEW STYLE \u00b7 04/06",
-    rarity: "SR",
-    coverImageSrc: "/assets/v3-shadowbox/belle/card_04_full.webp",
-    backgroundImageSrc: "/assets/v3-shadowbox/belle/card_04_far.webp",
-    midgroundImageSrc: "/assets/v3-shadowbox/belle/card_04_mid.webp",
-    foregroundImageSrc: "/assets/v3-shadowbox/belle/card_04_near.webp",
-    extremeForegroundImageSrc: "/assets/v3-shadowbox/belle/card_04_fore.webp",
-    lineartImageSrc: "/assets/v3-shadowbox/belle/card_04_lineart.webp",
-    typographyImageSrc: "/assets/v3-shadowbox/belle/card_04_text.webp",
-    parallaxDepth: 2.25,
-    foregroundFit: 'exact',
-    fxProfile: "alley-confetti",
-    foilFinish: "cosmos",
-    closeupCrop: { cx: 0.551, cy: 0.2228, span: 0.36 },
-    palette: {
-      bgTop: "#dc91a2",
-      bgMid: "#bea089",
-      bgBottom: "#918e91",
-      accent: "#ff8b42",
-      accentSecondary: "#5ef0df",
-      ink: "#2c2c2c",
-      foilTint: 0.65,
-      foilWeight: 0.72,
-    },
-  },
-  {
-    id: "belle-v3-05",
-    number: 5,
-    code: "BL-05",
-    title: "糖果棱镜星夜 · Candy Prism Observatory",
-    subtitle: "奇幻糖果棱镜星夜 · 极光幻彩星纱裙、荧光水母与水晶旋转木马穹顶",
-    series: "NEW STYLE \u00b7 05/06",
-    rarity: "SSR",
-    coverImageSrc: "/assets/v3-shadowbox/belle/card_05_full.webp",
-    backgroundImageSrc: "/assets/v3-shadowbox/belle/card_05_far.webp",
-    midgroundImageSrc: "/assets/v3-shadowbox/belle/card_05_mid.webp",
-    foregroundImageSrc: "/assets/v3-shadowbox/belle/card_05_near.webp",
-    extremeForegroundImageSrc: "/assets/v3-shadowbox/belle/card_05_fore.webp",
-    lineartImageSrc: "/assets/v3-shadowbox/belle/card_05_lineart.webp",
-    typographyImageSrc: "/assets/v3-shadowbox/belle/card_05_text.webp",
-    parallaxDepth: 2.25,
-    foregroundFit: 'exact',
-    fxProfile: "star-prism",
-    foilFinish: "prism",
-    closeupCrop: { cx: 0.427, cy: 0.2327, span: 0.36 },
-    palette: {
-      bgTop: "#394c72",
-      bgMid: "#586b95",
-      bgBottom: "#9b899d",
-      accent: "#ff8547",
-      accentSecondary: "#73f5ff",
-      ink: "#2c2c2c",
-      foilTint: 2.85,
-      foilWeight: 0.86,
-    },
-  },
-  {
-    id: "belle-v3-06",
-    number: 6,
-    code: "BL-06-EX",
-    title: "彩绘万花筒神谕 · Stained Glass Kaleidoscope",
-    subtitle: "隐藏款 · 赛博彩绘玻璃玫瑰花窗、幻彩和风霓虹礼装与棱镜星核",
-    series: "NEW CHASE \u00b7 06/06",
-    rarity: "CHASE",
-    isChase: true,
-    coverImageSrc: "/assets/v3-shadowbox/belle/card_06_full.webp",
-    backgroundImageSrc: "/assets/v3-shadowbox/belle/card_06_far.webp",
-    midgroundImageSrc: "/assets/v3-shadowbox/belle/card_06_mid.webp",
-    foregroundImageSrc: "/assets/v3-shadowbox/belle/card_06_near.webp",
-    extremeForegroundImageSrc: "/assets/v3-shadowbox/belle/card_06_fore.webp",
-    lineartImageSrc: "/assets/v3-shadowbox/belle/card_06_lineart.webp",
-    typographyImageSrc: "/assets/v3-shadowbox/belle/card_06_text.webp",
-    parallaxDepth: 2.25,
-    foregroundFit: 'exact',
-    fxProfile: "ash-spire",
-    foilFinish: "chase-engraved",
-    closeupCrop: { cx: 0.5065, cy: 0.2662, span: 0.36 },
-    palette: {
-      bgTop: "#757d8e",
-      bgMid: "#657fa1",
-      bgBottom: "#41546f",
-      accent: "#ff7a2e",
-      accentSecondary: "#4cf5ee",
-      ink: "#1a222c",
-      foilTint: 4.75,
-      foilWeight: 1.04,
-    },
-  },
-];
-
 export const ALL_CHASE_PACK_THEME: PackThemeConfig = {
-  coverCardIndex: 8,
-  coverEditions: [8, 7, 6],
-  seriesCode: "CHROMA CHASE · ALL-STAR 9",
+  coverCardIndex: 7,
+  coverEditions: [7, 6, 5],
+  seriesCode: "CHROMA CHASE · ALL-STAR 8",
   accentRose: "#ff235e",
   inkColor: '#0b1b21',
   slabSeriesLabel: "CHROMA CHASE",
@@ -3698,21 +3499,20 @@ export const ALL_CHASE_PACK_THEME: PackThemeConfig = {
 };
 
 export const ALL_CHASE_DECK: ParallaxCardItem[] = [
-  { ...YOR_ELEVEN_DECK[2], id: "all-chase-yor", number: 1, series: "CHROMA · 01/09" },
-  { ...ZHUYUAN_ELEVEN_DECK[2], id: "all-chase-zhuyuan", number: 2, series: "CHROMA · 02/09" },
-  { ...TRIGGER_ELEVEN_DECK[2], id: "all-chase-trigger", number: 3, series: "CHROMA · 03/09" },
-  { ...JANEDOE_ELEVEN_DECK[2], id: "all-chase-janedoe", number: 4, series: "CHROMA · 04/09" },
-  { ...EVELYN_ELEVEN_DECK[2], id: "all-chase-evelyn", number: 5, series: "CHROMA · 05/09" },
-  { ...BELLE_ELEVEN_DECK[2], id: "all-chase-belle", number: 6, series: "CHROMA · 06/09" },
-  { ...MIYABI_ELEVEN_DECK[2], id: "all-chase-miyabi", number: 7, series: "CHROMA · 07/09" },
-  { ...NAMI_ELEVEN_DECK[2], id: "all-chase-nami", number: 8, series: "CHROMA · 08/09" },
-  { ...SHIZUKA_ELEVEN_DECK[2], id: "all-chase-shizuka", number: 9, series: "CHROMA · 09/09" },
+  { ...YOR_ELEVEN_DECK[2], id: "all-chase-yor", number: 1, series: "CHROMA · 01/08" },
+  { ...ZHUYUAN_ELEVEN_DECK[2], id: "all-chase-zhuyuan", number: 2, series: "CHROMA · 02/08" },
+  { ...TRIGGER_ELEVEN_DECK[2], id: "all-chase-trigger", number: 3, series: "CHROMA · 03/08" },
+  { ...JANEDOE_ELEVEN_DECK[2], id: "all-chase-janedoe", number: 4, series: "CHROMA · 04/08" },
+  { ...EVELYN_ELEVEN_DECK[2], id: "all-chase-evelyn", number: 5, series: "CHROMA · 05/08" },
+  { ...MIYABI_ELEVEN_DECK[2], id: "all-chase-miyabi", number: 6, series: "CHROMA · 06/08" },
+  { ...NAMI_ELEVEN_DECK[2], id: "all-chase-nami", number: 7, series: "CHROMA · 07/08" },
+  { ...SHIZUKA_ELEVEN_DECK[2], id: "all-chase-shizuka", number: 8, series: "CHROMA · 08/08" },
 ];
 
 export const ALL_NOIR_PACK_THEME: PackThemeConfig = {
-  coverCardIndex: 8,
-  coverEditions: [8, 7, 6],
-  seriesCode: "NOIR COUTURE · ALL-STAR 9",
+  coverCardIndex: 7,
+  coverEditions: [7, 6, 5],
+  seriesCode: "NOIR COUTURE · ALL-STAR 8",
   accentRose: "#b06bff",
   inkColor: '#0b1b21',
   slabSeriesLabel: "NOIR COUTURE",
@@ -3723,21 +3523,20 @@ export const ALL_NOIR_PACK_THEME: PackThemeConfig = {
 };
 
 export const ALL_NOIR_DECK: ParallaxCardItem[] = [
-  { ...YOR_ELEVEN_DECK[13], id: "all-noir-yor", number: 1, series: "NIGHTFALL · 01/09" },
-  { ...ZHUYUAN_ELEVEN_DECK[4], id: "all-noir-zhuyuan", number: 2, series: "NIGHTFALL · 02/09" },
-  { ...TRIGGER_ELEVEN_DECK[1], id: "all-noir-trigger", number: 3, series: "NIGHTFALL · 03/09" },
-  { ...EVELYN_ELEVEN_DECK[1], id: "all-noir-evelyn", number: 4, series: "NIGHTFALL · 04/09" },
-  { ...BELLE_ELEVEN_DECK[1], id: "all-noir-belle", number: 5, series: "NIGHTFALL · 05/09" },
-  { ...MIYABI_ELEVEN_DECK[1], id: "all-noir-miyabi", number: 6, series: "NIGHTFALL · 06/09" },
-  { ...JANEDOE_ELEVEN_DECK[10], id: "all-noir-janedoe", number: 7, series: "NIGHTFALL · 07/09" },
-  { ...NAMI_ELEVEN_DECK[1], id: "all-noir-nami", number: 8, series: "NIGHTFALL · 08/09" },
-  { ...SHIZUKA_ELEVEN_DECK[4], id: "all-noir-shizuka", number: 9, series: "NIGHTFALL · 09/09" },
+  { ...YOR_ELEVEN_DECK[13], id: "all-noir-yor", number: 1, series: "NIGHTFALL · 01/08" },
+  { ...ZHUYUAN_ELEVEN_DECK[4], id: "all-noir-zhuyuan", number: 2, series: "NIGHTFALL · 02/08" },
+  { ...TRIGGER_ELEVEN_DECK[1], id: "all-noir-trigger", number: 3, series: "NIGHTFALL · 03/08" },
+  { ...EVELYN_ELEVEN_DECK[1], id: "all-noir-evelyn", number: 4, series: "NIGHTFALL · 04/08" },
+  { ...MIYABI_ELEVEN_DECK[1], id: "all-noir-miyabi", number: 5, series: "NIGHTFALL · 05/08" },
+  { ...JANEDOE_ELEVEN_DECK[10], id: "all-noir-janedoe", number: 6, series: "NIGHTFALL · 06/08" },
+  { ...NAMI_ELEVEN_DECK[1], id: "all-noir-nami", number: 7, series: "NIGHTFALL · 07/08" },
+  { ...SHIZUKA_ELEVEN_DECK[4], id: "all-noir-shizuka", number: 8, series: "NIGHTFALL · 08/08" },
 ];
 
 export const ALL_PURE_PACK_THEME: PackThemeConfig = {
-  coverCardIndex: 8,
-  coverEditions: [8, 7, 6],
-  seriesCode: "MORNING DAYLIGHT · ALL-STAR 9",
+  coverCardIndex: 7,
+  coverEditions: [7, 6, 5],
+  seriesCode: "MORNING DAYLIGHT · ALL-STAR 8",
   accentRose: "#38c9ff",
   inkColor: '#0b1b21',
   slabSeriesLabel: "MORNING LIGHT",
@@ -3748,15 +3547,14 @@ export const ALL_PURE_PACK_THEME: PackThemeConfig = {
 };
 
 export const ALL_PURE_DECK: ParallaxCardItem[] = [
-  { ...ZHUYUAN_ELEVEN_DECK[0], id: "all-pure-zhuyuan", number: 1, series: "FIRST LIGHT · 01/09" },
-  { ...TRIGGER_ELEVEN_DECK[5], id: "all-pure-trigger", number: 2, series: "FIRST LIGHT · 02/09" },
-  { ...JANEDOE_ELEVEN_DECK[8], id: "all-pure-janedoe", number: 3, series: "FIRST LIGHT · 03/09" },
-  { ...EVELYN_ELEVEN_DECK[6], id: "all-pure-evelyn", number: 4, series: "FIRST LIGHT · 04/09" },
-  { ...BELLE_ELEVEN_DECK[0], id: "all-pure-belle", number: 5, series: "FIRST LIGHT · 05/09" },
-  { ...MIYABI_ELEVEN_DECK[0], id: "all-pure-miyabi", number: 6, series: "FIRST LIGHT · 06/09" },
-  { ...YOR_ELEVEN_DECK[0], id: "all-pure-yor", number: 7, series: "FIRST LIGHT · 07/09" },
-  { ...NAMI_ELEVEN_DECK[0], id: "all-pure-nami", number: 8, series: "FIRST LIGHT · 08/09" },
-  { ...SHIZUKA_ELEVEN_DECK[11], id: "all-pure-shizuka", number: 9, series: "FIRST LIGHT · 09/09" },
+  { ...ZHUYUAN_ELEVEN_DECK[0], id: "all-pure-zhuyuan", number: 1, series: "FIRST LIGHT · 01/08" },
+  { ...TRIGGER_ELEVEN_DECK[5], id: "all-pure-trigger", number: 2, series: "FIRST LIGHT · 02/08" },
+  { ...JANEDOE_ELEVEN_DECK[8], id: "all-pure-janedoe", number: 3, series: "FIRST LIGHT · 03/08" },
+  { ...EVELYN_ELEVEN_DECK[6], id: "all-pure-evelyn", number: 4, series: "FIRST LIGHT · 04/08" },
+  { ...MIYABI_ELEVEN_DECK[0], id: "all-pure-miyabi", number: 5, series: "FIRST LIGHT · 05/08" },
+  { ...YOR_ELEVEN_DECK[0], id: "all-pure-yor", number: 6, series: "FIRST LIGHT · 06/08" },
+  { ...NAMI_ELEVEN_DECK[0], id: "all-pure-nami", number: 7, series: "FIRST LIGHT · 07/08" },
+  { ...SHIZUKA_ELEVEN_DECK[11], id: "all-pure-shizuka", number: 8, series: "FIRST LIGHT · 08/08" },
 ];
 
 
@@ -3849,17 +3647,32 @@ export const LEG_COUTURE_DECK: ParallaxCardItem[] = [
   { ...EVELYN_ELEVEN_DECK[5], id: "leg-evelyn-06", number: 12, series: "SILK CHASE · 12/12" },
 ];
 
+const summerPrints = [
+  YOR_ELEVEN_DECK, NAMI_ELEVEN_DECK, SHIZUKA_ELEVEN_DECK, JANEDOE_ELEVEN_DECK,
+  TRIGGER_ELEVEN_DECK, ZHUYUAN_ELEVEN_DECK, EVELYN_ELEVEN_DECK,
+  ...Object.values(printPacks).map(pack => pack.cards),
+].flatMap(cards => cards.filter(card => card.number === 13));
+
 export const PARALLAX_PACK_CATALOG: Record<ParallaxPackId, ParallaxBoosterPackEntry> = {
+  swim: {
+    id: 'swim',
+    group: 'theme',
+    printOnly: true,
+    name: '泳装特典',
+    shortLabel: '泳装特典',
+    subtitle: '从珊瑚红假日到蒲公英休假日，27 位角色的海边故事',
+    cards: summerPrints.map(card => ({ ...card, printOnly: true })),
+    theme: { coverCardIndex: 0, coverEditions: [0, 1, 2], seriesCode: 'SUMMER' },
+  },
   celestial: {
     id: 'celestial',
     group: 'theme',
     name: '星海巡礼',
     shortLabel: '星海巡礼',
-    subtitle: '从霜月下的刀光到失重中的玫瑰，九位角色的星空之旅。',
+    subtitle: '从霜月下的刀光到失重中的玫瑰，八位角色的星空之旅。',
     cards: [
       MIYABI_ELEVEN_DECK[2],
       YOR_ELEVEN_DECK[18],
-      BELLE_ELEVEN_DECK[4],
       ZHUYUAN_ELEVEN_DECK[5],
       SHIZUKA_ELEVEN_DECK[2],
       EVELYN_ELEVEN_DECK[11],
@@ -3873,7 +3686,7 @@ export const PARALLAX_PACK_CATALOG: Record<ParallaxPackId, ParallaxBoosterPackEn
     })),
     theme: {
       coverCardIndex: 0,
-      coverEditions: [0, 1, 2, 7, 8],
+      coverEditions: [0, 1, 2, 6, 7],
       seriesCode: 'CELESTIAL ODYSSEY',
       accentRose: '#6151de',
       inkColor: '#191b3c',
@@ -3923,27 +3736,27 @@ export const PARALLAX_PACK_CATALOG: Record<ParallaxPackId, ParallaxBoosterPackEn
   "all-chase": {
     id: "all-chase",
     group: 'theme',
-    name: "绚彩奇境 · 9 连典藏",
+    name: "绚彩奇境 · 8 连典藏",
     shortLabel: "奇境合集",
-    subtitle: "九幅隐藏款，从红桥飞燕到雷海听潮",
+    subtitle: "八幅隐藏款，从红桥飞燕到雷海听潮",
     cards: ALL_CHASE_DECK,
     theme: ALL_CHASE_PACK_THEME,
   },
   "all-noir": {
     id: "all-noir",
     group: 'theme',
-    name: "全员暗夜 · 9 连特辑",
+    name: "全员暗夜 · 8 连特辑",
     shortLabel: "暗夜合集",
-    subtitle: "雨夜、帷幕与末班船，九个人在灯影中回望",
+    subtitle: "雨夜、帷幕与末班船，八个人在灯影中回望",
     cards: ALL_NOIR_DECK,
     theme: ALL_NOIR_PACK_THEME,
   },
   "all-pure": {
     id: "all-pure",
     group: 'theme',
-    name: "全员晨光 · 9 连特辑",
+    name: "全员晨光 · 8 连特辑",
     shortLabel: "晨光合集",
-    subtitle: "从柳岸的晨雾到海上的晴空，九幅日光下的剪影",
+    subtitle: "从柳岸的晨雾到海上的晴空，八幅日光下的剪影",
     cards: ALL_PURE_DECK,
     theme: ALL_PURE_PACK_THEME,
   },
@@ -4019,13 +3832,5 @@ export const PARALLAX_PACK_CATALOG: Record<ParallaxPackId, ParallaxBoosterPackEn
     cards: TRIGGER_ELEVEN_DECK,
     theme: TRIGGER_PACK_THEME,
   },
-  "belle": {
-    id: "belle",
-    group: 'character',
-    name: "录像梦游 · 铃",
-    shortLabel: "铃",
-    subtitle: "6 卡全风格精装：暖光毛衣、午夜胶片、彩墨星潮、昭和海滨、糖果棱镜、彩绘万花筒",
-    cards: BELLE_ELEVEN_DECK,
-    theme: BELLE_PACK_THEME,
-  },
+  ...printPacks,
 };

@@ -12,10 +12,11 @@ import {
   GlassMenuRadioItem,
   GlassMenuTrigger,
 } from '@/components/liquid-glass/glass-menu';
-import { cardKey, useCollection } from '@/lib/collection';
+import { cardKey, collectCard, useCollection } from '@/lib/collection';
 import { editionName, matchEditions, searchPacks } from '@/lib/editions';
 import type { AlbumFilter } from '@/lib/navigation';
 import {
+  CHARACTER_PACKS,
   ENRICHED_PACKS,
   UNIQUE_MASTER_CARDS,
   filterMasterCards,
@@ -42,6 +43,7 @@ interface VaultArchiveViewProps {
 const rarities = [...new Set(UNIQUE_MASTER_CARDS.map(({ card }) => card.rarity))];
 const total = UNIQUE_MASTER_CARDS.length;
 const masters = new Map(UNIQUE_MASTER_CARDS.map(record => [cardKey(record.card), record]));
+const allPrints = new Set([...CHARACTER_PACKS.map(pack => cardKey(pack.coverCard)), ...masters.keys()]);
 
 const groupLabels: Record<PackFilterKind, string> = {
   all: '全部类型',
@@ -113,8 +115,9 @@ function AlbumPack({ pack, current, count, preview, open }: {
           {complete ? '已集齐' : `${count} / ${pack.cards.length} 张`}
         </span>
       </button>
-      <GlassButton size="sm" icon={<Package />} iconPosition="start" className="album-open" onClick={open} aria-label={`拆包 ${name}`}>
-        拆包
+      <GlassButton size="sm" icon={pack.printOnly ? <BookOpen /> : <Package />} iconPosition="start"
+        className="album-open" onClick={pack.printOnly ? preview : open} aria-label={`${pack.printOnly ? '欣赏' : '拆包'} ${name}`}>
+        {pack.printOnly ? '欣赏' : '拆包'}
       </GlassButton>
     </article>
   );
@@ -148,8 +151,10 @@ export function VaultArchiveView({
   const recentWishes = [...favorites].filter(key => masters.has(key)).reverse();
   const wish = recentWishes.find(key => !owned.has(key));
   const wishPack = wish ? masters.get(wish)?.packId : undefined;
-  const suggested = selected?.id ?? wishPack ?? incomplete.find(pack => pack.id === activePackId)?.id
-    ?? incomplete[0]?.id ?? activePackId;
+  const suggested = [selected?.id, wishPack, activePackId, ...incomplete.map(pack => pack.id)]
+    .find(id => id && !getEnrichedPack(id).printOnly) ?? 'celestial';
+  const focusPrint = selected?.printOnly ? selected.id :
+    mode === 'favorites' && wishPack && getEnrichedPack(wishPack).printOnly ? wishPack : undefined;
 
   const packSelectOptions = useMemo(
     () => [
@@ -174,10 +179,10 @@ export function VaultArchiveView({
   );
 
   const packs = viewingPacks ? searchPacks(query, group, order) : [];
-  const firstPack = selected ?? getEnrichedPack(activePackId);
   const keys = mode === 'owned' ? obtained
     : mode === 'favorites' ? recentWishes
-    : new Set([...firstPack.cards.map(cardKey), ...masters.keys()]);
+    : selected ? selected.cards.map(cardKey)
+    : query.trim() ? masters.keys() : allPrints;
   const cards = viewingPacks ? [] : searchCards(query, rarity, keys, selected);
   const empty = viewingPacks ? !packs.length : !cards.length;
   const filtered = !!query.trim() || (viewingPacks ? group !== 'all' : !!selected || rarity !== 'ALL');
@@ -214,19 +219,19 @@ export function VaultArchiveView({
           </div>
           <p className="album-hint">
             {obtained.length === total ? '全卡收集达成' :
-              mode === 'favorites' && wishPack ? '未获得的心愿卡更容易抽中' :
-              opened ? `已拆 ${opened} 包` : '点亮爱心，让心愿卡更容易抽中'}
+              focusPrint ? '打开卡面可直接收入卡册' :
+              opened ? `已拆 ${opened} 包` : '点亮爱心，收藏喜欢的作品'}
           </p>
           <GlassButton
             size="lg"
             material="tinted"
             className="album-cta bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
-            icon={<Package />}
+            icon={focusPrint ? <BookOpen /> : <Package />}
             iconPosition="start"
-            onClick={() => onOpenPackToUnpack(suggested)}
-            title={`拆包 ${editionName(suggested)}`}
+            onClick={() => focusPrint ? onOpenPackInShowcase(focusPrint) : onOpenPackToUnpack(suggested)}
+            title={focusPrint ? '查看 ' + editionName(focusPrint) : `拆包 ${editionName(suggested)}`}
           >
-            去拆包
+            {focusPrint ? '去展厅' : '去拆包'}
           </GlassButton>
         </header>
         {!persistent && <p role="status" className="album-persist-warn">浏览器无法保存进度，关闭页面后本次收集记录会丢失。</p>}
@@ -335,8 +340,8 @@ export function VaultArchiveView({
           <section className="album-empty" data-kubai-trigger>
             {noWishes ? <Heart /> : noCards ? <Layers /> : <Search />}
             <h2>{noWishes ? '还没有心愿卡' : noCards ? '还没获得卡牌' : '没有匹配的结果'}</h2>
-            <p>{noWishes ? '点亮卡旁的爱心，拆包时更容易抽到它。' :
-              noCards ? '拆包或完成翻牌挑战，新卡会自动入册。' : '换个关键词，或清除筛选再试试。'}</p>
+            <p>{noWishes ? '点亮卡旁的爱心，就能在这里找到它。' :
+              noCards ? '在展厅收入喜欢的作品，或拆开卡包。' : '换个关键词，或清除筛选再试试。'}</p>
             <GlassButton
               size="md"
               className="mt-3"
@@ -375,19 +380,19 @@ export function VaultArchiveView({
                   </button>
                   <button type="button" className="album-heart" aria-pressed={liked}
                     aria-label={`${liked ? '移出心愿' : '加入心愿'} ${title}`}
-                    title={liked ? '移出心愿' : '加入心愿，提高抽中机会'} onClick={() => toggleFavorite(card)}>
+                    title={liked ? '移出心愿' : card.printOnly ? '加入心愿' : '加入心愿，提高抽中机会'} onClick={() => toggleFavorite(card)}>
                     <Heart size={19} variant="solid-tint" />
                   </button>
                   {mode === 'favorites' && !hasCard && (
                     <GlassButton
                       size="sm"
-                      icon={<Package />}
+                      icon={card.printOnly ? <BookOpen /> : <Package />}
                       iconPosition="start"
                       className="album-open mt-3"
-                      onClick={() => onOpenPackToUnpack(sourcePackId)}
-                      aria-label={`去拆 ${editionName(sourcePackId)}，抽取 ${title}`}
+                      onClick={() => card.printOnly ? collectCard(card) : onOpenPackToUnpack(sourcePackId)}
+                      aria-label={card.printOnly ? '收入卡册 ' + title : `去拆 ${editionName(sourcePackId)}，抽取 ${title}`}
                     >
-                      去拆包
+                      {card.printOnly ? '收入卡册' : '去拆包'}
                     </GlassButton>
                   )}
                 </article>

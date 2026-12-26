@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } 
 import { BookOpen, CalendarDays, Check, ChevronRight, Compass, Copy, Flame, Gift, RotateCcw, Sparkles, Trophy } from './Icons';
 import { GlassButton, GlassCard, GlassCounter, GlassTabs } from '@/components/liquid-glass';
 import { toast } from '@/components/liquid-glass/glass-toast';
-import { collectCard, useCollection } from '@/lib/collection';
+import { cardKey, collectCard, useCollection } from '@/lib/collection';
 import { dealRound, flipCard, localDay, pairCounts, personalBest, prizeFor, recordWin, type MatchMode } from '@/lib/match';
 import { defaultParallaxFoley as sound } from '@/lib/parallax-cards/audio/packFoleySynth';
 import { UNIQUE_MASTER_CARDS } from '@/lib/parallax-cards/presets/packRegistry';
@@ -17,7 +17,7 @@ interface MatchRoomProps {
   soundEnabled: boolean;
 }
 
-const cards = UNIQUE_MASTER_CARDS.map(record => record.card);
+const cards = UNIQUE_MASTER_CARDS.filter(record => !record.card.printOnly).map(record => record.card);
 const modes = [...pairCounts, 'daily'] as const;
 type ModeKey = `${MatchMode}`;
 
@@ -80,6 +80,7 @@ function CardPicture({ card }: { card: ParallaxCardItem }) {
 
 export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: MatchRoomProps) {
   const inventory = useCollection();
+  const hasMissing = cards.some(card => !inventory.owned.has(cardKey(card)));
   const [game, setGame] = useState(() =>
     dealRound(cards, new URLSearchParams(location.search).get('daily') === '1' ? 'daily' : 6, inventory));
   const [deal, setDeal] = useState(0);
@@ -171,9 +172,9 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
     : open.length === 1 ? '再找一张相同的卡'
     : streak ? '配对成功，继续找下一对'
     : day && best ? '已通关，再试试更少步数'
-    : day && inventory.owned.size < cards.length ? '首次通关获得 1 张新卡'
-    : inventory.owned.size < cards.length ? '通关获得 1 张新卡' : '全卡已集齐，挑战最少步数';
-  const FeedbackIcon = streak > 1 ? Flame : untouched && (!day || !best) && inventory.owned.size < cards.length ? Gift : Compass;
+    : day && hasMissing ? '首次通关获得 1 张新卡'
+    : hasMissing ? '通关获得 1 张新卡' : '挑战卡已集齐，试试更少步数';
+  const FeedbackIcon = streak > 1 ? Flame : untouched && (!day || !best) && hasMissing ? Gift : Compass;
   const instructions = day ? `${shortDate(day)} · 找齐 6 对，两张算一步。` : '找到相同的卡，每翻两张算一步。';
   const result = day ? `${shortDate(day)} · ${record ? '当日最佳成绩' : '每日挑战完成'}`
     : record ? '刷新个人最佳成绩' : '点开任意卡牌，欣赏本局卡面';

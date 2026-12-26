@@ -103,9 +103,13 @@ export default function App() {
 
   function navigate(change: Partial<Route>, replace = false) {
     const next = { ...route, ...change };
+    if (getEnrichedPack(next.pack).printOnly && (next.page === 'pack' || next.page === 'library')) {
+      if (change.pack) next.page = 'cards';
+      else next.pack = 'celestial';
+    }
     if (next.page !== 'vault') next.album = 'all';
     if (next.pack !== pack) {
-      next.index = 0;
+      next.index = change.index ?? 0;
       setRipVfx(getEnrichedPack(next.pack).theme.defaultRipVfx ?? 'slash');
       foley.playReseal();
     }
@@ -297,7 +301,7 @@ export default function App() {
           open={panel === 'search' || panel === 'browse'}
           focusSearch={panel === 'search'}
           page={page} activePackId={pack} onClose={() => setPanel(null)}
-          onSelectPack={id => navigate({ pack: id, page: page === 'vault' || page === 'match' ? 'cards' : page })}
+          onSelectPack={(id, i) => navigate({ pack: id, index: i ?? (id === pack ? index : 0), page: page === 'vault' || page === 'match' ? 'cards' : page })}
           onSelectAndUnpack={id => navigate({ pack: id, page: 'pack' })}
         />
         <GlassToaster

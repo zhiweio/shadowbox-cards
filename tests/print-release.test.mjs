@@ -110,11 +110,13 @@ test('merging one verified edition preserves unrelated live packs and rejects st
     }
     return row
   })
-  const previous = { nami: [{ fullSrc: 'old.webp' }], yor: ['Y'], miyabi: ['M'], other: ['O'] }
+  const previous = { nami: [{ fullSrc: 'old.webp' }], yor: ['Y'], miyabi: ['M'], belle: ['B'], other: ['O'] }
   const merged = combine(previous, { nami: rows }, 'test')
   assert.equal(merged.nami.length, 13)
   assert.equal(previous.nami.length, 1)
   assert.deepEqual(merged.other, ['O'])
+  assert.deepEqual(merged.miyabi, ['M'])
+  assert.ok(!('belle' in merged))
   assert.deepEqual(combine(merged, { nami: rows }, 'test'), merged)
   assert.throws(() => combine(merged, { nami: rows }, 'next'))
   assert.throws(() => combine(merged, { nami: rows.map((r) => ({ ...r, faceDetected: true })) }, 'test'))

@@ -101,6 +101,7 @@
   .print-heading h1 { font: 670 clamp(31px, 3.1vw, 52px)/1.25 var(--font-display); }
   .print-heading h1 span { display: inline-block; font-weight: 500; font-size: .56em; color: var(--ink-secondary); }
   .print-heading b { font: 700 16px var(--font-display); color: var(--sky-accent); letter-spacing: .04em; }
+  .print-heading-actions { display: grid; justify-items: end; flex: none; }
 
   .edition-thumbs {
     display: grid;
@@ -126,6 +127,7 @@
   }
   .edition-thumbs[data-extended=true] img { width: min(100%, max(66px, (100dvh - 498px) / 5.6)); }
   .edition-thumbs[data-swim=true] { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .edition-thumbs[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .edition-thumbs[data-swim=true] span { font-size: clamp(11px, .86vw, 14px); }
   .edition-thumbs button:hover img { transform: translateY(-2px); }
   .edition-thumbs button[aria-pressed=true] img, .edition-thumbs button:hover img {

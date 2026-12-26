@@ -4,7 +4,7 @@ import { Check, ChevronRight, Search, X } from './Icons';
 import { cardKey, useCollection } from '@/lib/collection';
 import { editionName, searchPacks } from '@/lib/editions';
 import type { Page } from '@/lib/navigation';
-import type { PackFilterKind } from '@/lib/parallax-cards/presets/packRegistry';
+import type { EnrichedPackEntry, PackFilterKind } from '@/lib/parallax-cards/presets/packRegistry';
 import type { ParallaxPackId } from '@/lib/parallax-cards/presets/sevenPacksCatalog';
 import { GlassTabs } from '@/components/liquid-glass';
 import {
@@ -22,7 +22,7 @@ interface CommandPackPaletteProps {
   focusSearch: boolean;
   activePackId: ParallaxPackId;
   onClose: () => void;
-  onSelectPack: (packId: ParallaxPackId) => void;
+  onSelectPack: (packId: ParallaxPackId, index?: number) => void;
   onSelectAndUnpack: (packId: ParallaxPackId) => void;
 }
 
@@ -61,6 +61,13 @@ export function CommandPackPalette({
     setCursor(0);
   }
 
+  function select(pack: EnrichedPackEntry) {
+    const text = query.trim().toLowerCase();
+    const i = text ? pack.cards.findIndex(card =>
+      [card.code, card.title, card.subtitle].some(value => value?.toLowerCase().includes(text))) : -1;
+    onSelectPack(pack.id, i >= 0 ? i : undefined);
+  }
+
   useEffect(() => {
     if (!open) return;
     activeRow.current?.scrollIntoView({ block: 'nearest' });
@@ -69,8 +76,8 @@ export function CommandPackPalette({
   function handleKey(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || !current) return;
     if (event.key === 'Enter') {
-      if (event.shiftKey) onSelectAndUnpack(current.id);
-      else onSelectPack(current.id);
+      if (event.shiftKey && !current.printOnly) onSelectAndUnpack(current.id);
+      else select(current);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       setCursor((cursor + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
     } else return;
@@ -141,8 +148,8 @@ export function CommandPackPalette({
                   type="button"
                   className="palette-select"
                   data-kubai-trigger
-                  onClick={() => onSelectPack(pack.id)}
-                  aria-label={destination + ' ' + title}
+                  onClick={() => select(pack)}
+                  aria-label={(pack.printOnly ? '在展厅查看' : destination) + ' ' + title}
                 >
                   <img src={pack.coverCard.coverImageSrc} alt="" loading="lazy" decoding="async" width="44" height="62" />
                   <span>
@@ -154,7 +161,12 @@ export function CommandPackPalette({
                   </span>
                   {page === 'pack' && <ChevronRight size={18} className="opacity-60" />}
                 </button>
-                {page !== 'pack' && (
+                {pack.printOnly ? (
+                  <button type="button" className="palette-open" onClick={() => select(pack)}
+                    aria-label={'查看 ' + title}>
+                    查看<ChevronRight size={14} />
+                  </button>
+                ) : page !== 'pack' && (
                   <button
                     type="button"
                     aria-label={'拆包 ' + title}
@@ -187,8 +199,8 @@ export function CommandPackPalette({
 
         <div className="palette-tip">
           <span>↑ ↓ 选择</span>
-          <span>Enter {destination}</span>
-          {page !== 'pack' && <span>Shift + Enter 拆包</span>}
+          <span>Enter {current?.printOnly ? '在展厅查看' : destination}</span>
+          {page !== 'pack' && !current?.printOnly && <span>Shift + Enter 拆包</span>}
         </div>
       </GlassDialogContent>
     </GlassDialog>

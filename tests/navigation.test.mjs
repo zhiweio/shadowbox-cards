@@ -61,6 +61,15 @@ test('album filters and challenge flags stay on their own views', () => {
   assert.equal(visit('/?view=vault&filter=bad').album, 'all');
 });
 
+test('new character links use the main gallery, preserve gaps and accept bare slot numbers', () => {
+  const last = visit('/?pack=gi-chasca&card=13');
+  assert.equal(last.page, 'cards');
+  assert.equal(last.index, 6);
+  assert.equal(visit('/?pack=gi-chasca&view=pack').page, 'cards');
+  assert.equal(visit('/?pack=zzz-rina&view=library').page, 'cards');
+  assert.equal(visit('/?pack=belle').pack, 'celestial');
+});
+
 test('demo shortcuts work without carrying demo state into the next game', () => {
   const route = visit('/?view=pack&beat=4&vfx=crystal');
   assert.equal(initialBeat(), 'slab');

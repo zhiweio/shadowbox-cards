@@ -9,7 +9,8 @@ import {
   PARALLAX_PACK_IDS,
   type ParallaxBoosterPackEntry,
   type ParallaxPackId,
-} from './sevenPacksCatalog';
+} from './sevenPacksCatalog.ts';
+import { printEditions, type PrintPackId } from './printPacks.ts';
 import type { CardRarity, ParallaxCardItem } from '../types';
 
 export interface PackCatalogMeta {
@@ -49,6 +50,25 @@ export interface MasterCardRecord {
 }
 
 const PACK_META_BY_ID: Record<ParallaxPackId, PackCatalogMeta> = {
+  ...Object.fromEntries(printEditions.map((e, i) => [e.id, {
+    dropOrder: 150 - i,
+    editionCode: e.prefix,
+    releasedAt: '2026-12-26',
+    subjectCn: e.name,
+    subjectEn: e.en,
+    collection: e.collection,
+    keywords: [e.collection === '原神' ? 'genshin impact' : 'zzz zenless zone zero', ...e.media],
+  }])) as Record<PrintPackId, PackCatalogMeta>,
+  swim: {
+    dropOrder: 160,
+    editionCode: 'S13',
+    releasedAt: '2026-12-26',
+    subjectCn: '泳装特典',
+    subjectEn: 'Summer Collection',
+    collection: '主题合集',
+    keywords: ['泳衣', '比基尼', '海边', 'bikini', 'swimsuit'],
+    isLatestDrop: true,
+  },
   celestial: {
     dropOrder: 114,
     editionCode: 'C05',
@@ -56,8 +76,7 @@ const PACK_META_BY_ID: Record<ParallaxPackId, PackCatalogMeta> = {
     subjectCn: '星海巡礼',
     subjectEn: 'Celestial Odyssey',
     collection: '主题合集',
-    keywords: ['星空', '巡礼', 'celestial', 'odyssey', '星见雅', '娜美', '约尔', '铃', '朱鸢', '静香', '伊芙琳', '扳机', '简杜'],
-    isLatestDrop: true,
+    keywords: ['星空', '巡礼', 'celestial', 'odyssey', '星见雅', '娜美', '约尔', '朱鸢', '静香', '伊芙琳', '扳机', '简杜'],
   },
   'leg-couture': {
     dropOrder: 113,
@@ -194,15 +213,7 @@ const PACK_META_BY_ID: Record<ParallaxPackId, PackCatalogMeta> = {
     collection: '绝区零',
     keywords: ['trigger', 'obol', 'visor', 'sniper', '扳机', '奥波勒斯', '狙击'],
   },
-  belle: {
-    dropOrder: 101,
-    editionCode: 'D01',
-    releasedAt: '2026-12-20',
-    subjectCn: '铃',
-    subjectEn: 'Belle',
-    collection: '绝区零',
-    keywords: ['belle', 'phaethon', 'random play', '铃', '法厄同', '录像店'],
-  },
+
 };
 
 function resolvePreviewCovers(entry: ParallaxBoosterPackEntry): string[] {

@@ -1,23 +1,22 @@
 #!/usr/bin/env node
 /**
  * Reproducible Cloudflare R2 Asset Uploader
- * Uploads all generated V3 5-Plane Shadowbox WebP layers and manifest.json to the
- * `shadowbox-cards-assets` Cloudflare R2 bucket via Wrangler CLI.
+ * Upload approved WebP layers only. Publish the manifest with publish-prints.mjs.
  *
  * Usage:
- *   ASSETS_DIR=./assets-local/v3-shadowbox npm run r2:upload
+ *   ASSETS_DIR=./assets-local/edition12 npm run r2:upload
  */
 
-import { readdir, stat } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { CARD_PREFIX, isActiveLayer } from '../src/lib/activeAssets.ts';
 
 const execFileAsync = promisify(execFile);
 
 const BUCKET = process.env.R2_BUCKET || 'shadowbox-cards-assets';
-const SOURCE_DIR = path.resolve(process.env.ASSETS_DIR || './assets-local/v3-shadowbox');
-const R2_PREFIX = 'v3-shadowbox';
 const CONCURRENCY = Number(process.env.R2_CONCURRENCY || 8);
 
 async function walk(dir) {
@@ -27,42 +26,40 @@ async function walk(dir) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       files.push(...(await walk(full)));
-    } else if (entry.isFile() && /\.(webp|json)$/i.test(entry.name)) {
+    } else if (entry.isFile() && /\.webp$/i.test(entry.name)) {
       files.push(full);
+    } else if (entry.name.toLowerCase() === 'manifest.json') {
+      throw Error('Use scripts/publish-prints.mjs to publish a manifest.');
     }
   }
   return files.sort();
 }
 
-function contentTypeFor(filePath) {
-  if (filePath.endsWith('.webp')) return 'image/webp';
-  if (filePath.endsWith('.json')) return 'application/json; charset=utf-8';
-  return 'application/octet-stream';
+export async function planUploads(directory) {
+  if (!directory) throw Error('Set ASSETS_DIR to a directory of reviewed card layers.');
+  const root = path.resolve(directory);
+  const uploads = [];
+  for (const file of await walk(root)) {
+    const pathname = CARD_PREFIX + path.relative(root, file).split(path.sep).join('/');
+    if (isActiveLayer(pathname)) uploads.push({ file, key: pathname.slice('/assets/'.length) });
+  }
+  if (!uploads.length) throw Error('No published WebP layers found.');
+  return uploads;
 }
 
 async function main() {
-  const dirStat = await stat(SOURCE_DIR).catch(() => null);
-  if (!dirStat || !dirStat.isDirectory()) {
-    console.error(`Source directory not found: ${SOURCE_DIR}`);
-    console.error('Set ASSETS_DIR=/path/to/v3-shadowbox and re-run.');
-    process.exit(1);
+  if (!Number.isSafeInteger(CONCURRENCY) || CONCURRENCY < 1) {
+    throw Error('R2_CONCURRENCY must be a positive integer.');
   }
-
-  const files = await walk(SOURCE_DIR);
-  console.log(`Uploading ${files.length} files from ${SOURCE_DIR} to R2 bucket "${BUCKET}"...`);
+  const files = await planUploads(process.env.ASSETS_DIR);
+  console.log(`Uploading ${files.length} layers to R2 bucket "${BUCKET}"...`);
 
   let completed = 0;
   let idx = 0;
 
   async function worker() {
     while (idx < files.length) {
-      const current = files[idx++];
-      const rel = path.relative(SOURCE_DIR, current).split(path.sep).join('/');
-      const key = `${R2_PREFIX}/${rel}`;
-      const ct = contentTypeFor(current);
-      const cacheControl = current.endsWith('.json')
-        ? 'public, max-age=300, s-maxage=3600'
-        : 'public, max-age=31536000, immutable';
+      const { file, key } = files[idx++];
 
       await execFileAsync('npx', [
         'wrangler',
@@ -72,11 +69,11 @@ async function main() {
         `${BUCKET}/${key}`,
         '--remote',
         '--file',
-        current,
+        file,
         '--content-type',
-        ct,
+        'image/webp',
         '--cache-control',
-        cacheControl,
+        'public, max-age=31536000, immutable',
       ]);
       completed += 1;
       if (completed % 15 === 0 || completed === files.length) {
@@ -89,7 +86,9 @@ async function main() {
   console.log('Done! All R2 assets uploaded.');
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  });
+}

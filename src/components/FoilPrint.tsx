@@ -56,7 +56,7 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
   const [failed, setFailed] = useState(false);
   const [tilting, setTilting] = useState(false);
   const [ready, setReady] = useState(false);
-  const interactive = stereo && center;
+  const interactive = stereo && center && !card.printOnly;
 
   useEffect(() => {
     if (!interactive) return;

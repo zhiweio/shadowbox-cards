@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createInputController } from '@ui-sdk/react/input';
 import {
   ArrowLeft,
+  ArrowUpRight,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -22,10 +23,26 @@ import {
 } from '@/components/liquid-glass/glass-dialog';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
 import { runThemeSweep, syncDocumentTheme } from '@/lib/themeSweep';
-import { editions } from '../lib/printIndex.json';
+import { MIYABI_ELEVEN_DECK } from '../lib/parallax-cards/presets/sevenPacksCatalog';
+import { editions as printEditions } from '../lib/printIndex.json';
 import { CelestialSky } from './CelestialSky';
 import '../styles/prints.css';
 
+const miyabi = {
+  id: 'miyabi',
+  name: '星见雅',
+  en: 'Hoshimi Miyabi',
+  collection: '绝区零',
+  prefix: 'MY',
+  cards: MIYABI_ELEVEN_DECK,
+  slots: MIYABI_ELEVEN_DECK.map((card) => String(card.number).padStart(2, '0')),
+  titles: MIYABI_ELEVEN_DECK.map((card) => card.title.split(' · ')[0]),
+  titlesEn: MIYABI_ELEVEN_DECK.map((card) => card.title.split(' · ')[1]),
+  media: ['雪庭和风', '绯月漆皮', '彩墨和风', '青瓷工笔', '赛博霓虹', '巴洛克彩窗'],
+  rarities: MIYABI_ELEVEN_DECK.map((card) => card.rarity),
+};
+const editions = [...printEditions, miyabi];
+const printCount = editions.reduce((sum, edition) => sum + edition.slots.length, 0);
 type Edition = (typeof editions)[number];
 const plates = [
   ['print', '闪卡'],
@@ -38,6 +55,15 @@ const plates = [
   ['text', '铭文'],
 ] as const;
 type Plate = (typeof plates)[number][0];
+const layerSources = {
+  full: 'coverImageSrc',
+  far: 'backgroundImageSrc',
+  mid: 'midgroundImageSrc',
+  near: 'foregroundImageSrc',
+  fore: 'extremeForegroundImageSrc',
+  lineart: 'lineartImageSrc',
+  text: 'typographyImageSrc',
+} as const;
 const swimPrints = editions
   .filter((e) => e.slots.includes('13'))
   .map((edition) => ({ edition, index: edition.slots.indexOf('13') }));
@@ -46,9 +72,12 @@ const seriesOptions = [
   { value: 'swim', label: '泳装特典' },
 ];
 
-const code = (e: Edition, i: number) => e.prefix + '-' + e.slots[i] + (e.rarities[i] === 'CHASE' ? '-EX' : '');
-const asset = (e: Edition, i: number, channel: string) =>
-  '/assets/v3-shadowbox/' + e.id + '/card_' + e.slots[i] + '_' + e.version + '_' + channel + '.webp';
+const code = (e: Edition, i: number) =>
+  'cards' in e ? e.cards[i].code : e.prefix + '-' + e.slots[i] + (e.rarities[i] === 'CHASE' ? '-EX' : '');
+const asset = (e: Edition, i: number, channel: keyof typeof layerSources) =>
+  'cards' in e
+    ? e.cards[i][layerSources[channel]]
+    : '/assets/v3-shadowbox/' + e.id + '/card_' + e.slots[i] + '_' + e.version + '_' + channel + '.webp';
 
 function initialSelection() {
   const params = new URLSearchParams(location.search);
@@ -318,7 +347,12 @@ export default function PrintAlbum() {
                     {edition.name} <span lang="en">{edition.en}</span>
                   </h1>
                 </div>
-                <b>{edition.rarities[index]}</b>
+                <div className="print-heading-actions">
+                  <b>{edition.rarities[index]}</b>
+                  <a className="print-link" href={'/?view=cards&pack=' + edition.id + '&card=' + code(edition, index)}>
+                    主展厅 <ArrowUpRight size={15} />
+                  </a>
+                </div>
               </div>
 
               {swimPrints.length > 0 && (
@@ -338,7 +372,7 @@ export default function PrintAlbum() {
                   />
                 </div>
               )}
-              <div className="edition-thumbs" data-extended={prints.length > 15} data-swim={swim}>
+              <div className="edition-thumbs" data-extended={prints.length > 15} data-swim={swim} data-count={prints.length}>
                 {prints.map(({ edition: e, index: i }, j) => (
                   <button
                     key={code(e, i)}
@@ -377,6 +411,9 @@ export default function PrintAlbum() {
           <GlassDialogContent className="print-lookup-glass w-[min(33rem,calc(100%-1.5rem))] h-[min(44rem,calc(100dvh-2rem))] gap-3">
             <div className="glass-dialog-head">
               <GlassDialogTitle className="text-[19px] font-bold">查找角色</GlassDialogTitle>
+              <span className="mr-auto text-sm text-[var(--ink-secondary)]">
+                {editions.length} 人 · {printCount} 张
+              </span>
               <GlassDialogClose aria-label="关闭搜索" className="!h-9 !w-9 shrink-0 !p-0">
                 <X />
               </GlassDialogClose>

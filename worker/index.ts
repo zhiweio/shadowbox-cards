@@ -4,17 +4,17 @@
  * Full-Stack Cloudflare Architecture:
  * - Static SPA bundle served via Workers Static Assets (`env.ASSETS`) when deployed
  *   with Wrangler/CI, with automatic edge-cached Cloudflare R2 (`_site/`) delivery fallback.
- * - 147 5-Plane Shadowbox WebP layers streamed zero-egress from Cloudflare R2 (`env.CARD_ASSETS`).
+ * - Published Shadowbox WebP layers streamed from Cloudflare R2 (`env.CARD_ASSETS`).
  * - Global Cloudflare Edge Cache (`caches.default`) with immutable 1-year headers & ETag 304 support.
  * - Structured JSON observability logs & traces configured in `wrangler.jsonc`.
  */
 
+import { CARD_PREFIX, MANIFEST_CACHE, MANIFEST_KEY, isActiveLayer, isCardManifest } from '../src/lib/activeAssets';
+
 const ASSET_PREFIX = '/assets/';
-const ALLOWED_R2_PREFIX = 'v3-shadowbox/';
 const SITE_R2_PREFIX = '_site/';
 const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 const HTML_CACHE_CONTROL = 'public, max-age=60, s-maxage=300';
-const MANIFEST_CACHE_CONTROL = 'public, max-age=300, s-maxage=3600';
 
 const MIME_BY_EXT: Record<string, string> = {
   '.webp': 'image/webp',
@@ -77,14 +77,15 @@ async function streamFromR2WithEdgeCache(
     });
   }
 
-  const cache = caches.default;
+  // The mutable manifest has two public URLs. Both must bypass old edge entries.
+  const manifest = r2Key === MANIFEST_KEY;
   const cacheUrl = new URL(request.url);
   cacheUrl.search = '';
   const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
 
   // 1. Check Cloudflare Edge Cache first (fast path, zero R2 read cost)
-  if (request.method === 'GET') {
-    const cached = await cache.match(cacheKey);
+  if (!manifest && request.method === 'GET') {
+    const cached = await caches.default.match(cacheKey);
     if (cached) {
       const hitHeaders = new Headers(cached.headers);
       hitHeaders.set('X-Edge-Cache', 'HIT');
@@ -108,7 +109,7 @@ async function streamFromR2WithEdgeCache(
 
   const headers = securityHeaders({
     'Content-Type': object.httpMetadata?.contentType ?? guessContentType(r2Key),
-    'Cache-Control': object.httpMetadata?.cacheControl ?? cacheControl,
+    'Cache-Control': manifest ? MANIFEST_CACHE : object.httpMetadata?.cacheControl ?? cacheControl,
     ETag: object.httpEtag,
     'Cross-Origin-Resource-Policy': 'same-origin',
     'X-Asset-Storage': 'cloudflare-r2',
@@ -128,9 +129,10 @@ async function streamFromR2WithEdgeCache(
   }
 
   const response = new Response((object as R2ObjectBody).body, { status: 200, headers });
+  if (manifest) return response;
 
   ctx.waitUntil(
-    cache.put(cacheKey, response.clone()).catch((err) => {
+    caches.default.put(cacheKey, response.clone()).catch((err) => {
       console.error(
         JSON.stringify({
           event: 'edge_cache_put_error',
@@ -196,12 +198,19 @@ export default {
     const { pathname } = url;
 
     try {
-      // 1. Cloudflare R2-backed 5-Plane Shadowbox WebP layers
-      if (pathname.startsWith(`${ASSET_PREFIX}${ALLOWED_R2_PREFIX}`)) {
-        const cleanKey = sanitizeSubpath(pathname.slice(ASSET_PREFIX.length));
-        if (!cleanKey || !cleanKey.startsWith(ALLOWED_R2_PREFIX)) {
-          return new Response('Invalid Asset Path', { status: 400, headers: securityHeaders() });
+      if (isCardManifest(pathname)) {
+        const res = await streamFromR2WithEdgeCache(request, env, ctx, MANIFEST_KEY, MANIFEST_CACHE);
+        return res ?? new Response('Manifest Not Found', { status: 404, headers: securityHeaders() });
+      }
+
+      if (pathname.startsWith(CARD_PREFIX)) {
+        if (!isActiveLayer(pathname)) {
+          return new Response('Asset Not Found', {
+            status: 404,
+            headers: securityHeaders({ 'Cache-Control': 'no-store' }),
+          });
         }
+        const cleanKey = pathname.slice(ASSET_PREFIX.length);
         const assetRes = await streamFromR2WithEdgeCache(
           request,
           env,
@@ -224,21 +233,8 @@ export default {
         });
       }
 
-      // 2. Edge JSON API: manifest straight from R2
-      if (pathname === '/api/manifest') {
-        const res = await streamFromR2WithEdgeCache(
-          request,
-          env,
-          ctx,
-          'v3-shadowbox/manifest.json',
-          MANIFEST_CACHE_CONTROL,
-        );
-        return res ?? new Response('Manifest Not Found', { status: 404, headers: securityHeaders() });
-      }
-
-      // 3. Edge JSON API: health & Cloudflare edge diagnostics
       if (pathname === '/api/health') {
-        const manifestHead = await env.CARD_ASSETS.head('v3-shadowbox/manifest.json');
+        const manifestHead = await env.CARD_ASSETS.head(MANIFEST_KEY);
         const payload = {
           status: 'ok',
           service: 'shadowbox-cards',
@@ -258,7 +254,7 @@ export default {
         });
       }
 
-      // 4. Static SPA via Workers Static Assets binding (when present) or edge-cached R2 bundle
+      // Static SPA via Workers Static Assets binding (when present) or edge-cached R2 bundle
       if (env.ASSETS && typeof env.ASSETS.fetch === 'function') {
         return await env.ASSETS.fetch(request);
       }

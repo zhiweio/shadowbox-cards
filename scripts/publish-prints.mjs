@@ -30,7 +30,22 @@ export function combine(previous, delta, version) {
       throw Error('Use a new immutable version for ' + id)
     }
   }
-  return { ...previous, ...delta }
+  const merged = { ...previous, ...delta }
+  delete merged.belle
+  return merged
+}
+
+function checkEdition(manifest, delta) {
+  if (!isDeepStrictEqual(manifest, { ...delta, miyabi: manifest.miyabi }) ||
+      !isDeepStrictEqual(Object.keys(delta).sort(), edition.map(c => c.id).sort()) ||
+      manifest.miyabi?.length !== 6) throw Error('Expected the reviewed edition and Miyabi only')
+  for (const [index, card] of manifest.miyabi.entries()) {
+    const slot = String(index + 1).padStart(2, '0')
+    const base = '/assets/v3-shadowbox/miyabi/card_' + slot + (slot === '04' ? '_v2_' : '_')
+    for (const channel of channels) {
+      if (card[channel + 'Src'] !== base + channel + '.webp') throw Error('Unexpected Miyabi layer ' + slot)
+    }
+  }
 }
 
 async function send(url, options = {}) {
@@ -95,6 +110,7 @@ async function transfer(delta, task) {
 async function prepare(delta, version) {
   const previous = await (await send(site + '/api/manifest')).json()
   const merged = combine(previous, delta, version)
+  checkEdition(merged, delta)
   const token = 'Bearer ' + randomBytes(32).toString('base64url')
   const name = 'shadowbox-r2-sync-' + randomBytes(6).toString('hex')
   const env = {
@@ -154,8 +170,9 @@ async function upload(mode, delta) {
     console.log(checked)
     return
   }
-  const proof = read(base + receipt)
-  if (proof.files !== files(delta).length || proof.manifest !== digest(data))
+  const unchanged = Object.entries(delta).every(([id, rows]) => isDeepStrictEqual(rows, current[id]))
+  const proof = unchanged ? { retained: files(delta).length } : read(base + receipt)
+  if (!unchanged && (proof.files !== files(delta).length || proof.manifest !== digest(data)))
     throw Error('Upload unfinished')
   if (!isDeepStrictEqual(current, JSON.parse(data))) {
     if (!etag || !/^"[0-9a-f-]+"$/.test(etag)) throw Error('Missing strong manifest ETag')
@@ -172,8 +189,9 @@ async function audit(delta) {
   const health = await (await send(site + '/api/health')).json()
   if (health.status !== 'ok' || !health.r2Ready) throw Error('Unhealthy worker')
   const manifest = await (await send(site + '/api/manifest')).json()
-  for (const [id, items] of Object.entries(delta))
-    if (!isDeepStrictEqual(manifest[id], items)) throw Error('Stale manifest for ' + id)
+  checkEdition(manifest, delta)
+  const direct = await (await send(site + '/assets/' + key)).json()
+  if (!isDeepStrictEqual(manifest, direct)) throw Error('Manifest URLs disagree')
   const checked = await transfer(delta, async (path, data) => {
     const res = await send(site + '/assets/' + path)
     if (

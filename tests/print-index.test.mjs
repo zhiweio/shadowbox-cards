@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { designs, edition, plan, sourceDigest, spec, subjects } from '../scripts/plan-prints.mjs'
 import { cardKey } from '../src/lib/collection.ts'
 import { PARALLAX_PACK_CATALOG as catalog } from '../src/lib/parallax-cards/presets/sevenPacksCatalog.ts'
+import { CHARACTER_PACKS, UNIQUE_MASTER_CARDS, filterMasterCards } from '../src/lib/parallax-cards/presets/packRegistry.ts'
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const { editions } = read('src/lib/printIndex.json')
@@ -59,7 +60,7 @@ test('every published plate has an approved source, framing and distinct origina
   for (const c of suspended) assert.throws(() => plan([c.id]), /Unknown or excluded/)
 })
 
-test('the seven replacement packs preserve existing collections and use all seven reviewed layers', () => {
+test('all 27 gallery packs use the seven reviewed layers and keep earlier collection identities', () => {
   const reprints = ['nami', 'shizuka', 'yor', 'janedoe', 'evelyn', 'zhuyuan', 'trigger']
   const previousV2 = new Set([
     'yor/04',
@@ -80,11 +81,8 @@ test('the seven replacement packs preserve existing collections and use all seve
     typography: 'text',
   }
   for (const c of edition) {
-    if (!reprints.includes(c.id)) {
-      assert.equal(catalog[c.id], undefined)
-      continue
-    }
     const pack = catalog[c.id]
+    assert.equal(!!pack.printOnly, !reprints.includes(c.id))
     const cards = spec(c).cards
     const index = editions.find((e) => e.id === c.id)
     assert.equal(pack.cards.length, cards.length)
@@ -97,7 +95,7 @@ test('the seven replacement packs preserve existing collections and use all seve
       for (const [field, name] of Object.entries(channels)) {
         assert.equal(card[field + 'ImageSrc'], base + index.version + '_' + name + '.webp')
       }
-      if (card.number <= (c.id === 'shizuka' ? 3 : 6)) {
+      if (reprints.includes(c.id) && card.number <= (c.id === 'shizuka' ? 3 : 6)) {
         assert.equal(cardKey(card), base + (previousV2.has(c.id + '/' + slot) ? 'v2_' : '') + 'full.webp')
       }
     }
@@ -107,5 +105,22 @@ test('the seven replacement packs preserve existing collections and use all seve
     assert.ok(pack.cards[pack.theme.coverCardIndex], pack.id)
     assert.equal(new Set(pack.cards.map(cardKey)).size, pack.cards.length)
     for (const index of pack.theme.coverEditions) assert.ok(pack.cards[index], pack.id)
+  }
+})
+
+test('gallery, search and vault have all 352 cards and no retired artwork in any theme', () => {
+  assert.equal(CHARACTER_PACKS.length, 28)
+  assert.equal(UNIQUE_MASTER_CARDS.length, 352)
+  assert.equal(new Set(UNIQUE_MASTER_CARDS.map(({ card }) => cardKey(card))).size, 352)
+  assert.equal(UNIQUE_MASTER_CARDS.filter(({ card }) => card.printOnly).length, 249)
+  assert.equal(filterMasterCards('原神', 'ALL').length, 185)
+  assert.equal(filterMasterCards('夜兰', 'ALL').length, 13)
+  assert.equal(filterMasterCards('星见雅', 'ALL').length, 6)
+  assert.equal(catalog.swim.cards.length, 27)
+  assert.ok(catalog.swim.cards.every(card => card.printOnly && card.code.endsWith('-13-EX')))
+  assert.ok(!catalog.belle)
+  for (const pack of Object.values(catalog)) for (const card of pack.cards) {
+    assert.match(card.coverImageSrc, /(_r12b_full|\/miyabi\/card_0[1-6](_v2)?_full)\.webp$/)
+    if (card.printOnly) assert.equal(pack.printOnly, true)
   }
 })

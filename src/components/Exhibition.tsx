@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import {
-  ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Dot, Expand, GalleryHorizontalEnd,
+  ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Dot, Expand, GalleryHorizontalEnd,
   Heart, LayoutGrid, Package, Scan, Shuffle, Sparkle, ToggleIcon,
 } from "./Icons";
 import {
@@ -9,9 +9,9 @@ import {
   GlassButtonGroupItem,
 } from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
-import { cardKey, useCollection } from "@/lib/collection";
+import { cardKey, collectCard, useCollection } from "@/lib/collection";
 import { characterFor, editionEnglish, editionName } from "@/lib/editions";
-import { editions as printedEditions } from "@/lib/printIndex.json";
+import { CHARACTER_PACKS, UNIQUE_MASTER_CARDS } from "@/lib/parallax-cards/presets/packRegistry";
 import { defaultParallaxFoley as foley } from "@/lib/parallax-cards/audio/packFoleySynth";
 import { FoilPrint, Spark } from "./FoilPrint";
 import { Tooltip } from "./Tooltip";
@@ -63,13 +63,12 @@ export function Exhibition({
   const grid = layout === 'grid';
   const card = cards[index];
   const characterId = characterFor(card).id;
-  const album = printedEditions.some(entry => entry.id === characterId)
-    ? '/?view=prints&pack=' + characterId + '&card=' + card.code
-    : '/?view=prints';
+  const album = '/?view=prints&pack=' + characterId + '&card=' + card.code + (pack.id === 'swim' ? '&series=swim' : '');
   const [back, setBack] = useState(false);
   const [gridBack, setGridBack] = useState<number | null>(null);
   const { favorites, owned, toggleFavorite, persistent } = useCollection();
   const wished = favorites.has(cardKey(card));
+  const collected = owned.has(cardKey(card));
   const count = cards.filter(item => owned.has(cardKey(item))).length;
   const compact = useCompactStage();
   const row = useRef<HTMLDivElement>(null);
@@ -113,7 +112,7 @@ export function Exhibition({
     const title = wished ? '已移出心愿' : alreadyOwned ? '已加入心愿' : '已加入心愿清单';
     const description = wished
       ? `${characterFor(card).cn} · ${card.title.split('·')[0].trim()}`
-      : alreadyOwned
+      : alreadyOwned || card.printOnly
         ? (persistent ? '可在「我的卡册」心愿页快速查看' : '仅本次浏览有效')
         : `未获得的心愿卡抽取权重提升至 3 倍${!persistent ? '（仅本次有效）' : ''}`;
     setSrNotice(`${title}，${description}`);
@@ -230,9 +229,10 @@ export function Exhibition({
           </button>
         </h1>
         <p lang="en">{editionEnglish(pack.id)}</p>
-        <a className="print-link" href={album}>
-          人物图册 <ChevronRight size={14}/>
-        </a>
+        <nav className="exhibition-links" aria-label="浏览所有卡牌">
+          <a className="print-link" href="/?view=vault">全部 {UNIQUE_MASTER_CARDS.length} 张 <ChevronRight size={14}/></a>
+          <a className="print-link" href={album}>人物图册 · {CHARACTER_PACKS.length} 人 <ChevronRight size={14}/></a>
+        </nav>
       </div>}
       {grid ? (
         <div className="exhibition-scroll vault-scroll">
@@ -323,7 +323,19 @@ export function Exhibition({
               </GlassButton>
             </Tooltip>
           )}
-          <GlassButton
+          {pack.printOnly ? <GlassButton
+            size={controlSize}
+            material="tinted"
+            className="launch-pack bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
+            icon={collected && !grid ? <Check /> : <BookOpen />}
+            iconPosition="start"
+            onClick={() => {
+              if (grid || collected) { location.assign(album); return; }
+              if (collectCard(card)) toast('已收入卡册', { description: card.title.split(' · ')[0] });
+            }}
+          >
+            {grid ? '查看图册' : collected ? '已入册 · 精赏' : '收入卡册'}
+          </GlassButton> : <GlassButton
             size={controlSize}
             material="tinted"
             className="launch-pack bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
@@ -332,7 +344,7 @@ export function Exhibition({
             onClick={onUnpack}
           >
             拆开卡包
-          </GlassButton>
+          </GlassButton>}
           {!grid && (
             <Tooltip label={flipLabel} shortcut="F" side="top">
               <GlassButton

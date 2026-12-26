@@ -55,8 +55,9 @@ test('deferred and excluded names are registered only, never planned or staged',
       deferred.some((c) => c.id === id),
       true,
     )
-    for (const card of catalog[id].cards) assert.doesNotMatch(card.coverImageSrc, /_r12/)
   }
+  assert.ok(!catalog.belle)
+  for (const card of catalog.miyabi.cards) assert.doesNotMatch(card.coverImageSrc, /_r12/)
 })
 
 test('staging refuses missing slots, mixed paths and duplicate identities', () => {

@@ -1,8 +1,19 @@
 # 人物图册 · r12b
 
-本期收录 27 位角色、346 张闪卡，共 2,422 份 WebP。每张作品的七个文件使用同一卡号。原画、校样及模型缓存在本机，仓库保存[分镜](directions/)、[特典](specials.json)、[分层轮廓](frames/)、[复核摘要](reviews/)和[缺号原因](withheld.json)。
+主展厅、卡册、人物图册和搜索的目标目录共 **28 位角色、352 张闪卡**。《原神》15 位 185 张，《绝区零》10 位 122 张，约尔、娜美和静香共 45 张。下表列出本版收录范围，上线情况以发布后回读为准。
 
-约尔有 19 张。22 位角色各有 13 张。兹白和波可娜各保留 12 张，克洛琳德 10 张，恰斯卡 7 张。编号始终对应原分镜，图册的翻页计数仅表示当前阅读位置。静香采用未来篇 20 岁的音乐人设定。
+| 范围 | 人物 | 卡数 | WebP | 用途 |
+| --- | ---: | ---: | ---: | --- |
+| 原有七组新版 | 7 | 97 | 679 | 保留原有交互 |
+| 新增人物 | 20 | 249 | 1,743 | 静态闪卡，不接入游戏或角色动画 |
+| 原版星见雅 | 1 | 6 | 42 | 保留原有交互 |
+| 合计 | 28 | 352 | 2,464 | 四个入口均可浏览或检索 |
+
+r12b 新制 27 组、346 张，共 2,422 份 WebP，其中包含 27 张泳装特典。约尔有 19 张，22 位角色各有 13 张，兹白和波可娜各有 12 张，克洛琳德 10 张，恰斯卡 7 张。另保留星见雅原版 01–06，无泳装特典。编号始终对应原分镜，图册翻页计数仅表示阅读位置。静香采用未来篇 20 岁的音乐人设定。
+
+原有交互覆盖 103 张，包括约尔、娜美、静香、扳机、朱鸢、伊芙琳、简·杜的新版，以及星见雅的原版。七组新版同号卡通过隐式映射继承原收藏、心愿和镀膜。铃旧版下架，生产资源不得引用已下架的旧图路径。
+
+原画、校样及模型缓存在本机，仓库保存[分镜](directions/)、[特典](specials.json)、[分层轮廓](frames/)、[复核摘要](reviews/)和[缺号原因](withheld.json)。
 
 ## 收录与缺号
 
@@ -15,6 +26,7 @@
 | 绝区零 | [朱鸢](https://cards.zhiweio.me/?view=prints&pack=zhuyuan&card=01) | 13 | [薄荷色执勤](https://cards.zhiweio.me/?view=prints&series=swim&pack=zhuyuan) | — |
 | 绝区零 | [伊芙琳](https://cards.zhiweio.me/?view=prints&pack=evelyn&card=01) | 13 | [海上谢幕礼](https://cards.zhiweio.me/?view=prints&series=swim&pack=evelyn) | — |
 | 绝区零 | [简·杜](https://cards.zhiweio.me/?view=prints&pack=janedoe&card=01) | 13 | [泳池边的筹码](https://cards.zhiweio.me/?view=prints&series=swim&pack=janedoe) | — |
+| 绝区零 | [星见雅（原版）](https://cards.zhiweio.me/?view=prints&pack=miyabi&card=01) | 6 | — | — |
 | 绝区零 | [格莉丝](https://cards.zhiweio.me/?view=prints&pack=zzz-grace&card=01) | 13 | [七秒潜航](https://cards.zhiweio.me/?view=prints&series=swim&pack=zzz-grace) | — |
 | 绝区零 | [丽娜](https://cards.zhiweio.me/?view=prints&pack=zzz-rina&card=01) | 13 | [浮瓷下午茶](https://cards.zhiweio.me/?view=prints&series=swim&pack=zzz-rina) | — |
 | 绝区零 | [月城柳](https://cards.zhiweio.me/?view=prints&pack=zzz-yanagi&card=01) | 13 | [入海的秒针](https://cards.zhiweio.me/?view=prints&series=swim&pack=zzz-yanagi) | — |
@@ -51,4 +63,4 @@
 
 《绝区零》未开工的成年候选有普罗米娅、维琳娜、希格莉德、艾尔妲·挽昼、卡芙卡、塞西莉亚。
 
-另有[原神 48 组](rosters/age-genshin.md)和[绝区零 37 组](rosters/age-zenless.md)只登记暂缓，均无本期新卡。原九组中的铃与星见雅保留原版。
+另有[原神 48 组](rosters/age-genshin.md)和[绝区零 37 组](rosters/age-zenless.md)暂缓制作，均无本期新卡。铃与星见雅都在暂缓名单中，只有星见雅的原版计入展示总数。
