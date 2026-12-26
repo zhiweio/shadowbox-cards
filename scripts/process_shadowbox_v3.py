@@ -671,18 +671,18 @@ def emit_ts_snippet(spec: dict[str, Any], entries: list[dict[str, Any]]) -> str:
         f"export const {pref}_ELEVEN_DECK: ParallaxCardItem[] = [",
     ]
     for m in entries:
-        idx = positions[m["slot"]]
+        slot_id = m["slot"]
+        slot_num = int(slot_id)
         is_chase = m["rarity"] == "CHASE"
         sp = m["sampledPalette"]
         crop = m["closeupCrop"]
         tint = FOIL_TINT_BY_RARITY.get(m["rarity"], 1.5)
         fw = FOIL_WEIGHT_BY_RARITY.get(m["rarity"], 0.85)
-        series_lbl = f"SECRET CHASE · {idx:02d}/{total:02d}" if is_chase else f"{spec['series']} · {idx:02d}/{total:02d}"
-        slot_id = m["slot"]
+        series_lbl = f"SECRET CHASE · {slot_id}/{total:02d}" if is_chase else f"{spec['series']} · {slot_id}/{total:02d}"
         lines.extend([
             "  {",
             f"    id: {json.dumps(f'{pid}-v3-{slot_id}')},",
-            f"    number: {idx},",
+            f"    number: {slot_num},",
             f"    code: {json.dumps(m['code'])},",
             f"    title: {json.dumps(m['titleCn'] + ' · ' + m['titleEn'].title(), ensure_ascii=False)},",
             f"    subtitle: {json.dumps(m.get('subtitle', ''), ensure_ascii=False)},",
@@ -943,7 +943,7 @@ def validate_spec(spec: dict, only: set[str]) -> None:
     seen = set()
     for card in spec["cards"]:
         slot = card["slot"]
-        if not re.fullmatch(r"[0-9]{2}", slot) or slot == "00" or slot in seen:
+        if not re.fullmatch(r"(?:0[1-9]|[1-9][0-9]|[1-9][0-9]{2})", slot) or slot in seen:
             raise ValueError(f"{pack_id}: invalid or duplicate slot {slot!r}")
         seen.add(slot)
         for key in ("code", "titleCn", "titleEn", "rarity", "accent", "accentSecondary"):

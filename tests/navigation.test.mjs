@@ -65,6 +65,17 @@ test('new character and swimsuit links work across gallery, pack opening and cra
   const last = visit('/?pack=gi-chasca&card=13');
   assert.equal(last.page, 'cards');
   assert.equal(last.index, 6);
+  // Direct link to old card 01 and 3-digit card 100 by slot and by code
+  const yor01 = visit('/?pack=yor&card=01');
+  assert.equal(yor01.pack, 'yor');
+  assert.equal(yor01.index, 0);
+  assert.equal(catalog.yor.cards[yor01.index].code, 'YC-01');
+  assert.equal(visit('/?pack=yor&card=YC-01').index, 0);
+  const yor100 = visit('/?pack=yor&card=100');
+  assert.equal(yor100.pack, 'yor');
+  assert.equal(yor100.index, 99);
+  assert.equal(catalog.yor.cards[yor100.index].code, 'YC-100-EX');
+  assert.equal(visit('/?pack=yor&card=YC-100-EX').index, 99);
   assert.equal(visit('/?pack=gi-chasca&view=pack').page, 'pack');
   assert.equal(visit('/?pack=zzz-rina&view=library').page, 'library');
   assert.equal(visit('/?pack=swim&view=pack').page, 'pack');

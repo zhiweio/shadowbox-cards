@@ -2,7 +2,7 @@
 // of the transfer. It has no public reads, delete operation or arbitrary key writes.
 const manifest = 'v3-shadowbox/manifest.json'
 const path =
-  /^v3-shadowbox\/([a-z0-9-]+)\/card_(0[1-9]|1[0-9])_([a-z0-9]+)_(?:full|far|mid|near|fore|lineart|text)\.webp$/
+  /^v3-shadowbox\/([a-z0-9-]+)\/card_(0[1-9]|[1-9][0-9]|[1-9][0-9]{2})_([a-z0-9]+)_(?:full|far|mid|near|fore|lineart|text)\.webp$/
 const hex = (bytes) => Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, '0')).join('')
 const fail = (status) => new Response(null, { status })
 const success = (object) => Response.json({ size: object.size, sha256: hex(object.checksums.sha256) })

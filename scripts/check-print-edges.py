@@ -94,11 +94,14 @@ def inspect(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("ids", nargs="+", help="Pack ids; missing slots are skipped")
-    parser.add_argument("--preview", action="store_true", help="Read edition12-preview instead of edition12 r12b")
+    parser.add_argument("--preview", action="store_true", help="Read edition12-preview instead of edition12")
+    parser.add_argument("--version-tag", default="r12b", help="Version suffix when not using --preview (default r12b)")
     args = parser.parse_args()
     if any(not re.fullmatch(r"[a-z][a-z0-9_-]*", name) for name in args.ids):
         parser.error("Invalid pack id")
-    folder, suffix = ("edition12-preview", "") if args.preview else ("edition12", "_r12b")
+    if args.version_tag and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", args.version_tag):
+        parser.error("Invalid version tag")
+    folder, suffix = ("edition12-preview", "") if args.preview else ("edition12", f"_{args.version_tag}")
     print(f"{folder}  |  vertical x, horizontal y  |  jump ratio: full/peak64")
     errors = 0
     for name in sorted(set(args.ids)):
@@ -108,7 +111,11 @@ def main():
         if spec_file.exists():
             slots = [int(card["slot"]) for card in json.loads(spec_file.read_text())["cards"]]
         else:
-            slots = sorted(int(path.name[5:7]) for path in (LOCAL / folder / name).glob(f"card_[0-9][0-9]{suffix}_full.webp"))
+            slots = sorted(
+                int(m.group(1))
+                for path in (LOCAL / folder / name).glob(f"card_*{suffix}_full.webp")
+                if (m := re.fullmatch(rf"card_([0-9]{{2,3}}){re.escape(suffix)}_full\.webp", path.name))
+            )
         for slot in slots:
             path = LOCAL / folder / name / f"card_{slot:02d}{suffix}_full.webp"
             try:

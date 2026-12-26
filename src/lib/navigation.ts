@@ -32,9 +32,11 @@ export function readRoute(): Route {
   const mode = params.get('mode')?.toLowerCase() ?? '';
   const layout = mode === 'grid' || params.get('layout') === 'grid' ? 'grid' : 'carousel';
   const inspecting = page === 'cards' && ['spotlight', 'single', 'focus'].includes(mode);
-  const card = params.get('card');
+  const card = params.get('card')?.trim() ?? null;
+  const upper = card?.toUpperCase() ?? null;
+  const numeric = card && /^\d{1,3}$/.test(card) ? Number(card) : null;
   const index = Math.max(0, entry.cards.findIndex(c =>
-    c.id === card || c.code === card || (card && /^\d{1,2}$/.test(card) && Number(card) === c.number)));
+    c.id === card || (upper && c.code.toUpperCase() === upper) || (numeric !== null && numeric === c.number)));
   const filter = page === 'vault' ? params.get('filter') : null;
   const album = filter === 'owned' || filter === 'favorites' || filter === 'packs' ? filter : 'all';
   return { page, pack, layout, inspecting, index, album };

@@ -13,7 +13,8 @@ function addCard(pack: string, slot: string, version: string) {
 }
 
 for (const edition of printIndex.editions) {
-  for (const slot of edition.slots) addCard(edition.id, slot, edition.version);
+  const versions = (edition as { versions?: string[] }).versions;
+  edition.slots.forEach((slot, i) => addCard(edition.id, slot, versions?.[i] ?? edition.version));
 }
 for (const slot of ['01', '02', '03', '04', '05', '06']) {
   addCard('miyabi', slot, slot === '04' ? 'v2' : '');

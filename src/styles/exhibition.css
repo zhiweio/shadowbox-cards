@@ -222,6 +222,8 @@
   .page-points svg { position: absolute; pointer-events: none; }
   .page-points .kubai-icon-dot { opacity: .63; transition: opacity .2s; }
   .page-points button:is(:hover, :focus-visible, [aria-current]) svg { opacity: 1; color: var(--sky-accent); }
+  .page-points[data-windowed=true] button[data-outside=true] { display: none; }
+  .page-points[data-windowed=true] button[data-more=true] svg { width: 16px; height: 16px; }
 
   .stage-commands {
     display: flex;

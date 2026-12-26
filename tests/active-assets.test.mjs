@@ -14,14 +14,16 @@ const worker = (await runnerImport('./worker/index.ts', { configFile: false, env
 const request = (path, method = 'GET') => new Request('https://cards.test' + path, { method })
 
 test('only published slots, exact print versions and the six Miyabi originals are active', () => {
-  for (const { id, slots, version } of index.editions) {
-    for (const slot of slots) {
+  for (const { id, slots, version, versions } of index.editions) {
+    for (const [i, slot] of slots.entries()) {
+      const ver = versions?.[i] ?? version
       const stem = prefix + id + '/card_' + slot + '_'
       for (const channel of channels) {
-        assert.ok(isActiveLayer(stem + version + '_' + channel + '.webp'))
+        assert.ok(isActiveLayer(stem + ver + '_' + channel + '.webp'))
         assert.ok(!isActiveLayer(stem + channel + '.webp'))
+        if (ver !== 'r12b') assert.ok(!isActiveLayer(stem + 'r12b_' + channel + '.webp'))
       }
-      assert.ok(!isActiveLayer(stem + version + '_preview.webp'))
+      assert.ok(!isActiveLayer(stem + ver + '_preview.webp'))
     }
   }
   for (const slot of ['01', '02', '03', '04', '05', '06']) {
@@ -77,8 +79,9 @@ test('active images keep their exact R2 keys and immutable cache behavior', asyn
     if (previous === undefined) delete globalThis.caches
     else globalThis.caches = previous
   })
-  const { id, slots, version } = index.editions[0]
-  for (const path of ['miyabi/card_04_v2_near.webp', id + '/card_' + slots[0] + '_' + version + '_full.webp']) {
+  const { id, slots, version, versions } = index.editions[0]
+  const firstVer = versions?.[0] ?? version
+  for (const path of ['miyabi/card_04_v2_near.webp', id + '/card_' + slots[0] + '_' + firstVer + '_full.webp']) {
     const read = async key => {
       assert.equal(key, 'v3-shadowbox/' + path)
       return { httpEtag: '"art"', body: 'art' }

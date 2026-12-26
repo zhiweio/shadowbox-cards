@@ -1,5 +1,25 @@
 {
-  "version": "r12b",
+  "version": "r13a",
+  "versions": {
+    "10": "r12b",
+    "11": "r12b",
+    "12": "r12b",
+    "13": "r12b",
+    "14": "r13a",
+    "15": "r13a",
+    "16": "r13a",
+    "17": "r13a",
+    "18": "r13a",
+    "01": "r12b",
+    "02": "r12b",
+    "03": "r12b",
+    "04": "r12b",
+    "05": "r12b",
+    "06": "r12b",
+    "07": "r12b",
+    "08": "r12b",
+    "09": "r12b"
+  },
   "slots": [
     "01",
     "02",
@@ -13,10 +33,15 @@
     "10",
     "11",
     "12",
-    "13"
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18"
   ],
-  "source": "ce168e6ad602d0cf1930b1da56246d401beb6a6f26695b1e8879bd709799bf3f",
-  "digest": "f2887b5efd2c322d99a14c84229a9401abee7c53c7788250601a812719335fd7",
+  "source": "ff95ed8228605482147be2a0951e4a670f747a83910113b85f53ce15d3978ff0",
+  "digest": "c90bf4e71048f59665ffc637b8698c9a884cb4c2141e05d5edf3f66b7160ac5f",
   "originals": [
     "b7621a8d3cc348f904ab76314845c22d89215d8a8bdeee7dbf9906d2fae06912",
     "6874549129dd7b92b481f5ccd741a828816708e6647e273a9523c82ddc960bdc",
@@ -30,6 +55,11 @@
     "13049a579c5173dee958df55791dbcdba3f3815b74c7ea7723fc1f4c115510fa",
     "bf43e9ef64fd225a9acdcd4b640dce96f5f3eac11b13ea7602c4527eef99b9e1",
     "a897f7ed338c2acde627f21887a09a3ffc728426dcceecde721eec72407fcc9f",
-    "e83b00e0e0a8e7b71f8d42ac517f95ca2a7893b7b5111fbf488ba28acad2903f"
+    "e83b00e0e0a8e7b71f8d42ac517f95ca2a7893b7b5111fbf488ba28acad2903f",
+    "3ef24494452334d2dfc3c84459d962c4d250e266f0742d35f6c8c7142059ffb8",
+    "cfd87a9c055e7253b63776db944dafaaeefce288c446087683c91ad54a59eac4",
+    "3401cbc2368fa2b1ca8a6d87d2aa2ca910a295aa49a86538e730d982288a701f",
+    "c0bbd3acc55665862ea50330d277a7afbf8bef380ec415415831faff061a6d39",
+    "0604338ae6bdab959c02ab7f9fcbba905a4bcc7a1e059558eecaf0e698fcf509"
   ]
 }

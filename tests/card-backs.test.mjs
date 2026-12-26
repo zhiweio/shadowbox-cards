@@ -54,7 +54,7 @@ test('every card back produces a valid, flat-ink pure-vector SVG data URL', () =
   }
 });
 
-test('all 352 unique cards resolve balanced defaults with Collector Rare reserved for CHASE', () => {
+test('all unique cards resolve balanced defaults with Collector Rare reserved for CHASE', () => {
   const counts = new Map();
   for (const { card } of UNIQUE_MASTER_CARDS) {
     const edition = resolveDefaultCardBack(card);

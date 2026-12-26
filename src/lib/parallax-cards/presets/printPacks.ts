@@ -1,6 +1,7 @@
 import index from '../../printIndex.json' with { type: 'json' };
 import packMeta from './printPackMeta.json' with { type: 'json' };
 import type {
+  CardCategory,
   CardFoilFinish,
   CardFxProfile,
   CardRarity,
@@ -46,12 +47,16 @@ const FOIL_WEIGHT_BY_RARITY: Record<CardRarity, number> = {
 
 const createPrintPack = (edition: (typeof printEditions)[number]): ParallaxBoosterPackEntry => {
   const { id, name, en, slots, prefix, version, titles, titlesEn, media, rarities } = edition;
+  const versions = (edition as { versions?: string[] }).versions;
+  const categories = (edition as { categories?: CardCategory[] }).categories;
   const meta = META_BY_PACK[id];
   const totalSlots = String(slots.length).padStart(2, '0');
   const cards = slots.map((slot, i): ParallaxCardItem => {
     const rarity = rarities[i] as CardRarity;
+    const category: CardCategory = categories?.[i] ?? (slot === '13' ? 'swim' : Number(slot) <= 12 ? 'base' : 'editorial');
     const isChase = rarity === 'CHASE';
-    const file = `/assets/v3-shadowbox/${id}/card_${slot}_${version}_`;
+    const slotVersion = versions?.[i] ?? version;
+    const file = `/assets/v3-shadowbox/${id}/card_${slot}_${slotVersion}_`;
     const slotNum = Number(slot);
     const row = meta.cards[slot];
     const [cx, cy, span] = row.crop;
@@ -64,6 +69,7 @@ const createPrintPack = (edition: (typeof printEditions)[number]): ParallaxBoost
       subtitle: [name, media[i], titles[i]].join(' · '),
       series: `${isChase ? 'SECRET CHASE' : en.toUpperCase()} · ${slot}/${totalSlots}`,
       rarity,
+      category,
       isChase: isChase || undefined,
       coverImageSrc: file + 'full.webp',
       backgroundImageSrc: file + 'far.webp',

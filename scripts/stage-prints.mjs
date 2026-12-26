@@ -3,13 +3,14 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { edition, prompt, spec, sourceDigest } from './plan-prints.mjs'
+import { compareSlot, edition, prompt, spec, sourceDigest } from './plan-prints.mjs'
 
 const base = 'assets-local'
 const archive = base + '/edition12'
 const raw = base + '/edition12-raw'
 const qa = base + '/edition12-qa'
 const catalog = 'src/lib/parallax-cards/presets/sevenPacksCatalog.ts'
+const packMetaFile = 'src/lib/parallax-cards/presets/printPackMeta.json'
 const reviews = 'production/reviews'
 const channels = ['full', 'far', 'mid', 'near', 'fore', 'lineart', 'text']
 const read = (file) => readFileSync(file, 'utf8')
@@ -22,11 +23,32 @@ const item = (id) => {
   return c
 }
 
-export function validatePack(c, rows, version) {
+export function extractRowVersion(row) {
+  const m = row?.fullSrc?.match(/^\/assets\/v3-shadowbox\/[a-z0-9-]+\/card_(?:[0-9]{2,3})_([a-z0-9]+)_full\.webp$/)
+  return m?.[1] ?? null
+}
+
+export function slotVersion(proof, slot) {
+  return proof?.versions?.[slot] ?? proof?.version
+}
+
+export function validatePack(c, rows, versionOrMap, { partial = false } = {}) {
   const expected = spec(c).cards
-  if (rows.length !== expected.length) throw Error(c.id + ' needs all approved prints')
-  for (const [i, row] of rows.entries()) {
-    const card = expected[i]
+  const expectedBySlot = new Map(expected.map((card) => [card.slot, card]))
+  if (!Array.isArray(rows) || !rows.length) throw Error(c.id + ' has no print rows')
+  if (!partial && rows.length !== expected.length) throw Error(c.id + ' needs all approved prints')
+  const seen = new Set()
+  let prevSlotNum = 0
+  for (const row of rows) {
+    const card = expectedBySlot.get(row.slot)
+    if (!card) throw Error(c.id + '/' + row.slot + ' is not an approved slot')
+    if (seen.has(row.slot)) throw Error(c.id + '/' + row.slot + ' duplicate slot')
+    seen.add(row.slot)
+    const slotNum = Number(row.slot)
+    if (slotNum <= prevSlotNum) throw Error(c.id + '/' + row.slot + ' slots out of numeric order')
+    prevSlotNum = slotNum
+    const version = typeof versionOrMap === 'string' ? versionOrMap : versionOrMap?.[row.slot]
+    if (!version || !/^[a-z0-9]+$/.test(version)) throw Error(c.id + '/' + card.slot + ' missing valid version')
     const path = '/assets/v3-shadowbox/' + c.id + '/card_' + card.slot + '_' + version + '_'
     if (
       row.packId !== c.id ||
@@ -56,28 +78,70 @@ export function validatePack(c, rows, version) {
       throw Error(c.id + '/' + card.slot + ' invalid crop or empty silhouette')
     }
   }
+  if (!partial && seen.size !== expected.length) throw Error(c.id + ' needs all approved prints')
 }
 
-function inspect(c, version) {
+function inspect(c, targetVersion) {
   const dir = archive + '/' + c.id
   const rows = json(dir + '/pack_manifest.json')
-  validatePack(c, rows, version)
+  const receiptFile = reviews + '/' + c.id + '.json'
+  const previousProof = existsSync(receiptFile) ? json(receiptFile) : null
+  const prevOriginalsBySlot = new Map(
+    (previousProof?.slots ?? []).map((slot, i) => [slot, previousProof.originals?.[i]]),
+  )
+
+  const versionsBySlot = {}
+  for (const row of rows) {
+    const ver = extractRowVersion(row)
+    if (!ver) throw Error(c.id + '/' + row.slot + ' missing version in fullSrc')
+    if (ver !== targetVersion) {
+      const prevVer = slotVersion(previousProof, row.slot)
+      if (!prevVer || prevVer !== ver) {
+        throw Error(c.id + '/' + row.slot + ' unexpected version ' + ver + ' (expected ' + targetVersion + ')')
+      }
+    }
+    versionsBySlot[row.slot] = ver
+  }
+  validatePack(c, rows, versionsBySlot)
+
   const proof = rows.map((r) => {
-    const receipt = qa + '/' + c.id + '/qa_card_' + r.slot + '_' + version + '.json'
+    const ver = versionsBySlot[r.slot]
+    const receiptPath = qa + '/' + c.id + '/qa_card_' + r.slot + '_' + ver + '.json'
+    const receiptText = read(receiptPath)
     const source = raw + '/' + c.id + '/V3-' + r.slot + '.png'
+    const sourceHash = hash(readFileSync(source))
     const words = read(base + '/edition12-prompts/' + c.id + '/' + r.slot + '.txt').trim()
-    if (words !== prompt(c, Number(r.slot) - 1)) throw Error(source + ' prompt has changed since production')
-    return [hash(readFileSync(source)), hash(words), hash(read(receipt))]
+    if (words !== prompt(c, r.slot)) throw Error(source + ' prompt has changed since production')
+    if (ver !== targetVersion) {
+      // Verify preserved earlier-version WebPs and QA strip still match their recorded hashes.
+      const prevHash = prevOriginalsBySlot.get(r.slot)
+      if (prevHash && prevHash !== sourceHash)
+        throw Error(c.id + '/' + r.slot + ' preserved original hash changed')
+      const receiptObj = JSON.parse(receiptText)
+      for (const [filename, expectedDigest] of Object.entries(receiptObj.files ?? {})) {
+        const filePath = filename.startsWith('qa_') ? qa + '/' + c.id + '/' + filename : dir + '/' + filename
+        if (!existsSync(filePath) || hash(readFileSync(filePath)) !== expectedDigest) {
+          throw Error(c.id + '/' + r.slot + ' preserved file mismatch: ' + filename)
+        }
+      }
+    }
+    return [sourceHash, hash(words), hash(receiptText)]
   })
+
+  const uniqueVersions = new Set(Object.values(versionsBySlot))
+  const reviewProof = {
+    version: targetVersion,
+    ...(uniqueVersions.size > 1 ? { versions: versionsBySlot } : {}),
+    slots: rows.map((row) => row.slot),
+    source: sourceDigest(c),
+    digest: hash(JSON.stringify(proof)),
+    originals: proof.map((p) => p[0]),
+  }
   return {
     rows,
-    proof: {
-      version,
-      slots: rows.map((row) => row.slot),
-      source: sourceDigest(c),
-      digest: hash(JSON.stringify(proof)),
-      originals: proof.map((p) => p[0]),
-    },
+    targetRows: rows.filter((r) => versionsBySlot[r.slot] === targetVersion),
+    versionsBySlot,
+    proof: reviewProof,
   }
 }
 
@@ -122,6 +186,22 @@ export function replaceDeck(source, id, generated) {
   )
 }
 
+function updatePackMeta(packMeta, id, rows) {
+  const entry = packMeta[id]
+  if (!entry) return
+  const cards = {}
+  for (const row of [...rows].sort((a, b) => compareSlot(a.slot, b.slot))) {
+    const sp = row.sampledPalette
+    cards[row.slot] = {
+      fx: row.fxProfile,
+      foil: row.foilFinish,
+      crop: [row.closeupCrop.cx, row.closeupCrop.cy, row.closeupCrop.span],
+      pal: [sp.bgTop, sp.bgMid, sp.bgBottom, row.accent, row.accentSecondary, sp.ink],
+    }
+  }
+  entry.cards = cards
+}
+
 function main(args) {
   const [mode, version, ...ids] = args
   if (
@@ -133,12 +213,14 @@ function main(args) {
     throw Error('Usage: node scripts/stage-prints.mjs review|stage VERSION PACK [PACK ...]')
   }
   const selected = ids.map(item)
-  execFileSync(
-    'python3',
-    [
+  for (const c of selected) {
+    const rows = json(archive + '/' + c.id + '/pack_manifest.json')
+    const targetSlots = rows.filter((r) => extractRowVersion(r) === version).map((r) => r.slot)
+    if (!targetSlots.length) throw Error(c.id + ' has no slots rendered with version ' + version)
+    const verifyArgs = [
       'scripts/process_shadowbox_v3.py',
       '--spec',
-      ...ids.map((id) => base + '/specs/' + id + '.json'),
+      base + '/specs/' + c.id + '.json',
       '--raw-root',
       raw,
       '--out-root',
@@ -148,9 +230,10 @@ function main(args) {
       '--version-tag',
       version,
       '--verify',
-    ],
-    { stdio: 'inherit' },
-  )
+    ]
+    if (targetSlots.length < rows.length) verifyArgs.push('--only', targetSlots.join(','))
+    execFileSync('python3', verifyArgs, { stdio: 'inherit' })
+  }
   const checked = selected.map((c) => [c, inspect(c, version)])
   const originals = new Set()
   for (const c of edition) {
@@ -162,7 +245,8 @@ function main(args) {
       mode === 'stage' &&
       (current.digest !== existing?.digest ||
         current.source !== existing?.source ||
-        current.version !== existing?.version)
+        current.version !== existing?.version ||
+        JSON.stringify(current.versions ?? null) !== JSON.stringify(existing?.versions ?? null))
     )
       throw Error(c.id + ' still requires visual review')
     for (const h of (current ?? existing)?.originals ?? []) {
@@ -177,21 +261,28 @@ function main(args) {
     return
   }
   let ts = read(catalog)
+  const packMeta = json(packMetaFile)
   const manifest = {}
-  for (const [c, { rows }] of checked) {
+  for (const [c, { rows, targetRows }] of checked) {
     if (original.has(c.id)) {
       ts = replaceDeck(ts, c.id, read(archive + '/' + c.id + '/catalog_snippet.ts'))
+    } else {
+      updatePackMeta(packMeta, c.id, rows)
     }
-    manifest[c.id] = rows
+    manifest[c.id] = targetRows
   }
   const dir = base + '/print12'
   mkdirSync(dir, { recursive: true })
   writeFileSync(dir + '/delta.json', JSON.stringify(manifest) + '\n')
   writeFileSync(catalog, ts)
-  const textures = checked.reduce((n, [, { rows }]) => n + rows.length * channels.length, 0)
+  writeFileSync(packMetaFile, JSON.stringify(packMeta, null, 2) + '\n')
+  const cards = checked.reduce((n, [, { targetRows }]) => n + targetRows.length, 0)
+  const textures = cards * channels.length
   console.log(
     ids.length +
-      ' packs verified. Upload ' +
+      ' packs verified (' +
+      cards +
+      ' new/updated cards). Upload ' +
       textures +
       ' textures before merging delta.json into the remote manifest.',
   )

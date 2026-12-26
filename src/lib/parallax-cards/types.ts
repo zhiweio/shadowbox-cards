@@ -9,6 +9,8 @@ import type { CardBackId } from './textures/cardBackEditions';
 
 export type CardRarity = 'R' | 'SR' | 'SSR' | 'CHASE';
 
+export type CardCategory = 'base' | 'editorial' | 'swim';
+
 export type StudioThemeMode = 'gallery' | 'obsidian';
 
 export type CardRenderMode = '3d' | '2d';
@@ -159,6 +161,7 @@ export interface ParallaxCardItem {
   subtitle?: string;
   series: string;
   rarity: CardRarity;
+  category?: CardCategory;
   isChase?: boolean;
   foregroundImageSrc?: string;
   backgroundImageSrc?: string;

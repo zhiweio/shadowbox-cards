@@ -54,53 +54,131 @@ function distinct(rows, key) {
 }
 for (const key of ['id', 'prefix', 'cn', 'en', 'seal']) distinct(subjects, key)
 const numbered = (i) => String(i + 1).padStart(2, '0')
+export const SWIM_STYLE_INDICES = [2, 5, 8, 11]
+
+export function formatSlot(slot) {
+  const text = typeof slot === 'number' ? String(slot) : String(slot ?? '').trim()
+  if (!/^[1-9]\d{0,2}$|^0[1-9]$/.test(text)) throw Error('Invalid slot ' + JSON.stringify(slot))
+  const n = Number(text)
+  if (!Number.isSafeInteger(n) || n < 1 || n > 999) throw Error('Invalid slot ' + JSON.stringify(slot))
+  return String(n).padStart(2, '0')
+}
+
+export function compareSlot(a, b) {
+  return Number(a) - Number(b)
+}
+
 const fullText = (c, slot) => 'production/prompts/' + c.id + '/' + slot + '.txt'
 const series = new Map()
+const seriesMap = new Map()
 
-export function designs(c) {
-  if (!subjects.some((s) => s.id === c.id)) throw Error('Outside print edition: ' + c.id)
-  if (series.has(c.id)) return series.get(c.id)
-  const dir = read('production/directions/' + c.id + '.json')
+export function buildDesigns(c, dir, extra = {}, hasPromptFile = (slot) => existsSync(fullText(c, slot))) {
   if (Object.keys(dir).length !== styles.length) throw Error(c.id + ' needs twelve designs')
-  const extra = specials[c.id] ?? {}
-  const slots = [...styles.map((_, i) => numbered(i)), ...Object.keys(extra).sort()]
-  const cards = slots.map((slot, i) => {
-    const s = styles[i] ?? styles[slot === '13' ? 8 : (i - 13) % styles.length]
-    const [titleCn, titleEn, key, scene, originalSlot] = (i >= styles.length ? extra : dir)[slot] ?? []
-    const originalStyle = originalSlot ? styles[Number(originalSlot) - 1] : s
+  const baseSlots = styles.map((_, i) => numbered(i))
+  const extraKeys = Object.keys(extra)
+  for (const key of extraKeys) {
+    const normalized = formatSlot(key)
+    if (normalized !== key || Number(key) <= styles.length) throw Error('Invalid extra slot ' + c.id + '/' + key)
+  }
+  const slots = [...baseSlots, ...extraKeys.sort(compareSlot)]
+  const cards = slots.map((slot) => {
+    const slotNum = Number(slot)
+    const isBase = slotNum <= styles.length
+    const rawEntry = isBase ? dir[slot] : extra[slot]
+    if (!rawEntry) throw Error('Incomplete design ' + c.id + '/' + slot)
+
+    if (!isBase && !Array.isArray(rawEntry) && typeof rawEntry === 'object') {
+      const { titleCn, titleEn, medium, category, styleIndex, provenance } = rawEntry
+      if (!['editorial', 'swim'].includes(category))
+        throw Error('Invalid category ' + c.id + '/' + slot + ': ' + category)
+      if (!titleCn || !titleEn || !medium || !hasPromptFile(slot))
+        throw Error('Incomplete design ' + c.id + '/' + slot)
+      const isSwim = category === 'swim'
+      const styleIdx =
+        Number.isInteger(styleIndex)
+          ? styleIndex
+          : isSwim
+            ? SWIM_STYLE_INDICES[slotNum % SWIM_STYLE_INDICES.length]
+            : (slotNum - 14 + styles.length * 100) % styles.length
+      const s = styles[styleIdx]
+      if (!s) throw Error('Invalid styleIndex ' + c.id + '/' + slot)
+      const rarity = isSwim ? 'CHASE' : s.rarity
+      const treatment = isSwim ? styles[SWIM_STYLE_INDICES[slotNum % SWIM_STYLE_INDICES.length]] : s
+      return {
+        slot,
+        category,
+        medium,
+        scene: '',
+        process: '',
+        titleCn,
+        titleEn,
+        rarity,
+        fx: treatment.fx,
+        foil: isSwim ? 'chase-engraved' : treatment.foil,
+        accent: treatment.accent,
+        ...(provenance ? { provenance } : {}),
+      }
+    }
+
+    const baseStyle = isBase
+      ? styles[slotNum - 1]
+      : styles[slot === '13' ? 8 : (slotNum - 14 + styles.length * 100) % styles.length]
+    const [titleCn, titleEn, key, scene, originalSlot] = rawEntry ?? []
+    const originalStyle = originalSlot ? styles[Number(originalSlot) - 1] : baseStyle
     const [medium, process] = key === 'original' ? [originalStyle.medium, ''] : (techniques[key] ?? [])
     if (
       !titleCn ||
       !titleEn ||
       !medium ||
-      !((scene?.length >= 95 && process) || existsSync(fullText(c, slot)))
+      !((scene?.length >= 95 && process) || hasPromptFile(slot))
     )
       throw Error('Incomplete design ' + c.id + '/' + slot)
-    if (scene && existsSync(fullText(c, slot))) throw Error('Conflicting briefs ' + c.id + '/' + slot)
+    if (scene && hasPromptFile(slot)) throw Error('Conflicting briefs ' + c.id + '/' + slot)
     const treatment = process ? styles[(Number(key) - 1) % styles.length] : originalStyle
+    const category = isBase ? 'base' : slot === '13' ? 'swim' : 'editorial'
     return {
       slot,
+      category,
       medium,
       scene,
       process,
       titleCn,
       titleEn,
-      rarity: s.rarity,
+      rarity: baseStyle.rarity,
       fx: treatment.fx,
       foil: treatment.foil,
       accent: treatment.accent,
     }
   })
   for (const key of ['titleCn', 'titleEn', 'medium']) distinct(cards, key)
-  series.set(c.id, cards)
   return cards
+}
+
+export function designs(c) {
+  if (!subjects.some((s) => s.id === c.id)) throw Error('Outside print edition: ' + c.id)
+  if (series.has(c.id)) return series.get(c.id)
+  const dir = read('production/directions/' + c.id + '.json')
+  const extra = specials[c.id] ?? {}
+  const cards = buildDesigns(c, dir, extra)
+  series.set(c.id, cards)
+  seriesMap.set(c.id, new Map(cards.map((card) => [card.slot, card])))
+  return cards
+}
+
+export function findDesign(c, slot) {
+  designs(c)
+  const key = formatSlot(slot)
+  const card = seriesMap.get(c.id)?.get(key)
+  if (!card) throw Error('Unknown slot ' + c.id + '/' + key)
+  return card
 }
 
 export function spec(c) {
   const frameFile = 'production/frames/' + c.id + '.json'
   const frames = existsSync(frameFile) ? read(frameFile) : {}
   const rows = designs(c)
-  if (Object.keys(frames).some((slot) => !rows.some((row) => row.slot === slot)))
+  const validSlots = new Set(rows.map((row) => row.slot))
+  if (Object.keys(frames).some((slot) => !validSlots.has(slot)))
     throw Error('Invalid slot ' + frameFile)
   return {
     packId: c.id,
@@ -134,12 +212,14 @@ export function spec(c) {
   }
 }
 
-export function prompt(c, i) {
-  const d = designs(c)[i]
-  const file = fullText(c, d.slot)
-  if (existsSync(file)) return readFileSync(file, 'utf8').trim()
+export function promptFromDesign(c, d, readFullText = (slot) => {
+  const file = fullText(c, slot)
+  return existsSync(file) ? readFileSync(file, 'utf8').trim() : null
+}) {
+  const external = readFullText(d.slot)
+  if (external !== null) return external
   if (Number(d.slot) > 12) {
-    const swim = d.slot === '13'
+    const swim = d.category === 'swim'
     return [
       c.cn +
         ' · ' +
@@ -201,9 +281,15 @@ export function prompt(c, i) {
   ].join('\n\n')
 }
 
+export function prompt(c, slot) {
+  if (typeof slot !== 'string')
+    throw Error('prompt(subject, slot) requires a canonical slot string, got ' + typeof slot)
+  return promptFromDesign(c, findDesign(c, slot))
+}
+
 export function sourceDigest(c) {
   const sheet = spec(c)
-  const prompts = sheet.cards.map((card) => prompt(c, Number(card.slot) - 1))
+  const prompts = sheet.cards.map((card) => prompt(c, card.slot))
   return createHash('sha256').update(JSON.stringify({ sheet, prompts })).digest('hex')
 }
 
@@ -216,7 +302,7 @@ export function plan(only) {
     const dir = 'assets-local/edition12-prompts/' + c.id
     mkdirSync(dir, { recursive: true })
     for (const card of data.cards) {
-      const text = prompt(c, Number(card.slot) - 1)
+      const text = prompt(c, card.slot)
       if (text.length < 1000 || text.includes('undefined'))
         throw Error(c.id + ' ' + card.slot + ' incomplete prompt')
       writeFileSync(dir + '/' + card.slot + '.txt', text + '\n')

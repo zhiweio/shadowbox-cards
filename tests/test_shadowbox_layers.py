@@ -154,6 +154,38 @@ class BatchTests(unittest.TestCase):
             layers.validate_spec(self.spec, set())
         self.assertFalse(self.out.exists())
 
+    def test_three_digit_slots_and_middle_gaps_preserve_card_numbers(self):
+        gapped = {
+            "packId": "yor", "series": "YOR", "seriesCn": "约尔", "faction": "SPY", "accent": "#cf344a",
+            "cards": [
+                {
+                    "slot": slot, "code": f"YC-{slot}", "titleCn": f"约尔{slot}", "titleEn": f"Yor {slot}",
+                    "accent": "#cf344a", "accentSecondary": "#efbe59", "rarity": "CHASE" if slot in ("13", "40", "100") else "SR",
+                }
+                for slot in ("01", "13", "40", "99", "100")
+            ],
+        }
+        spec_path = self.root / "yor.json"
+        spec_path.write_text(json.dumps(gapped))
+        raw_dir = self.args.raw_root / "yor"
+        raw_dir.mkdir(parents=True)
+        for slot in ("01", "13", "40", "99", "100"):
+            (raw_dir / f"V3-{slot}.png").write_bytes(slot.encode())
+        args = argparse.Namespace(
+            spec=[spec_path], raw_root=self.args.raw_root, out_root=self.args.out_root,
+            qa_root=self.args.qa_root, only="13,40,99,100", version_tag="r13a",
+            resume=True, available=False, verify=False,
+        )
+        layers.run_batch(args)
+        rows = json.loads((self.args.out_root / "yor" / "pack_manifest.json").read_text())
+        self.assertEqual([r["slot"] for r in rows], ["13", "40", "99", "100"])
+        snippet = (self.args.out_root / "yor" / "catalog_snippet.ts").read_text()
+        for n in (13, 40, 99, 100):
+            self.assertIn(f"number: {n},", snippet)
+        # Verify --only 100 works with --verify
+        args.only, args.verify = "100", True
+        layers.run_batch(args)
+
 
 class ContourTests(unittest.TestCase):
     corner = [[0, 0], [0.12, 0], [0.12, 0.18], [0, 0.18]]

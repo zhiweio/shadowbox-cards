@@ -212,7 +212,10 @@ export function Exhibition({
 
   const radius = Math.min(3, Math.floor((n - 1) / 2));
   const slots = Array.from({ length: 2 * radius + 1 }, (_, i) => i - radius);
-  const pagerStart = Math.max(0, Math.min(index - 4, n - 9));
+  const pagerWindow = compact ? 9 : 15;
+  const pagerWindowed = n > pagerWindow;
+  const pagerHalf = Math.floor(pagerWindow / 2);
+  const pagerStart = Math.max(0, Math.min(index - pagerHalf, n - pagerWindow));
   const modeHint = grid ? '切换轮播' : '切换展墙';
   const flipLabel = back ? '翻回正面' : '翻看卡背';
   const wishLabel = wished ? '移出心愿' : '加入心愿';
@@ -297,11 +300,11 @@ export function Exhibition({
         {!grid && <div className="stage-status">
           <div className="star-pages" role="group" aria-label="选择卡牌">
             <span>{formatIndex(index + 1)}</span>
-            <div className="page-points">
+            <div className="page-points" data-windowed={pagerWindowed || undefined}>
               {cards.map((item, i) => (
                 <button key={item.id} aria-label={'第 ' + (i+1) + ' 张，' + characterFor(item).cn} aria-current={i === index || undefined}
-                  data-outside={i < pagerStart || i >= pagerStart + 9}
-                  data-more={(i === pagerStart && i > 0) || (i === pagerStart + 8 && i < n - 1)}
+                  data-outside={pagerWindowed && (i < pagerStart || i >= pagerStart + pagerWindow)}
+                  data-more={pagerWindowed && ((i === pagerStart && i > 0) || (i === pagerStart + pagerWindow - 1 && i < n - 1))}
                   onClick={() => {
                     const diff = i - index;
                     step(Math.abs(diff) > n / 2 ? diff - Math.sign(diff) * n : diff);

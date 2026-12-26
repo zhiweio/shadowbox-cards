@@ -4,8 +4,8 @@ import { isDeepStrictEqual } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { edition } from './plan-prints.mjs'
-import { validatePack } from './stage-prints.mjs'
+import { compareSlot, edition, spec } from './plan-prints.mjs'
+import { extractRowVersion, validatePack } from './stage-prints.mjs'
 
 const base = 'assets-local/print12/'
 const site = 'https://cards.zhiweio.me'
@@ -14,31 +14,90 @@ const channels = ['full', 'far', 'mid', 'near', 'fore', 'lineart', 'text']
 const digest = (data) => createHash('sha256').update(data).digest('hex')
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
 const write = (file, data) => writeFileSync(base + file, JSON.stringify(data) + '\n', { mode: 0o600 })
-const userAgent = 'Shadowbox-Cards/12 (production verification)'
+const userAgent = 'Shadowbox-Cards/13 (production verification)'
 
 export function combine(previous, delta, version) {
   if (!previous?.yor?.length || !previous?.miyabi?.length || !Object.keys(delta).length)
     throw Error('Incomplete source manifest')
+  const merged = { ...previous }
+  delete merged.belle
   for (const [id, rows] of Object.entries(delta)) {
     const subject = edition.find((c) => c.id === id)
     if (!subject) throw Error('Unknown pack ' + id)
-    validatePack(subject, rows, version)
-    if (
-      previous[id]?.some((row) => row.fullSrc.includes('_' + version + '_')) &&
-      !isDeepStrictEqual(previous[id], rows)
-    ) {
-      throw Error('Use a new immutable version for ' + id)
+    const expectedCount = spec(subject).cards.length
+    const isFullReplacement = rows.length === expectedCount
+    validatePack(subject, rows, version, { partial: !isFullReplacement })
+
+    const prevRows = Array.isArray(previous[id]) ? previous[id] : []
+    const prevBySlot = new Map(prevRows.filter((row) => row?.slot).map((row) => [row.slot, row]))
+    for (const row of rows) {
+      const existing = prevBySlot.get(row.slot)
+      if (existing?.fullSrc?.includes('_' + version + '_') && !isDeepStrictEqual(existing, row)) {
+        throw Error('Use a new immutable version for ' + id + '/' + row.slot)
+      }
+    }
+
+    if (isFullReplacement) {
+      if (
+        prevRows.some((row) => row?.fullSrc?.includes('_' + version + '_')) &&
+        !isDeepStrictEqual(prevRows, rows)
+      ) {
+        throw Error('Use a new immutable version for ' + id)
+      }
+      merged[id] = rows
+    } else {
+      const bySlot = new Map(prevBySlot)
+      for (const row of rows) bySlot.set(row.slot, row)
+      const combined = [...bySlot.values()].sort((a, b) => compareSlot(a.slot, b.slot))
+      const versionsBySlot = Object.fromEntries(combined.map((r) => [r.slot, extractRowVersion(r)]))
+      validatePack(subject, combined, versionsBySlot)
+      merged[id] = combined
     }
   }
-  const merged = { ...previous, ...delta }
-  delete merged.belle
   return merged
 }
 
-function checkEdition(manifest, delta) {
-  if (!isDeepStrictEqual(manifest, { ...delta, miyabi: manifest.miyabi }) ||
-      !isDeepStrictEqual(Object.keys(delta).sort(), edition.map(c => c.id).sort()) ||
-      manifest.miyabi?.length !== 6) throw Error('Expected the reviewed edition and Miyabi only')
+export function cardIdUnion(previous, delta) {
+  const ids = new Set()
+  for (const [packId, rows] of Object.entries(previous ?? {})) {
+    if (packId === 'belle' || !Array.isArray(rows)) continue
+    for (const row of rows) if (row?.slot) ids.add(packId + ':' + row.slot)
+  }
+  for (const [packId, rows] of Object.entries(delta ?? {})) {
+    for (const row of rows) ids.add(packId + ':' + row.slot)
+  }
+  return ids
+}
+
+function checkEdition(manifest, delta, previous) {
+  const expectedPacks = [...edition.map((c) => c.id), 'miyabi'].sort()
+  if (!isDeepStrictEqual(Object.keys(manifest).sort(), expectedPacks) || manifest.miyabi?.length !== 6) {
+    throw Error('Expected the reviewed edition and Miyabi only')
+  }
+  for (const c of edition) {
+    const rows = manifest[c.id]
+    const versionsBySlot = Object.fromEntries(rows.map((r) => [r.slot, extractRowVersion(r)]))
+    validatePack(c, rows, versionsBySlot)
+  }
+  for (const [id, rows] of Object.entries(delta)) {
+    const bySlot = new Map((manifest[id] ?? []).map((r) => [r.slot, r]))
+    for (const row of rows) {
+      if (!isDeepStrictEqual(bySlot.get(row.slot), row)) {
+        throw Error('Delta row missing or mismatched in manifest: ' + id + '/' + row.slot)
+      }
+    }
+  }
+  if (previous) {
+    const manifestIds = new Set(
+      Object.entries(manifest).flatMap(([packId, rows]) => rows.map((r) => packId + ':' + r.slot)),
+    )
+    const expectedUnion = cardIdUnion(previous, delta)
+    if (!isDeepStrictEqual([...manifestIds].sort(), [...expectedUnion].sort())) {
+      throw Error(
+        'Manifest card union mismatch: got ' + manifestIds.size + ', expected ' + expectedUnion.size,
+      )
+    }
+  }
   for (const [index, card] of manifest.miyabi.entries()) {
     const slot = String(index + 1).padStart(2, '0')
     const base = '/assets/v3-shadowbox/miyabi/card_' + slot + (slot === '04' ? '_v2_' : '_')
@@ -110,7 +169,7 @@ async function transfer(delta, task) {
 async function prepare(delta, version) {
   const previous = await (await send(site + '/api/manifest')).json()
   const merged = combine(previous, delta, version)
-  checkEdition(merged, delta)
+  checkEdition(merged, delta, previous)
   const token = 'Bearer ' + randomBytes(32).toString('base64url')
   const name = 'shadowbox-r2-sync-' + randomBytes(6).toString('hex')
   const env = {
@@ -170,7 +229,10 @@ async function upload(mode, delta) {
     console.log(checked)
     return
   }
-  const unchanged = Object.entries(delta).every(([id, rows]) => isDeepStrictEqual(rows, current[id]))
+  const unchanged = Object.entries(delta).every(([id, rows]) => {
+    const bySlot = new Map((current[id] ?? []).map((r) => [r.slot, r]))
+    return rows.every((r) => isDeepStrictEqual(bySlot.get(r.slot), r))
+  })
   const proof = unchanged ? { retained: files(delta).length } : read(base + receipt)
   if (!unchanged && (proof.files !== files(delta).length || proof.manifest !== digest(data)))
     throw Error('Upload unfinished')

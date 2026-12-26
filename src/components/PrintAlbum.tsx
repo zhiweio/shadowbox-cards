@@ -87,6 +87,9 @@ const miyabi = {
   en: 'Hoshimi Miyabi',
   collection: '绝区零',
   prefix: 'MY',
+  version: '',
+  versions: MIYABI_ELEVEN_DECK.map((card) => (card.number === 4 ? 'v2' : '')),
+  categories: MIYABI_ELEVEN_DECK.map(() => 'base'),
   cards: MIYABI_ELEVEN_DECK,
   slots: MIYABI_ELEVEN_DECK.map((card) => String(card.number).padStart(2, '0')),
   titles: MIYABI_ELEVEN_DECK.map((card) => card.title.split(' · ')[0]),
@@ -97,6 +100,14 @@ const miyabi = {
 const editions = [...printEditions, miyabi];
 const printCount = editions.reduce((sum, edition) => sum + edition.slots.length, 0);
 type Edition = (typeof editions)[number];
+const slotCategory = (e: Edition, i: number) => {
+  const categories = (e as { categories?: string[] }).categories;
+  return categories ? categories[i] : e.slots[i] === '13' ? 'swim' : 'base';
+};
+const slotVersion = (e: Edition, i: number) => {
+  const versions = (e as { versions?: string[] }).versions;
+  return versions ? versions[i] : e.version;
+};
 const plates = [
   ['print', '闪卡'],
   ['full', '原画'],
@@ -117,9 +128,11 @@ const layerSources = {
   lineart: 'lineartImageSrc',
   text: 'typographyImageSrc',
 } as const;
-const swimPrints = editions
-  .filter((e) => e.slots.includes('13'))
-  .map((edition) => ({ edition, index: edition.slots.indexOf('13') }));
+const swimPrints = editions.flatMap((edition) =>
+  edition.slots.flatMap((_, index) =>
+    slotCategory(edition, index) === 'swim' ? [{ edition, index }] : [],
+  ),
+);
 const seriesOptions = [
   { value: 'character', label: '人物作品' },
   { value: 'swim', label: '泳装特典' },
@@ -134,17 +147,20 @@ const faceOptions = [
   { value: 'closeup' as const, label: '特写背' },
 ];
 
+const hasCards = (e: Edition): e is typeof miyabi => 'cards' in e;
 const code = (e: Edition, i: number) =>
-  'cards' in e ? e.cards[i].code : e.prefix + '-' + e.slots[i] + (e.rarities[i] === 'CHASE' ? '-EX' : '');
+  hasCards(e) ? e.cards[i].code : e.prefix + '-' + e.slots[i] + (e.rarities[i] === 'CHASE' ? '-EX' : '');
 const asset = (e: Edition, i: number, channel: keyof typeof layerSources) =>
-  'cards' in e
+  hasCards(e)
     ? e.cards[i][layerSources[channel]]
-    : '/assets/v3-shadowbox/' + e.id + '/card_' + e.slots[i] + '_' + e.version + '_' + channel + '.webp';
+    : '/assets/v3-shadowbox/' + e.id + '/card_' + e.slots[i] + '_' + slotVersion(e, i) + '_' + channel + '.webp';
 
 function cardFor(e: Edition, i: number): ParallaxCardItem {
-  if ('cards' in e) return e.cards[i];
+  if (hasCards(e)) return e.cards[i];
   const catalogPack = PARALLAX_PACK_CATALOG[e.id as ParallaxPackId];
-  if (catalogPack?.cards[i]) return catalogPack.cards[i];
+  const slotNum = Number(e.slots[i]);
+  const matched = catalogPack?.cards.find((c) => c.number === slotNum);
+  if (matched) return matched;
   const isChase = e.rarities[i] === 'CHASE';
   return {
     id: `${e.id}-${e.slots[i]}`,
@@ -186,8 +202,12 @@ function initialSelection() {
     editions.find((e) => e.id === params.get('pack')) ?? editions.find((e) => e.id === 'yor') ?? editions[0];
   const key = params.get('card')?.toUpperCase();
   const index = e.slots.findIndex((slot, i) => key === slot || key === String(Number(slot)) || key === code(e, i));
-  if (params.get('series') === 'swim' && e.slots.includes('13'))
-    return { edition: e, index: e.slots.indexOf('13'), swim: true };
+  if (params.get('series') === 'swim') {
+    if (index >= 0 && slotCategory(e, index) === 'swim') return { edition: e, index, swim: true };
+    const firstSwim = e.slots.findIndex((_, i) => slotCategory(e, i) === 'swim');
+    if (firstSwim >= 0) return { edition: e, index: firstSwim, swim: true };
+    if (swimPrints.length > 0) return { ...swimPrints[0], swim: true };
+  }
   const front = !key && !params.has('pack') ? e.slots.indexOf('16') : index;
   return { edition: e, index: Math.max(0, front), swim: false };
 }
@@ -261,7 +281,7 @@ const swimSearch = new Set(['泳装', '泳衣', '比基尼', '泳装特典', 'bi
 
 function matchingPrint(edition: Edition, needle: string) {
   if (!needle) return 0;
-  if (swimSearch.has(needle)) return edition.slots.indexOf('13');
+  if (swimSearch.has(needle)) return edition.slots.findIndex((_, i) => slotCategory(edition, i) === 'swim');
   return edition.titles.findIndex((title, i) =>
     [title, edition.titlesEn[i], edition.media[i], code(edition, i)].some((value) =>
       clean(value).includes(needle),
@@ -275,7 +295,9 @@ export default function PrintAlbum() {
     () => (swim ? swimPrints : edition.slots.map((_, i) => ({ edition, index: i }))),
     [edition, swim],
   );
-  const position = swim ? prints.findIndex((p) => p.edition.id === edition.id) : index;
+  const position = swim
+    ? Math.max(0, prints.findIndex((p) => p.edition.id === edition.id && p.index === index))
+    : index;
   const activeCard = useMemo(() => cardFor(edition, index), [edition, index]);
   const currentDeck = useMemo(
     () => prints.map((item) => cardFor(item.edition, item.index)),
@@ -366,7 +388,10 @@ export default function PrintAlbum() {
   function move(delta: number) {
     select((previous) => {
       if (previous.swim) {
-        const current = swimPrints.findIndex((p) => p.edition.id === previous.edition.id);
+        const current = Math.max(
+          0,
+          swimPrints.findIndex((p) => p.edition.id === previous.edition.id && p.index === previous.index),
+        );
         return { ...swimPrints[(current + delta + swimPrints.length) % swimPrints.length], swim: true };
       }
       const count = previous.edition.slots.length;
@@ -822,7 +847,10 @@ export default function PrintAlbum() {
                     value={swim ? 'swim' : 'character'}
                     onValueChange={(value) => {
                       const isSwim = value === 'swim';
-                      const first = swimPrints.find((p) => p.edition === edition) ?? swimPrints[0];
+                      const first =
+                        swimPrints.find((p) => p.edition === edition && p.index === index) ??
+                        swimPrints.find((p) => p.edition === edition) ??
+                        swimPrints[0];
                       select(isSwim ? { ...first, swim: true } : { edition, index, swim: false });
                       showCard();
                     }}
@@ -830,7 +858,13 @@ export default function PrintAlbum() {
                   />
                 </div>
               )}
-              <div className="edition-thumbs" data-extended={prints.length > 15} data-swim={swim} data-count={prints.length}>
+              <div
+                className="edition-thumbs glass-scroll"
+                data-extended={prints.length > 15}
+                data-large={prints.length > 24}
+                data-swim={swim}
+                data-count={prints.length}
+              >
                 {prints.map(({ edition: e, index: i }, j) => (
                   <button
                     key={code(e, i)}
@@ -841,8 +875,14 @@ export default function PrintAlbum() {
                       showCard();
                     }}
                   >
-                    <img alt="" decoding="async" width="840" height="1176" src={asset(e, i, 'full')} />
-                    <span>{swim ? e.name : e.slots[i] === '13' ? '泳装特典' : e.media[i]}</span>
+                    <img alt="" decoding="async" loading="lazy" width="840" height="1176" src={asset(e, i, 'full')} />
+                    <span>
+                      {swim
+                        ? `${e.name} ${e.slots[i]}`
+                        : slotCategory(e, i) === 'swim'
+                          ? '泳装特典'
+                          : e.media[i]}
+                    </span>
                   </button>
                 ))}
               </div>

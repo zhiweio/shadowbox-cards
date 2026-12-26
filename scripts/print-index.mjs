@@ -1,12 +1,14 @@
 import { writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
-import { designs, edition, spec, sourceDigest } from './plan-prints.mjs'
+import { edition, findDesign, spec, sourceDigest } from './plan-prints.mjs'
+import { slotVersion } from './stage-prints.mjs'
 
 const editions = []
 for (const c of edition) {
   const receipt = 'production/reviews/' + c.id + '.json'
   if (!existsSync(receipt)) continue
-  const { version, originals, slots, source } = JSON.parse(readFileSync(receipt, 'utf8'))
+  const proof = JSON.parse(readFileSync(receipt, 'utf8'))
+  const { version, originals, slots, source } = proof
   const cards = spec(c).cards
   if (
     source !== sourceDigest(c) ||
@@ -18,7 +20,12 @@ for (const c of edition) {
     !/^[a-z0-9]+$/.test(version)
   )
     throw Error('Renew review: ' + receipt)
-  const rows = slots.map((slot) => designs(c)[Number(slot) - 1])
+  const rows = slots.map((slot) => findDesign(c, slot))
+  const versions = slots.map((slot) => {
+    const v = slotVersion(proof, slot)
+    if (!v || !/^[a-z0-9]+$/.test(v)) throw Error('Invalid slot version in ' + receipt + '/' + slot)
+    return v
+  })
   editions.push({
     id: c.id,
     name: c.cn,
@@ -26,7 +33,9 @@ for (const c of edition) {
     collection: c.collection,
     prefix: c.prefix,
     version,
+    versions,
     slots,
+    categories: rows.map((row) => row.category),
     titles: rows.map((row) => row.titleCn),
     titlesEn: rows.map((row) => row.titleEn),
     media: rows.map((row) => row.medium),

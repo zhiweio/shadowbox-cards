@@ -1,6 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { designs, subjects, edition, roster, deferred, prompt, spec, plan } from '../scripts/plan-prints.mjs'
+import {
+  buildDesigns,
+  compareSlot,
+  designs,
+  findDesign,
+  formatSlot,
+  subjects,
+  edition,
+  roster,
+  deferred,
+  prompt,
+  promptFromDesign,
+  spec,
+  plan,
+} from '../scripts/plan-prints.mjs'
 import { styles } from '../production/styles.mjs'
 import { replaceDeck, validatePack } from '../scripts/stage-prints.mjs'
 import { PARALLAX_PACK_CATALOG as catalog } from '../src/lib/parallax-cards/presets/sevenPacksCatalog.ts'
@@ -17,8 +31,15 @@ test('female roster has stable subjects, twelve distinct prints and no duplicate
   for (const subject of subjects) {
     assert.equal(subject.category, 'adult')
     const cards = designs(subject)
-    const size = subject.id === 'yor' ? 19 : edition.includes(subject) ? 13 : 12
-    assert.equal(cards.length, size)
+    const size =
+      subject.id === 'yor'
+        ? 100
+        : subject.id === 'shizuka'
+          ? 13
+          : edition.includes(subject)
+            ? 18
+            : 12
+    assert.equal(cards.length, size, subject.id)
     assert.equal(new Set(cards.map((card) => card.titleCn)).size, size)
     assert.equal(new Set(cards.map((card) => card.medium)).size, size)
     assert.equal(cards.slice(0, 12).filter((card) => card.rarity === 'CHASE').length, 4)
@@ -27,17 +48,19 @@ test('female roster has stable subjects, twelve distinct prints and no duplicate
       english.add(c.titleEn.toUpperCase())
       assert.equal(c.slot, String(i + 1).padStart(2, '0'))
       codes.add(subject.prefix + c.slot)
-      const text = prompt(subject, i)
+      const text = prompt(subject, c.slot)
       assert.ok(text.length > 1000)
       assert.doesNotMatch(text, /undefined|\[insert|<fill/i)
       if (subject.id === 'shizuka') assert.match(text, /20|twenty/i)
       words.add(text)
     }
   }
-  assert.equal(codes.size, subjects.length * styles.length + 33)
-  assert.equal(words.size, subjects.length * styles.length + 33)
-  assert.equal(titles.size, 561)
-  assert.equal(english.size, 561)
+  const totalDesigns = subjects.reduce((sum, s) => sum + designs(s).length, 0)
+  assert.equal(totalDesigns, subjects.length * styles.length + 33 + 206)
+  assert.equal(codes.size, totalDesigns)
+  assert.equal(words.size, totalDesigns)
+  assert.equal(titles.size, totalDesigns)
+  assert.equal(english.size, totalDesigns)
 })
 
 test('deferred and excluded names are registered only, never planned or staged', () => {
@@ -101,25 +124,108 @@ test('a new edition retains the original collection identity and can be staged r
   }
 })
 
-test('the cutoff keeps unstarted subjects out, preserves slot IDs and gives every active woman one swimsuit', () => {
+test('the cutoff keeps unstarted subjects out, preserves slot IDs and classifies swimsuits via explicit metadata', () => {
   assert.equal(edition.length, 27)
   assert.equal(edition.filter((c) => c.collection === '原神').length, 15)
   const cards = edition.flatMap((c) => spec(c).cards)
+  assert.equal(cards.length, 552)
   assert.equal(cards.filter((c) => c.slot === '13').length, 27)
-  assert.equal(cards.filter((c) => Number(c.slot) > 13).length, 6)
   for (const c of edition) {
     const pack = spec(c).cards
-    assert.match(prompt(c, 12), /two-piece string bikini/i)
-    assert.equal(
-      pack.some((card) => card.slot === '19'),
-      c.id === 'yor',
-    )
+    const swimSlots = designs(c)
+      .filter((d) => d.category === 'swim')
+      .map((d) => d.slot)
+    assert.match(prompt(c, '13'), /two-piece string bikini/i)
+    assert.equal(findDesign(c, '13').category, 'swim')
+    if (c.id === 'yor') {
+      assert.equal(pack.length, 100)
+      assert.deepEqual(swimSlots, ['13', '40', '41', '42', '43', '44'])
+      assert.equal(pack.at(-1)?.slot, '100')
+      assert.equal(pack.at(-1)?.code, 'YC-100-EX')
+    } else if (c.id === 'shizuka') {
+      assert.equal(pack.length, 13)
+      assert.deepEqual(swimSlots, ['13'])
+    } else {
+      assert.deepEqual(swimSlots, ['13', '14', '15', '16', '17', '18'])
+    }
     assert.equal(pack.find((card) => card.slot === '13')?.code, c.prefix + '-13-EX')
     assert.equal(new Set(pack.map((card) => card.slot)).size, pack.length)
   }
   const chasca = spec(edition.find((c) => c.id === 'gi-chasca')).cards
   assert.deepEqual(
     chasca.map((c) => c.slot),
-    ['01', '02', '03', '04', '05', '06', '13'],
+    ['01', '02', '03', '04', '05', '06', '13', '14', '15', '16', '17', '18'],
   )
+})
+
+test('slot mapping uses stable numeric slot keys across 13, 40, 99, 100, middle gaps, and old card 01', () => {
+  const yor = edition.find((c) => c.id === 'yor')
+  // Reject positional numeric index passed to prompt()
+  assert.throws(() => prompt(yor, 0), /canonical slot string/)
+  assert.throws(() => prompt(yor, 12), /canonical slot string/)
+  assert.equal(formatSlot(1), '01')
+  assert.equal(formatSlot('13'), '13')
+  assert.equal(formatSlot(100), '100')
+  assert.deepEqual(['100', '13', '99', '40', '01'].sort(compareSlot), ['01', '13', '40', '99', '100'])
+
+  // Build synthetic designs with slots 01..12, 13 (swim), 40 (swim), middle gap (missing 41..98), 99, 100
+  const baseDir = Object.fromEntries(
+    Array.from({ length: 12 }, (_, idx) => {
+      const s = String(idx + 1).padStart(2, '0')
+      return [s, ['基础标题' + s, 'Base Title ' + s, String(idx + 1).padStart(2, '0'), 'A'.repeat(110)]]
+    }),
+  )
+  const extra = {
+    100: { titleCn: '终刻荆棘', titleEn: 'The Thorn at Last Light', medium: 'Custom Oil 100', category: 'editorial' },
+    40: { titleCn: '漆红浪雕', titleEn: 'The Vermilion Wave', medium: 'Custom Lacquer 40', category: 'swim' },
+    13: { titleCn: '珊瑚红假日', titleEn: 'The Coral Key', medium: 'Custom Film 13', category: 'swim' },
+    99: { titleCn: '红窗画幅', titleEn: 'A Panel of Red Light', medium: 'Custom Paint 99', category: 'editorial' },
+  }
+  const fakePrompts = {
+    13: 'PROMPT_FOR_SLOT_13_SWIM',
+    40: 'PROMPT_FOR_SLOT_40_SWIM',
+    99: 'PROMPT_FOR_SLOT_99_EDITORIAL',
+    100: 'PROMPT_FOR_SLOT_100_EDITORIAL',
+  }
+  const built = buildDesigns(yor, baseDir, extra, (slot) => slot in fakePrompts)
+  const bySlot = new Map(built.map((d) => [d.slot, d]))
+
+  // Display order is numeric (not lexicographic where "100" would precede "13")
+  assert.deepEqual(
+    built.slice(12).map((d) => d.slot),
+    ['13', '40', '99', '100'],
+  )
+  // Explicit swim metadata covers both 13 and 40, while 99 and 100 are editorial and 01 is base
+  assert.equal(bySlot.get('01').category, 'base')
+  assert.equal(bySlot.get('13').category, 'swim')
+  assert.equal(bySlot.get('40').category, 'swim')
+  assert.equal(bySlot.get('99').category, 'editorial')
+  assert.equal(bySlot.get('100').category, 'editorial')
+  assert.equal(bySlot.get('40').rarity, 'CHASE')
+  assert.equal(bySlot.get('100').rarity, 'CHASE')
+
+  // Stable slot-key prompt resolution works even with a middle gap (missing 14..39 and 41..98)
+  for (const slot of ['13', '40', '99', '100']) {
+    const resolved = promptFromDesign(yor, bySlot.get(slot), (s) => fakePrompts[s] ?? null)
+    assert.equal(resolved, fakePrompts[slot])
+  }
+
+  // Old card 01 retains its stable original collectionKey and deep-link identity
+  const yor01 = catalog.yor.cards.find((c) => c.number === 1)
+  assert.ok(yor01)
+  assert.equal(yor01.code, 'YC-01')
+  assert.equal(cardKey(yor01), '/assets/v3-shadowbox/yor/card_01_full.webp')
+
+  // replaceDeck preserves card 01 collectionKey alongside 3-digit card 100
+  const before =
+    'export const YOR_ELEVEN_DECK: ParallaxCardItem[] = [\n' +
+    '  {\n    number: 1,\n    collectionKey: "/assets/v3-shadowbox/yor/card_01_full.webp",\n    coverImageSrc: "/assets/v3-shadowbox/yor/card_01_r12b_full.webp",\n  },\n];' +
+    '\n  "yor": {\n    group: \'character\',\n    subtitle: "old",\n  },'
+  const after =
+    'export const YOR_ELEVEN_DECK: ParallaxCardItem[] = [\n' +
+    '  {\n    number: 1,\n    coverImageSrc: "/assets/v3-shadowbox/yor/card_01_r12b_full.webp",\n  },\n' +
+    '  {\n    number: 100,\n    coverImageSrc: "/assets/v3-shadowbox/yor/card_100_r13a_full.webp",\n  },\n];'
+  const replaced = replaceDeck(before, 'yor', after)
+  assert.match(replaced, /number: 1,\n    collectionKey: "\/assets\/v3-shadowbox\/yor\/card_01_full\.webp",/)
+  assert.match(replaced, /number: 100,/)
 })
