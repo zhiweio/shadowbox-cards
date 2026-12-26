@@ -1,4 +1,5 @@
-import { CARD_GEOMETRY, SLAB_GEOMETRY } from '../tokens/motionTokens';
+import { foilArtwork } from '../../foils';
+import { CARD_GEOMETRY, PRINT_INK, SLAB_GEOMETRY } from '../tokens/motionTokens';
 import type { CardTextureBundle } from '../textures/deckArtGenerator';
 import type { CardFoilFinish, ParallaxCardItem } from '../types';
 
@@ -18,11 +19,17 @@ interface PreviewPose {
   lensRadius: number;
 }
 
-const foilHues: Record<CardFoilFinish, number> = {
-  'brushed-gold': 38, 'chase-engraved': 14, 'ink-split': 215,
-  starlight: 248, prism: 272, cosmos: 301, sparkle: 334,
-  qcsr: 172, rainbow: 105, etch: 49, enamel: 196,
-};
+const tiles = new Map<CardFoilFinish, HTMLImageElement>();
+
+function foilTile(finish: CardFoilFinish) {
+  let tile = tiles.get(finish);
+  if (!tile) {
+    tile = new Image();
+    tile.src = foilArtwork[finish];
+    tiles.set(finish, tile);
+  }
+  return tile.complete && tile.naturalWidth ? tile : null;
+}
 
 // The same camera drives the instant cover and the interactive canvas on devices without WebGL.
 export function createCardPreview(
@@ -34,6 +41,7 @@ export function createCardPreview(
   const ctx = canvas.getContext('2d')!;
   const width = canvas.width = 840;
   const height = canvas.height = 1176;
+  ctx.imageSmoothingQuality = 'high';
   const cover = new Image();
   if (card.coverImageSrc) cover.src = card.coverImageSrc;
   const label = document.createElement('span');
@@ -63,11 +71,12 @@ export function createCardPreview(
     const x = Math.round(width * pose.lensX);
     const y = Math.round(height * (1 - pose.lensY));
     const r = Math.round(width * pose.lensRadius);
-    const key = [back, pose.closeup, pose.typography, pose.foil, r, r && x, r && y, loaded, imageReady].join(',');
+    const tile = !back && pose.foil ? foilTile(pose.foil) : null;
+    const key = [back, pose.closeup, pose.typography, tile && pose.foil, r, r && x, r && y, loaded, imageReady].join(',');
     if (previous === key) return;
     previous = key;
 
-    ctx.fillStyle = card.palette.bgMid;
+    ctx.fillStyle = PRINT_INK.sea;
     ctx.fillRect(0, 0, width, height);
     if (back) {
       ctx.drawImage(bundle.backTex.image, 0, 0, width, height);
@@ -80,20 +89,18 @@ export function createCardPreview(
         ctx.drawImage(src, sx * src.width, sy * src.height, src.width * span, src.height * span, 0, 0, width, height);
         if (pose.typography && !pose.closeup && loaded) ctx.drawImage(bundle.textTex.image, 0, 0);
       } else {
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = PRINT_INK.paper;
         ctx.font = 'bold 38px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('卡图加载失败，请重试', width / 2, height / 2);
       }
-      if (pose.foil) {
-        const hue = foilHues[pose.foil];
-        const sheen = ctx.createLinearGradient(0, 0, width, height);
-        sheen.addColorStop(0, `hsla(${hue},90%,66%,.28)`);
-        sheen.addColorStop(0.3, 'transparent');
-        sheen.addColorStop(0.73, `hsla(${hue},95%,72%,.23)`);
-        sheen.addColorStop(1, `hsla(${hue + 64},90%,62%,.1)`);
-        ctx.fillStyle = sheen;
+      if (tile) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.globalAlpha = 0.32;
+        ctx.fillStyle = ctx.createPattern(tile, 'repeat')!;
         ctx.fillRect(0, 0, width, height);
+        ctx.restore();
       }
     }
     if (r) {
@@ -104,7 +111,7 @@ export function createCardPreview(
       const d = r / 2.38;
       ctx.drawImage(canvas, x - d, y - d, d * 2, d * 2, x - r, y - r, r * 2, r * 2);
       ctx.lineWidth = 15;
-      ctx.strokeStyle = '#ecf6ff';
+      ctx.strokeStyle = PRINT_INK.brass;
       ctx.stroke();
       ctx.restore();
     }

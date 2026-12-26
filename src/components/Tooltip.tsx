@@ -93,14 +93,14 @@ export const Tooltip: React.FC<TooltipProps> = ({
           style={{
             background: 'var(--surface-solid)',
             color: 'var(--ink-primary)',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.28)',
+            boxShadow: 'var(--shadow-md)',
             animation: 'sb-scrim-in 120ms var(--ease-out) both',
           }}
         >
           <span>{label}</span>
           {shortcut && (
             <kbd
-              className="font-mono-code rounded-[4px] border px-1 text-[var(--type--2)] font-semibold"
+              className="font-mono-code rounded-[var(--radius-xs)] border px-1 text-[var(--type--2)] font-semibold"
               style={{
                 borderColor: 'var(--border-default)',
                 color: 'var(--ink-muted)',

@@ -1,10 +1,4 @@
-/**
- * Progressive Thumbnail with Delayed Skeleton Threshold (Kubai 017)
- * Shows zero skeleton flash under 300ms; if still loading at 300ms,
- * holds the shimmer cleanly for at least 500ms before fading in the decoded WebP.
- * Falls back to a clean matte gradient card (never a broken-image icon) on error.
- */
-
+import { ImageOff } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 
 interface ProgressiveThumbProps {
@@ -23,7 +17,7 @@ export const ProgressiveThumb: React.FC<ProgressiveThumbProps> = ({
   style,
 }) => {
   const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(!src);
   const [showSkeleton, setShowSkeleton] = useState(false);
   const shownAtRef = useRef<number | null>(null);
   const delay = useRef<number | undefined>(undefined);
@@ -72,22 +66,18 @@ export const ProgressiveThumb: React.FC<ProgressiveThumbProps> = ({
   };
 
   return (
-    <div
-      className={`relative overflow-hidden bg-[var(--surface-2)] ${className}`}
+    <span
+      className={`relative block overflow-hidden bg-[var(--surface-2)] ${className}`}
       style={style}
     >
       {showSkeleton && !loaded && !failed && (
-        <div aria-hidden="true" className="skeleton-shimmer absolute inset-0" />
+        <span aria-hidden="true" className="skeleton-shimmer absolute inset-0" />
       )}
       {failed ? (
-        <div
-          aria-hidden="true"
-          className="h-full w-full"
-          style={{
-            background:
-              'radial-gradient(80% 70% at 50% 30%, color-mix(in srgb, var(--stage-accent) 22%, var(--surface-3)) 0%, var(--surface-2) 100%)',
-          }}
-        />
+        <span className="grid h-full w-full place-items-center text-[var(--ink-muted)]"
+          role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={!alt}>
+          <ImageOff size={20} aria-hidden="true" />
+        </span>
       ) : (
         <img
           ref={imgRef}
@@ -110,6 +100,6 @@ export const ProgressiveThumb: React.FC<ProgressiveThumbProps> = ({
           }}
         />
       )}
-    </div>
+    </span>
   );
 };

@@ -1,16 +1,21 @@
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import Gallery from 'kubai-icons-react/line/icons/gallery-horizontal';
+import Cards from 'kubai-icons-react/line/icons/gamepad';
+import Book from 'kubai-icons-react/line/icons/book-open';
+import Gem from 'kubai-icons-react/line/icons/gem';
 import {
-  BookHeart, ChevronRight, Compass, EyeOff, GalleryHorizontalEnd, Gem, Layers3,
-  Moon, Search, Settings, Sun, Swords, Type, Volume2, VolumeX, X,
+  ChevronRight, Compass, EyeOff, Layers3,
+  Moon, Search, Settings, Sun, Type, Volume2, VolumeX, X,
 } from 'lucide-react';
 import type { Page } from '@/lib/navigation';
 import { Tooltip } from './Tooltip';
 import { SurfaceDialog } from './SurfaceDialog';
 
 const sections = [
-  ['cards', '卡牌展厅', GalleryHorizontalEnd],
+  ['cards', '卡牌展厅', Gallery],
   ['pack', '拆卡包', PackMark],
-  ['match', '翻牌挑战', Swords],
-  ['vault', '我的卡册', BookHeart],
+  ['match', '翻牌挑战', Cards],
+  ['vault', '我的卡册', Book],
   ['library', '工艺坊', Gem],
 ] as const;
 
@@ -25,6 +30,7 @@ export function PackMark({ size = 21 }: { size?: number }) {
 
 interface HeaderProps {
   page: Page;
+  viewKey: string;
   dark: boolean;
   muted: boolean;
   onPage: (page: Page) => void;
@@ -34,7 +40,94 @@ interface HeaderProps {
   onSettings: () => void;
 }
 
-export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSound, onSettings }: HeaderProps) {
+const scrollAreas = '.album-scroll, .exhibition-scroll, .atelier-editor, .pack-room, .match-room';
+
+function useDock(viewKey: string) {
+  const nav = useRef<HTMLElement>(null);
+  const [folded, setFolded] = useState(false);
+  const expand = useRef(() => {});
+
+  useLayoutEffect(() => {
+    const mobile = matchMedia('(max-width: 800px) and (min-height: 531px), (max-width: 800px) and (orientation: portrait)');
+    let last = 0;
+    let distance = 0;
+    let closed = false;
+    let until = 0;
+    let timer = 0;
+
+    function change(next: boolean, immediate = false) {
+      clearTimeout(timer);
+      if (next === closed) return;
+      const wait = until - performance.now();
+      if (!immediate && wait > 0) {
+        timer = window.setTimeout(() => change(next), wait);
+        return;
+      }
+      closed = next;
+      setFolded(next);
+      until = performance.now() + 320;
+    }
+
+    expand.current = () => change(false, true);
+    const reset = () => {
+      last = document.querySelector(scrollAreas)?.scrollTop ?? 0;
+      distance = 0;
+      until = 0;
+      closed = false;
+      clearTimeout(timer);
+      setFolded(false);
+    };
+
+    function scroll(event: Event) {
+      const area = event.target;
+      if (!mobile.matches || !(area instanceof HTMLElement) || !area.matches(scrollAreas)) return;
+      const y = Math.max(0, Math.min(area.scrollTop, area.scrollHeight - area.clientHeight));
+      const delta = y - last;
+      last = y;
+      if (y <= 48 || nav.current?.querySelector(':focus-visible')) {
+        distance = 0;
+        expand.current();
+        return;
+      }
+      if (Math.abs(delta) > area.clientHeight) {
+        distance = 0;
+        return;
+      }
+      distance = distance * delta < 0 ? delta : distance + delta;
+      if (Math.abs(distance) >= 8) {
+        change(distance > 0);
+        distance = 0;
+      }
+    }
+
+    reset();
+    mobile.addEventListener('change', reset);
+    document.addEventListener('scroll', scroll, { capture: true, passive: true });
+    return () => {
+      clearTimeout(timer);
+      mobile.removeEventListener('change', reset);
+      document.removeEventListener('scroll', scroll, true);
+    };
+  }, [viewKey]);
+
+  return { nav, folded, expand: () => expand.current() };
+}
+
+export function SkyHeader({ page, viewKey, dark, muted, onPage, onSearch, onTheme, onSound, onSettings }: HeaderProps) {
+  const dock = useDock(viewKey);
+  const tabIndex = sections.findIndex(([id]) => id === page);
+  function select(id: Page) {
+    if (dock.folded) {
+      dock.expand();
+      return;
+    }
+    if (page === id) {
+      const area = document.querySelector(scrollAreas);
+      area?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      return;
+    }
+    onPage(id);
+  }
   const theme = dark ? '切换日景' : '切换夜景';
   const sound = muted ? '开启音效' : '关闭音效';
   return (
@@ -42,10 +135,13 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
       <button className="brand" onClick={() => onPage('cards')} aria-label="Shadowbox 首页">
         <img alt="" width="40" height="40" src="/favicon.svg" /><span lang="en">Shadowbox</span>
       </button>
-      <nav className="primary-nav" aria-label="主导航">
+      <nav className="primary-nav" aria-label="主导航" ref={dock.nav} data-folded={dock.folded}
+        style={{ '--tab': tabIndex } as CSSProperties}
+        onFocusCapture={event => { if (event.target.matches(':focus-visible')) dock.expand(); }}>
         {sections.map(([id, label, Icon]) => (
-          <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => onPage(id)}>
-            <Icon size={20} />{label}
+          <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => select(id)}>
+            {Icon === PackMark ? <PackMark size={20}/> : <Icon size={20} variant="line-duo" strokeWidth={2} trigger="none" aria-hidden/>}
+            <span>{label}</span>
           </button>
         ))}
       </nav>
@@ -94,7 +190,7 @@ export function Preferences(props: SettingsProps) {
     ['随设备倾斜', Compass, props.gyro, props.onGyro, ''],
   ] as const;
   return (
-    <SurfaceDialog label="设置与玩法" onDismiss={props.onClose}>
+    <SurfaceDialog label="设置与玩法" className="settings-dialog" onDismiss={props.onClose}>
       <div className="dialog-heading">
         <h2>设置与玩法</h2>
         <button className="dialog-x" aria-label="关闭设置" onClick={props.onClose}><X size={19}/></button>

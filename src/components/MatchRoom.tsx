@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { BookHeart, CalendarDays, Check, ChevronRight, Copy, Flame, RotateCcw, Sparkles, Trophy } from 'lucide-react';
+import { BookHeart, CalendarDays, Check, ChevronRight, Compass, Copy, Flame, Gift, RotateCcw, Trophy } from 'lucide-react';
 import { collectCard, useCollection } from '@/lib/collection';
 import { dealRound, flipCard, localDay, pairCounts, personalBest, prizeFor, recordWin, type MatchMode } from '@/lib/match';
 import { defaultParallaxFoley as sound } from '@/lib/parallax-cards/audio/packFoleySynth';
@@ -51,49 +51,6 @@ function CopyResult({ day, moves, longest }: { day: string; moves: number; longe
   );
 }
 
-function StarChart() {
-  return (
-    <svg width="0" height="0" className="match-symbol" aria-hidden="true">
-      <defs>
-        <linearGradient id="match-gold" x1="0%" x2="90%" y1="0%" y2="100%">
-          <stop stopColor="#d6a466" /><stop offset=".28" stopColor="#fffbd0" />
-          <stop offset=".57" stopColor="#f6c684" /><stop offset=".81" stopColor="#fffbed" />
-          <stop offset="1" stopColor="#eda961" />
-        </linearGradient>
-        <path id="match-star" d="M0-10 Q1-1 8 0 Q1 1 0 10 Q-1 1-8 0 Q-1-1 0-10Z" />
-        <g id="match-north" stroke="url(#match-gold)" fill="none" strokeWidth=".95">
-          <path d="M9 58V21Q21 21 21 9H52L60 14L68 9H99Q99 21 111 21V58" />
-          <path d="M9 45Q27 15 60 15T111 45M29 6H12Q6 6 6 12V30M91 6H108Q114 6 114 12V30" opacity=".6"/>
-          <path d="M18 65L30 44L44 47L60 27L76 47L90 44L102 65" opacity=".42" />
-          <g fill="#ffe1a7" stroke="none">
-            <use href="#match-star" transform="translate(60 27) scale(.72)" />
-            <use href="#match-star" transform="translate(18 65) scale(.46)" />
-            <use href="#match-star" transform="translate(102 65) scale(.46)" />
-            <circle cx="30" cy="44" r="1.7" /><circle cx="90" cy="44" r="1.7"/>
-            <circle cx="44" cy="47" r="1.4" /><circle cx="76" cy="47" r="1.4"/>
-            <circle cx="29" cy="30" r="1" /><circle cx="89" cy="32" r="1"/>
-          </g>
-        </g>
-        <symbol id="match-sky" viewBox="0 0 120 168">
-          <use href="#match-north" />
-          <use href="#match-north" transform="rotate(180 60 84)" />
-          <g fill="none" stroke="url(#match-gold)" transform="translate(60 84)">
-            <circle r="35" opacity=".64" strokeWidth=".7" />
-            <circle r="31" strokeWidth="1.4" strokeDasharray="1 3" opacity=".6"/>
-            <circle r="23" strokeWidth=".8" opacity=".84" />
-            <ellipse rx="52" ry="12" transform="rotate(-29)" strokeWidth="1.1"/>
-            <path d="M-17-17L17 17M17-17L-17 17M0-40V40M-38 0H38" opacity=".65"/>
-            <circle cx="-45" cy="21" r="2.6" fill="#ffd67c" />
-            <circle cx="39" cy="-25" r="1.9" fill="#fff0af" />
-            <path fill="url(#match-gold)" stroke="none" d="M0-32L5-9L15-15L9-5L29 0L9 5L15 15L5 9L0 32L-5 9L-15 15L-9 5L-29 0L-9-5L-15-15L-5-9Z"/>
-            <path d="M0-14L4 0L0 14L-4 0Z" fill="#5740ac" stroke="none"/>
-          </g>
-        </symbol>
-      </defs>
-    </svg>
-  );
-}
-
 function arrowFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
   const offsets: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 };
   if (!offsets[event.key] || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -105,7 +62,7 @@ function arrowFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
 
 function CardPicture({ card }: { card: ParallaxCardItem }) {
   return (
-    <span className="match-picture" data-code={card.code} style={{ backgroundColor: card.palette.bgMid }} aria-hidden="true">
+    <span className="match-picture" data-code={card.code} aria-hidden="true">
       <img draggable={false} src={card.coverImageSrc} alt="" decoding="async"
         onError={event => { event.currentTarget.hidden = true; }} />
     </span>
@@ -197,18 +154,30 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
     : day && best ? '已通关，再试试更少步数'
     : day && inventory.owned.size < cards.length ? '首次通关获得 1 张新卡'
     : inventory.owned.size < cards.length ? '通关获得 1 张新卡' : '全卡已集齐，挑战最少步数';
-  const instructions = day ? `${shortDate(day)} · 找齐 6 对，每翻两张算一步。` : '找出相同的两张卡，每翻两张算一步。';
+  const FeedbackIcon = streak > 1 ? Flame : untouched && (!day || !best) && inventory.owned.size < cards.length ? Gift : Compass;
+  const instructions = day ? `${shortDate(day)} · 找齐 6 对，两张算一步。` : '找到相同的卡，每翻两张算一步。';
   const result = day ? `${shortDate(day)} · ${record ? '当日最佳成绩' : '每日挑战完成'}`
     : record ? '刷新个人最佳成绩' : '点开任意卡牌，欣赏本局卡面';
 
   return (
     <div className="match-room">
-      <StarChart />
       <section className="match-table" aria-label="翻牌挑战" data-done={done}
         style={{ '--rows': pairs / 2 } as CSSProperties}>
         <div className="match-panel">
           <header className="match-heading">
-            <h1>{done ? '全部配对！' : day ? '每日挑战' : '翻牌挑战'}</h1>
+            <h1>
+              {done ? '全部配对！' : day ? '每日挑战' : '翻牌挑战'}
+              <svg viewBox="0 0 68 48" aria-hidden="true" fill="none">
+                <g strokeLinecap="round">
+                  <path d="M5 32Q18 16 43 17" stroke="var(--map-ink)" strokeWidth="4" />
+                  <path d="M12 38Q26 24 42 23" stroke="var(--print-wax)" strokeWidth="3" />
+                </g>
+                <path d="M42 3 48 15 61 19 49 25 45 39 38 27 25 23 37 16Z"
+                  stroke="var(--print-paper)" strokeWidth="3" strokeLinejoin="round" fill="var(--print-brass)" />
+                <path d="M42 3 43 21 61 19 49 25 45 39 43 21 25 23 37 16Z" fill="var(--map-brass)" />
+                <path d="M59 30 61 35 66 37 61 39 59 44 57 39 52 37 57 35Z" fill="var(--print-wax)" />
+              </svg>
+            </h1>
             <p>{done ? result : instructions}</p>
           </header>
           <div className="match-size" role="group" aria-label="选择挑战模式">
@@ -227,7 +196,7 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
           <div className="match-feedback">
             <span role="status" aria-live="polite" aria-atomic="true">
               <span className="sr-only">{done ? '全部配对。' : ''}已配对 {matched.size} 对，用了 {moves} 步。</span>
-              {streak > 1 ? <Flame size={18} aria-hidden="true" /> : <Sparkles size={17} aria-hidden="true" />}
+              <FeedbackIcon size={18} aria-hidden="true" />
               {hint}
             </span>
             {day && done && <CopyResult day={day} moves={moves} longest={longest} />}
@@ -260,7 +229,7 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
                 aria-disabled={!done && (paired || (revealed && open.length === 1))}
                 onKeyDown={event => arrowFocus(event, index)} onClick={() => turn(index)}>
                 <span className="match-flip" aria-hidden="true">
-                  <span className="match-back"><svg viewBox="0 0 120 168"><use href="#match-sky" /></svg></span>
+                  <span className="match-back" />
                   <span className="match-face">
                     <CardPicture key={card.id} card={card} />
                     {paired && <span className="match-gem"><Check size={15} strokeWidth={3} /></span>}

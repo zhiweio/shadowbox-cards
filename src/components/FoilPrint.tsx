@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { characterFor } from '@/lib/editions';
 import { foilSamples, getFinish } from '@/lib/foils';
 import type { ParallaxCardItem } from '@/lib/parallax-cards/types';
@@ -66,7 +66,7 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
     const node = plate.current!;
     const target = node.parentElement!;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    let baseBeta: number | null = null;
+    let origin: { beta: number; gamma: number } | undefined;
     let frame = 0;
     function tilt(x: number, y: number) {
       if (motion.matches) return;
@@ -77,7 +77,7 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
       });
     }
     function point(e: PointerEvent) {
-      if (motion.matches || (e.buttons && e.pointerType === 'mouse')) return;
+      if (motion.matches || e.pointerType === 'touch' || e.buttons) return;
       const rect = target.getBoundingClientRect();
       setTilting(true);
       tilt((e.clientX - rect.left) / rect.width * 2 - 1, (e.clientY - rect.top) / rect.height * 2 - 1);
@@ -88,15 +88,25 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
     }
     function orient(e: DeviceOrientationEvent) {
       if (motion.matches || e.beta == null || e.gamma == null) return;
-      baseBeta ??= e.beta;
+      origin ??= { beta: e.beta, gamma: e.gamma };
+      const angle = (screen.orientation?.angle ?? 0) * Math.PI / 180;
+      const x = (e.gamma - origin.gamma) / 30;
+      const y = (e.beta - origin.beta) / 30;
       setTilting(true);
-      tilt(e.gamma / 30, (e.beta - baseBeta) / 30);
+      tilt(x * Math.cos(angle) + y * Math.sin(angle), y * Math.cos(angle) - x * Math.sin(angle));
     }
     target.addEventListener('pointermove', point);
     target.addEventListener('pointerleave', rest);
     target.addEventListener('pointercancel', rest);
     target.addEventListener('pointerdown', rest);
-    if (gyro) window.addEventListener('deviceorientation', orient);
+    function recenter() {
+      origin = undefined;
+      rest();
+    }
+    if (gyro) {
+      window.addEventListener('deviceorientation', orient);
+      screen.orientation?.addEventListener('change', recenter);
+    }
     return () => {
       cancelAnimationFrame(frame);
       target.removeEventListener('pointermove', point);
@@ -104,16 +114,16 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
       target.removeEventListener('pointercancel', rest);
       target.removeEventListener('pointerdown', rest);
       window.removeEventListener('deviceorientation', orient);
+      screen.orientation?.removeEventListener('change', recenter);
       node.style.removeProperty('--tilt-x');
       node.style.removeProperty('--tilt-y');
       setTilting(false);
     };
   }, [interactive, gyro]);
 
-  const style = { '--ink-top': card.palette.bgTop, '--ink-low': card.palette.bgBottom } as CSSProperties;
   return (
     <span className="foil-object" ref={plate} data-tilting={tilting} data-reverse={flipped}
-      style={style} data-rarity={card.rarity} aria-hidden>
+      data-rarity={card.rarity} aria-hidden>
       <span className="foil-body">
         <span className="foil-side foil-front">
           <span className="foil-picture">
@@ -125,7 +135,6 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
             <span className="foil-sheen" style={finish ? { background: foilSamples[finish] } : undefined}/>
           </span>
           {printed && <>
-            <span className="foil-vignette"/>
             <Filigree/>
             <span className="foil-stamp" lang="en">{card.rarity}</span>
             <span className="foil-name">
@@ -135,11 +144,11 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
           </>}
         </span>
         {center && <span className="foil-side foil-reverse">
-          <Filigree/>
-          <span className="reverse-orbit"><Spark/></span>
-          <span className="reverse-title">{splitCardTitle(card.title).primary}</span>
-          <span className="reverse-code">{card.code}　{card.rarity}</span>
-          <span className="reverse-brand">Shadowbox</span>
+          <span className="reverse-brand" lang="en">Shadowbox</span>
+          <span className="reverse-imprint">
+            <span className="reverse-title">{splitCardTitle(card.title).primary}</span>
+            <span className="reverse-code">{card.code}　{card.rarity}</span>
+          </span>
         </span>}
       </span>
     </span>

@@ -43,19 +43,24 @@ const demoStages: Record<PackBeat, string> = {
 
 function PackOrbit() {
   return (
-    <svg className="pack-orbit" viewBox="0 0 580 550" aria-hidden="true">
-      <g fill="none" stroke="currentColor">
-        <circle opacity=".21" strokeDasharray="2 8" cx="290" cy="275" r="238" />
-        <ellipse opacity=".33" cx="290" cy="282" rx="281" ry="100" transform="rotate(-27 290 282)" />
-        <ellipse opacity=".17" cx="290" cy="282" rx="285" ry="111" transform="rotate(-30 290 282)" />
-        <circle opacity=".24" cx="290" cy="275" r="215" />
+    <svg className="pack-orbit" viewBox="0 0 580 550" aria-hidden="true" fill="none" stroke="currentColor">
+      <g transform="translate(290 275)">
+        <g opacity=".28">
+          <circle r="226" />
+          <circle r="236" strokeWidth=".65" />
+          <circle r="210" strokeDasharray="1 5" />
+          <path d="M-255 0H255M0-254V254" />
+          <ellipse rx="282" ry="94" transform="rotate(-26)" />
+          <ellipse rx="281" ry="105" transform="rotate(-26)" strokeDasharray="3 8" />
+          <circle r="232" strokeDasharray="1 9.123" strokeWidth="6" />
+        </g>
+        <g stroke="var(--print-paper)" strokeWidth="1.5" fill="var(--print-brass)">
+          <path d="M-208-130l4 18 16 4-16 4-4 18-4-18-16-4 16-4zM199 88l3 14 13 3-13 3-3 14-3-14-13-3 13-3z" />
+          <path d="M-178-149l2 9 8 2-8 2-2 9-2-9-8-2 8-2z M224 77l2 10 9 2-9 2-2 10-2-10-9-2 9-2z" />
+          <circle cx="231" cy="-52" r="6" fill="var(--print-wax)" />
+          <circle cx="-252" cy="119" r="5" fill="var(--print-wax)" />
+        </g>
       </g>
-      <circle cx="54" cy="307" r="4" fill="currentColor" />
-      <circle cx="511" cy="216" r="6" fill="#ffbc46" />
-      <circle cx="429" cy="81" r="3" fill="#ffbc46" />
-      <path fill="#ffbc46" d="M95 115Q99 138 117 140Q99 142 95 165Q91 142 73 140Q91 138 95 115Z" />
-      <path fill="currentColor" d="M479 377Q482 395 498 397Q482 399 479 417Q476 399 460 397Q476 395 479 377Z" />
-      <path fill="currentColor" d="M127 98Q128 107 136 108Q128 109 127 118Q126 109 118 108Q126 107 127 98Z" />
     </svg>
   );
 }
@@ -195,7 +200,7 @@ export function PackRoom({
                   fallbackDrag.current = null;
                 }}>
                 <BoosterPackObject pack={pack} size="hero" cardCount={Math.min(cards.length, 3)}
-                  coverSrcOverride={cover.coverImageSrc} className="h-full" />
+                  coverSrcOverride={cover.coverImageSrc} />
                 {draw && <span className="flat-effect" aria-hidden="true">
                   {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}
                 </span>}
@@ -214,17 +219,17 @@ export function PackRoom({
           </div>
           {!hideChrome && !demoRunning && (
             <div className="pack-covers">
-              <button type="button" aria-label="上一款封面" disabled={!sealed || editions.length < 2}
+              <button type="button" className="icon-disc" aria-label="上一款封面" disabled={!sealed || editions.length < 2}
                 onClick={() => cycleCover(-1)}><ChevronLeft size={18} /></button>
               <span aria-live="polite">封面 {coverSlot + 1} / {editions.length}</span>
-              <button type="button" aria-label="下一款封面" disabled={!sealed || editions.length < 2}
+              <button type="button" className="icon-disc" aria-label="下一款封面" disabled={!sealed || editions.length < 2}
                 onClick={() => cycleCover(1)}><ChevronRight size={18} /></button>
             </div>
           )}
         </div>
         {!hideChrome && (demoRunning ? (
           <footer className="pack-demo">
-            <p><strong>{demoStages[demoBeat]}</strong> 演示卡不计入卡册</p>
+            <p><strong>{demoStages[demoBeat]}</strong>演示卡不计入卡册</p>
             <button type="button" className="sky-glass" onClick={toggleDemo}><Square size={14} fill="currentColor" />结束演示</button>
           </footer>
         ) : (
@@ -271,7 +276,7 @@ export function PackRoom({
               </div>
               <p className="pack-hint">
                 {wishing && sealed ? <><Heart size={15} fill="currentColor" />横划封口拆包，心愿卡更容易抽中</>
-                  : fallback ? '横划或点按卡包即可拆开' : '横划封口撕开，拖动包身旋转'}
+                  : fallback ? '横划或点按卡包拆开' : '横划封口拆包，拖动包身旋转'}
               </p>
             </div>
           </div>

@@ -1,5 +1,6 @@
 .foil-object {
-  --trim:#ffedb9;
+  --trim:var(--print-trim);
+  --print-depth:0 2px 3px rgb(var(--shadow-ink) / 28%), 0 12px 24px -9px rgb(var(--shadow-ink) / 33%);
   --tilt-x:0;
   --tilt-y:0;
   --edge:5.5% / 3.93%;
@@ -10,7 +11,7 @@
   perspective:1100px;
   container-type:inline-size;
 }
-.foil-object[data-rarity='SR'] {--trim:#e4f6ff}
+.foil-object[data-rarity='SR'] {--trim:var(--print-ice)}
 .foil-body {
   display:block;
   width:100%;
@@ -30,8 +31,8 @@
   backface-visibility:hidden;
   -webkit-backface-visibility:hidden;
   border-radius:var(--edge);
-  background:linear-gradient(128deg,#fffbde 3%,#b0e7ff 16%,white 23%,#ffebb6 32%,#bb88c0 40%,#e6fdff 49%,#89baff 63%,#d2faff 70%,#ffe293 82%,#ffaeee 95%,#fff);
-  box-shadow:0 0 0 .9px #fffeffdb, 0 2px 2px #26306f5c,0 5px 12px #1a133533,0 18px 34px -12px #1a174861,inset 0 0 0 .65px #30316b73;
+  background:var(--trim);
+  box-shadow:0 0 0 .75px var(--print-sea),var(--print-depth);
   transform:translateZ(1px);
   transition:visibility 0s linear .076s;
 }
@@ -47,22 +48,22 @@
   position:absolute;
   inset:.72%;
   border-radius:5% / 3.57%;
-  border:1px solid #ffffff88;
-  box-shadow:inset 0 0 0 .32cqw #171f4947,inset 0 0 2cqw #06082b4d;
+  border:1px solid color-mix(in srgb,var(--print-shadow) 63%,transparent);
+  box-shadow:inset 0 0 0 .25cqw color-mix(in srgb,var(--trim) 52%,transparent);
 }
 .foil-picture {
   display:block;
   overflow:hidden;
-  background:linear-gradient(145deg,var(--ink-top),var(--ink-low));
+  background:var(--print-sea);
   position:absolute;
   inset:.76%;
   border-radius:5% / 3.57%;
   z-index:-1;
 }
-.foil-picture img,.foil-planes,.foil-vignette,.foil-sheen,.foil-placeholder {
+.foil-picture img,.foil-planes,.foil-sheen,.foil-placeholder {
   position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
 }
-.foil-placeholder {display:grid;place-content:center;justify-items:center;gap:6cqw;font:600 5.8cqw var(--font-display);color:#fff}
+.foil-placeholder {display:grid;place-content:center;justify-items:center;gap:6cqw;font:600 5.8cqw var(--font-display);color:var(--print-paper)}
 .foil-placeholder svg {width:18cqw}
 .foil-planes {opacity:0;transition:opacity .28s}
 [data-tilting=true] .foil-planes[data-ready=true] {opacity:1}
@@ -75,71 +76,90 @@
 .foil-planes img:nth-child(2) {--amount:-.8%}
 .foil-planes img:nth-child(3) {--amount:.7%}
 .foil-planes img:nth-child(4) {--amount:1.7%}
-.foil-vignette {inset:.75%;width:auto;height:auto;border-radius:5% / 3.57%;
-  background:linear-gradient(to top, #090e28ef 0%,#1413298a 12%,transparent 28%),radial-gradient(ellipse 51% 29% at 0 0, #181432a8, transparent);
-}
 .foil-sheen {
-  opacity:.11;
-  background:linear-gradient(120deg,transparent 6%,#ffecad 14%,#87f8ff 24%,#ffc1ed 27%,transparent 32% 62%,#a7fefb 69%,#ffc2fc 77%,#ffe68a 84%,transparent 95%);
-  background-size:230% 200%;
-  background-position:calc(48% + var(--tilt-x)*44%) calc(48% + var(--tilt-y)*34%);
+  opacity:.09;
   mix-blend-mode:screen;
-  transition:background-position .27s ease-out,opacity .4s;
+  transition:opacity .25s;
 }
-[data-tilting=true] .foil-sheen {opacity:.32}
+[data-tilting=true] .foil-sheen {opacity:.2}
 .foil-sheen::after {
   content:'';
   position:absolute;
+  width:10%;
+  height:180%;
+  left:44%;
+  top:-40%;
+  transform:translateX(calc(var(--tilt-x) * -470% + var(--tilt-y) * 200%)) rotate(29deg);
+  background:currentColor;
+  color:var(--print-paper);
+  box-shadow:5cqw 0 0 -3.5cqw currentColor;
+  opacity:0;
+  transition:transform .18s ease-out,opacity .22s;
+}
+[data-tilting=true] .foil-sheen::after {opacity:.58}
+.filigree {
+  position:absolute;
   inset:0;
-  background:radial-gradient(circle closest-side at calc(50% + var(--tilt-x) * 40%) calc(50% + var(--tilt-y) * 40%), #fffa, transparent);
+  width:100%;
+  height:100%;
+  color:var(--trim);
+  filter:drop-shadow(0 1px 1px color-mix(in srgb,var(--print-shadow) 62%,transparent));
 }
-.filigree {position:absolute;inset:0;width:100%;height:100%;color:var(--trim);filter:drop-shadow(0 1px 1px #26152855);opacity:.86}
 .foil-stamp {
-  position:absolute;left:8.7%;top:5.7%;
-  font:italic 800 10.5cqw/.99 var(--font-display);
+  position:absolute;
+  left:8.7%;
+  top:5.7%;
+  font:italic 800 10.5cqw/1 var(--font-display);
   padding:0 1.1cqw 1.8cqw 0;
-  letter-spacing:-.065em;
-  background:linear-gradient(154deg,#fff 16%,var(--trim) 40%,#fff 46%,#f2c46d 62%,#fff9e6 80%);
-  background-clip:text;
-  color:transparent;
-  filter:drop-shadow(0 .4cqw .5cqw #0e163cd9) drop-shadow(0 0 2cqw #15142aad);
+  letter-spacing:-.055em;
+  color:var(--trim);
+  text-shadow:0 .4cqw .5cqw var(--print-shadow),0 0 1.6cqw var(--print-shadow),0 0 2.4cqw var(--print-shadow);
 }
-.foil-object[data-rarity='CHASE'] .foil-stamp {font-size:6.75cqw;letter-spacing:-.045em;top:6.6%}
+.foil-object[data-rarity='CHASE'] .foil-stamp {font-size:6.75cqw;letter-spacing:-.025em;top:6.6%}
 .print-slot[data-right='true'] .foil-stamp {left:auto;right:8%}
-.print-slot[data-right='true'] .foil-vignette {transform:scaleX(-1)}
 .print-slot[data-right='true'] .foil-name {translate:5% 0}
 .fan .print-slot:not([aria-current])[data-right='false'] .foil-name {translate:-5% 0}
 .foil-name {
   position:absolute;
-  left:7%;right:7%;bottom:6.7%;
-  display:flex;align-items:center;flex-direction:column;gap:1.65cqw;
-  font:700 8.3cqw/1.2 var(--font-display);
-  color:#fff7e7;
-  text-shadow:0 1px .8cqw #181229aa,0 .35cqw 2cqw #241a2f;
+  left:7%;right:7%;bottom:6.6%;
+  display:flex;
+  align-items:center;
+  flex-direction:column;
+  gap:1.5cqw;
+  font:730 8.1cqw/1.2 var(--font-display);
+  color:var(--print-title);
+  text-shadow:0 .35cqw .6cqw var(--print-shadow),0 0 1.25cqw var(--print-shadow),0 0 2.5cqw var(--print-shadow),0 0 4cqw var(--print-shadow);
 }
 .foil-name span {display:flex;align-items:center;gap:3.3cqw;letter-spacing:.135em;padding-left:.135em}
-.foil-name svg {width:3.4cqw;color:var(--trim)}
+.foil-name svg {width:3.4cqw;color:var(--trim);filter:drop-shadow(0 .2cqw .4cqw var(--print-shadow))}
 .foil-name svg:last-child {margin-left:-.135em}
-.foil-name small {font:550 3.15cqw/1 var(--font-display);letter-spacing:.245em;text-transform:uppercase;color:var(--trim);text-indent:.245em}
+.foil-name small {
+  font:650 3.25cqw/1.15 var(--font-display);
+  letter-spacing:.245em;
+  text-indent:.245em;
+  text-transform:uppercase;
+  color:var(--trim);
+}
 .foil-reverse {
   transform:rotateY(180deg) translateZ(1px);
-  background:radial-gradient(ellipse at 46% 24%,#58499b,#252757 50%,#14122f);
+  background:var(--print-sea) url('../assets/pack-seal.svg') center / cover no-repeat;
   color:var(--trim);
   font-family:var(--font-display);
   text-align:center;
   overflow:hidden;
 }
-.foil-reverse::before {
-  content:'';position:absolute;inset:2%;
-  background:repeating-conic-gradient(from 0deg at 50% 39%,#ffead21c 0deg,transparent 1deg 5deg);
-  mask-image:radial-gradient(ellipse at 50% 39%,black,transparent 69%);
+.reverse-imprint,.reverse-brand {
+  position:absolute;
+  left:50%;
+  translate:-50% 0;
+  background:var(--print-sea);
+  padding:.9cqw 4cqw;
+  border-block:1px solid var(--print-brass);
 }
-.reverse-orbit,.reverse-orbit::after,.reverse-orbit::before {position:absolute;border:1px solid var(--trim);border-radius:50%;aspect-ratio:1}
-.reverse-orbit {top:18%;left:20%;width:60%;display:grid;place-items:center;background:radial-gradient(#a3c7ff4d,transparent 60%);box-shadow:0 0 0 1.7cqw #1b174c,0 0 0 2cqw #fff4c595}
-.reverse-orbit svg {width:70%;filter:drop-shadow(0 0 4cqw #ffc74c70)}
-.reverse-orbit::before,.reverse-orbit::after {content:'';inset:7%;border-radius:12%;opacity:.6}
-.reverse-orbit::before {transform:rotate(45deg)}
-.reverse-title,.reverse-code,.reverse-brand {position:absolute;left:5%;right:5%}
-.reverse-title {top:70%;font-weight:650;font-size:6cqw;letter-spacing:.05em}
-.reverse-code {top:78%;font:500 2.8cqw var(--font-mono);letter-spacing:.12em}
-.reverse-brand {bottom:6%;font-size:4.5cqw}
+.reverse-imprint {top:78%;display:grid;gap:.8cqw;min-width:64%}
+.reverse-title {font-weight:650;font-size:5.25cqw;letter-spacing:.06em}
+.reverse-code {font:500 2.9cqw/1.45 var(--font-mono);letter-spacing:.12em}
+.reverse-brand {top:10%;font-size:5.6cqw;line-height:1.2;font-weight:720;letter-spacing:-.04em}
+@supports (corner-shape:superellipse(1.25)) {
+  .foil-side,.foil-side::after,.foil-picture,.print-slot {corner-shape:superellipse(1.25)}
+}

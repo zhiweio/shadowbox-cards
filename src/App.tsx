@@ -9,6 +9,7 @@ import { initialBeat, initialVfx, readRoute, writeRoute, type Page, type Route }
 import { Preferences, SkyHeader } from '@/components/SkyHeader';
 import { CardInspectionModal } from '@/components/CardInspectionModal';
 import { CommandPackPalette } from '@/components/CommandPackPalette';
+import { CelestialSky } from '@/components/CelestialSky';
 import { Exhibition } from '@/components/Exhibition';
 
 const PackRoom = lazy(() => import('@/components/PackRoom').then(m => ({ default: m.PackRoom })));
@@ -35,7 +36,7 @@ type Preview = { card: ParallaxCardItem; deck: ParallaxCardItem[] };
 export default function App() {
   const [route, setRoute] = useState(readRoute);
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [panel, setPanel] = useState<'settings' | 'search' | null>(null);
+  const [panel, setPanel] = useState<'settings' | 'search' | 'browse' | null>(null);
   const [studioTheme, setStudioTheme] = useState(preferredTheme);
   const [renderMode, setRenderMode] = useState<CardRenderMode>(() => saved('mode') === '2d' ? '2d' : '3d');
   const [showTypography, setShowTypography] = useState(() => saved('print') !== 'false');
@@ -55,8 +56,30 @@ export default function App() {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = studioTheme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#080f2b' : '#e9f1ff');
-  }, [dark, studioTheme]);
+    document.documentElement.style.removeProperty('background-color');
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--bg-page').trim();
+    document.querySelectorAll('meta[name="theme-color"]').forEach(tag => tag.setAttribute('content', color));
+  }, [studioTheme]);
+
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const root = document.documentElement;
+    const measure = () => {
+      if (viewport.scale !== 1) return;
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      root.style.setProperty('--viewport-height', viewport.height + 'px');
+      root.style.setProperty('--viewport-top', viewport.offsetTop + 'px');
+      root.style.setProperty('--keyboard-inset', inset + 'px');
+    };
+    measure();
+    viewport.addEventListener('resize', measure);
+    viewport.addEventListener('scroll', measure);
+    return () => {
+      viewport.removeEventListener('resize', measure);
+      viewport.removeEventListener('scroll', measure);
+    };
+  }, []);
 
   useEffect(() => foley.subscribe(muted => {
     setSoundMuted(muted);
@@ -188,15 +211,15 @@ export default function App() {
     onTypographyChange: changePrint,
     onRenderModeChange: changeMode,
   };
-  const choosePack = () => setPanel('search');
+  const choosePack = () => setPanel('browse');
   return (
     <div className="sky-app" data-page={page} data-quiet={hideChrome}>
-      <div className="sky-scene" aria-hidden/>
+      <CelestialSky/>
       <div className="stage-shell" inert={covered}>
         {hideChrome
           ? <button className="icon-disc sky-recover" aria-label="恢复界面" onClick={() => setHideChrome(false)}><Eye size={20}/></button>
-          : <SkyHeader page={page} muted={soundMuted} dark={dark} onPage={openPage}
-              onSound={toggleSound} onTheme={toggleTheme} onSearch={choosePack} onSettings={() => setPanel('settings')}/>}
+          : <SkyHeader page={page} viewKey={[page, layout, pack].join('/')} muted={soundMuted} dark={dark} onPage={openPage}
+              onSound={toggleSound} onTheme={toggleTheme} onSearch={() => setPanel('search')} onSettings={() => setPanel('settings')}/>}
         <main>
           <Suspense fallback={<div className="sky-loading" role="status">载入中</div>}>
             {page === 'cards' && <Exhibition
@@ -253,7 +276,7 @@ export default function App() {
         onHide={canHide ? () => {setPanel(null);setHideChrome(true)} : undefined}
         onClose={() => setPanel(null)}
       />}
-      {panel === 'search' && <CommandPackPalette
+      {(panel === 'search' || panel === 'browse') && <CommandPackPalette focusSearch={panel === 'search'}
         page={page} activePackId={pack} onClose={() => setPanel(null)}
         onSelectPack={id => navigate({ pack: id, page: page === 'vault' || page === 'match' ? 'cards' : page })}
         onSelectAndUnpack={id => navigate({ pack: id, page: 'pack' })}

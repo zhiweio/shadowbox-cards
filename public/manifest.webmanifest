@@ -7,8 +7,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#e9f1ff",
-  "theme_color": "#e9f1ff",
+  "background_color": "#eaf5ff",
+  "theme_color": "#eaf5ff",
   "launch_handler": {
     "client_mode": [
       "navigate-existing",
@@ -16,11 +16,6 @@
     ]
   },
   "shortcuts": [
-    {
-      "name": "卡牌展厅",
-      "short_name": "展厅",
-      "url": "/?view=cards"
-    },
     {
       "name": "拆卡包",
       "short_name": "拆包",
@@ -66,6 +61,22 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screen-mobile.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "星海巡礼卡牌展厅"
+    },
+    {
+      "src": "/screen-desktop.jpg",
+      "sizes": "1440x900",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "星海巡礼卡牌展厅"
     }
   ]
 }

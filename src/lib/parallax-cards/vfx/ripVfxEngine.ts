@@ -9,6 +9,7 @@
  */
 
 import * as THREE from 'three';
+import { PRINT_INK } from '../tokens/motionTokens';
 
 const _m4 = new THREE.Matrix4();
 const _pos = new THREE.Vector3();
@@ -274,7 +275,7 @@ export class RipVfxEngine {
     this.buildVortexGate();
   }
 
-  public setStudioTheme(isDark: boolean, accentA = '#ff386b', accentB = '#66d9ff', isVoxelStyle = false): void {
+  public setStudioTheme(isDark: boolean, accentA: string = PRINT_INK.vermilion, accentB: string = PRINT_INK.sky, isVoxelStyle = false): void {
     this.isDarkStudio = isDark;
     this.pedestalMat.uniforms.uColorA.value.set(accentA);
     this.pedestalMat.uniforms.uColorB.value.set(accentB);
@@ -285,8 +286,6 @@ export class RipVfxEngine {
     this.curtainLeftMesh.visible = isDark;
     this.curtainRightMesh.visible = isDark;
 
-    // On pure white gallery background, NormalBlending renders vibrant colored VFX cleanly;
-    // on dark obsidian HDR studio, AdditiveBlending makes cores glow like electric neon!
     const mode = isDark ? THREE.AdditiveBlending : THREE.NormalBlending;
     for (const mat of [
       this.shockMat,
@@ -313,8 +312,8 @@ export class RipVfxEngine {
       side: THREE.DoubleSide,
       toneMapped: false,
       uniforms: {
-        uColorA: { value: new THREE.Color('#ff386b') },
-        uColorB: { value: new THREE.Color('#66d9ff') },
+        uColorA: { value: new THREE.Color(PRINT_INK.vermilion) },
+        uColorB: { value: new THREE.Color(PRINT_INK.sky) },
         uTime: { value: 0 },
         uIntensity: { value: 0.84 },
         uStyle: { value: 0 },
@@ -399,8 +398,8 @@ export class RipVfxEngine {
         `,
       });
     const curGeo = new THREE.PlaneGeometry(3.4, 7.6);
-    this.curtainLeftMat = makeCurtain('#66d9ff');
-    this.curtainRightMat = makeCurtain('#ff386b');
+    this.curtainLeftMat = makeCurtain(PRINT_INK.sky);
+    this.curtainRightMat = makeCurtain(PRINT_INK.vermilion);
     this.curtainLeftMesh = new THREE.Mesh(curGeo, this.curtainLeftMat);
     this.curtainLeftMesh.position.set(-5.3, 0.1, -2.5);
     this.curtainLeftMesh.rotation.y = 0.35;
@@ -418,7 +417,7 @@ export class RipVfxEngine {
       depthWrite: false,
       blending: THREE.NormalBlending,
       uniforms: {
-        uColor: { value: new THREE.Color('#ff386b') },
+        uColor: { value: new THREE.Color(PRINT_INK.vermilion) },
         uIntensity: { value: 0 },
         uTime: { value: 0 },
       },
@@ -463,8 +462,8 @@ export class RipVfxEngine {
       blending: THREE.NormalBlending,
       side: THREE.DoubleSide,
       uniforms: {
-        uColor: { value: new THREE.Color('#ff386b') },
-        uAccent: { value: new THREE.Color('#ffe088') },
+        uColor: { value: new THREE.Color(PRINT_INK.vermilion) },
+        uAccent: { value: new THREE.Color(PRINT_INK.brass) },
         uProgress: { value: 0 },
         uAlpha: { value: 0 },
       },
@@ -507,8 +506,8 @@ export class RipVfxEngine {
       blending: THREE.NormalBlending,
       side: THREE.DoubleSide,
       uniforms: {
-        uColor: { value: new THREE.Color('#5ce1ff') },
-        uAccent: { value: new THREE.Color('#ff396c') },
+        uColor: { value: new THREE.Color(PRINT_INK.sky) },
+        uAccent: { value: new THREE.Color(PRINT_INK.vermilion) },
         uScanY: { value: 1.0 },
         uAlpha: { value: 0 },
       },
@@ -604,7 +603,7 @@ export class RipVfxEngine {
     const count = opts.count ?? 12;
     const dirX = opts.dirX ?? 1;
     const isVoxel = Boolean(opts.isVoxel);
-    const palette = (opts.colors?.length ? opts.colors : ['#ff235e', '#ffd86b', '#78f5ff', '#ffffff']).map(
+    const palette = (opts.colors?.length ? opts.colors : [PRINT_INK.vermilion, PRINT_INK.brass, PRINT_INK.sky, '#ffffff']).map(
       (hex) => new THREE.Color(hex),
     );
 
@@ -735,7 +734,7 @@ export class RipVfxEngine {
     this.voxelMesh.visible = true;
     this.voxelMat.opacity = 1;
     this.shakeIntensity = Math.max(this.shakeIntensity, 0.24);
-    this.triggerShockwave(accentHex, '#84f5ff');
+    this.triggerShockwave(accentHex, PRINT_INK.sky);
   }
 
   private buildLightningSystem(): void {
@@ -768,7 +767,7 @@ export class RipVfxEngine {
         toneMapped: false,
         uniforms: {
           uCoreColor: { value: new THREE.Color('#ffffff') },
-          uEdgeColor: { value: new THREE.Color('#32c5ff') },
+          uEdgeColor: { value: new THREE.Color(PRINT_INK.sky) },
           uAlpha: { value: 0 },
         },
         vertexShader: /* glsl */ `
@@ -821,7 +820,7 @@ export class RipVfxEngine {
       toneMapped: false,
       uniforms: {
         uNearTex: { value: null },
-        uColor: { value: new THREE.Color('#ff386b') },
+        uColor: { value: new THREE.Color(PRINT_INK.vermilion) },
         uAlpha: { value: 0 },
       },
       vertexShader: /* glsl */ `
@@ -884,8 +883,8 @@ export class RipVfxEngine {
   }
 
   public triggerLightning(
-    color = '#38c8ff',
-    accent = '#ff386b',
+    color: string = PRINT_INK.sky,
+    accent: string = PRINT_INK.vermilion,
     heroNearTex?: THREE.Texture | null,
   ): void {
     const starts = [
@@ -931,8 +930,8 @@ export class RipVfxEngine {
       side: THREE.DoubleSide,
       toneMapped: false,
       uniforms: {
-        uColor: { value: new THREE.Color('#ff235e') },
-        uCore: { value: new THREE.Color('#fff4d2') },
+        uColor: { value: new THREE.Color(PRINT_INK.vermilion) },
+        uCore: { value: new THREE.Color(PRINT_INK.paper) },
         uProgress: { value: 0 },
         uAlpha: { value: 0 },
       },
@@ -978,7 +977,7 @@ export class RipVfxEngine {
       side: THREE.DoubleSide,
       toneMapped: false,
       uniforms: {
-        uColor: { value: new THREE.Color('#ff235e') },
+        uColor: { value: new THREE.Color(PRINT_INK.vermilion) },
         uAlpha: { value: 0 },
         uWidth: { value: 1.0 },
       },
@@ -1025,7 +1024,7 @@ export class RipVfxEngine {
     this.disposables.push(arcGeo, this.slashArcMat, riftGeo, this.riftMat, spGeo, spMat);
   }
 
-  public triggerSlashRupture(color = '#ff235e', accent = '#ffe488'): void {
+  public triggerSlashRupture(color: string = PRINT_INK.vermilion, accent: string = PRINT_INK.brass): void {
     this.slashAnim.active = true;
     this.slashAnim.age = 0;
     this.slashArcMesh.visible = true;
@@ -1075,7 +1074,7 @@ export class RipVfxEngine {
       side: THREE.DoubleSide,
       toneMapped: false,
       uniforms: {
-        uColor: { value: new THREE.Color('#f4c458') },
+        uColor: { value: new THREE.Color(PRINT_INK.brass) },
         uAlpha: { value: 0 },
         uSpread: { value: 0 },
       },
@@ -1146,7 +1145,7 @@ export class RipVfxEngine {
     this.disposables.push(crossGeo, this.crossMat, shardGeo, this.shardMat);
   }
 
-  public triggerCrystalShatter(color = '#f0c058', accent = '#ff2b5e', onReveal?: () => void): void {
+  public triggerCrystalShatter(color: string = PRINT_INK.brass, accent: string = PRINT_INK.vermilion, onReveal?: () => void): void {
     this.shatterAnim.active = true;
     this.shatterAnim.age = 0;
     this.shatterAnim.firedReveal = false;
@@ -1203,7 +1202,7 @@ export class RipVfxEngine {
       side: THREE.DoubleSide,
       toneMapped: false,
       uniforms: {
-        uColor: { value: new THREE.Color('#6db8ff') },
+        uColor: { value: new THREE.Color(PRINT_INK.sky) },
         uCore: { value: new THREE.Color('#ffffff') },
         uPhase: { value: 0 },
         uAlpha: { value: 0 },
@@ -1292,8 +1291,8 @@ export class RipVfxEngine {
   }
 
   public triggerVortexImplosion(
-    color = '#6db8ff',
-    coreColor = '#ff528e',
+    color: string = PRINT_INK.sky,
+    coreColor: string = PRINT_INK.vermilion,
     onImplosionPop?: () => void,
   ): void {
     this.vortexAnim.active = true;
@@ -1326,7 +1325,7 @@ export class RipVfxEngine {
     }
   }
 
-  public triggerShockwave(color = '#ff235e', accent = '#ffe088'): void {
+  public triggerShockwave(color: string = PRINT_INK.vermilion, accent: string = PRINT_INK.brass): void {
     this.shockMat.uniforms.uColor.value.set(color);
     this.shockMat.uniforms.uAccent.value.set(accent);
     this.shockAnim.active = true;
@@ -1334,7 +1333,7 @@ export class RipVfxEngine {
     this.shockMesh.visible = true;
   }
 
-  public triggerLaserGradeScan(color = '#5ce1ff', accent = '#ff396c'): void {
+  public triggerLaserGradeScan(color: string = PRINT_INK.sky, accent: string = PRINT_INK.vermilion): void {
     this.laserMat.uniforms.uColor.value.set(color);
     this.laserMat.uniforms.uAccent.value.set(accent);
     this.laserAnim.active = true;
@@ -1342,7 +1341,7 @@ export class RipVfxEngine {
     this.laserMesh.visible = true;
   }
 
-  public setTearCharge(progress: number, color = '#ff235e'): void {
+  public setTearCharge(progress: number, color: string = PRINT_INK.vermilion): void {
     this.tearRayMat.uniforms.uColor.value.set(color);
     const intensity = progress > 0.04 ? Math.min(1.15, Math.pow(progress, 1.2) * 1.15) : 0;
     this.tearRayMat.uniforms.uIntensity.value = intensity;
@@ -1662,7 +1661,7 @@ export class RipVfxEngine {
           this.vortexAnim.firedPop = true;
           this.starMesh.visible = true;
           this.shakeIntensity = Math.max(this.shakeIntensity, 0.3);
-          this.triggerShockwave('#72c8ff', '#ff4d88');
+          this.triggerShockwave(PRINT_INK.sky, PRINT_INK.vermilion);
           this.vortexAnim.onImplosionPop?.();
         }
         const bp = (u - 0.44) / 0.56;

@@ -37,21 +37,19 @@ export function packShortcutBlocked(event: KeyboardEvent) {
 }
 
 function tilt(event: PointerEvent<HTMLButtonElement>) {
-  if (event.pointerType !== 'mouse') return;
+  if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const rect = event.currentTarget.getBoundingClientRect();
   const x = (event.clientX - rect.left) / rect.width - 0.5;
   const y = (event.clientY - rect.top) / rect.height - 0.5;
   const style = event.currentTarget.style;
   style.setProperty('--rx', `${y * -16}deg`);
   style.setProperty('--ry', `${x * 23}deg`);
-  style.setProperty('--glint', `${50 + x * 100}%`);
 }
 
 function clearTilt(event: PointerEvent<HTMLButtonElement>) {
   const style = event.currentTarget.style;
   style.removeProperty('--rx');
   style.removeProperty('--ry');
-  style.removeProperty('--glint');
 }
 
 export function PackDraw({
@@ -135,7 +133,7 @@ export function PackDraw({
           return (
             <button key={key} type="button" className="pack-card" data-shown={shown}
               aria-label={shown ? `检视 ${name}，${card.rarity}，${result}` : `翻开第 ${index + 1} 张卡`}
-              onPointerMove={stereo ? tilt : undefined} onPointerLeave={clearTilt}
+              onPointerMove={stereo ? tilt : undefined} onPointerLeave={clearTilt} onPointerCancel={clearTilt}
               onClick={() => {
                 if (!shown) flip(card);
                 else {

@@ -338,59 +338,10 @@
   .glass-interactive:hover:not(:disabled) {
     background: var(--glass-tint-hover);
   }
-
-  .pack-tile:hover {
-    border-color: var(--border-strong);
-    box-shadow: var(--card-shadow-hover);
-    transform: translateY(-3px);
-  }
-
-  .pack-tile:hover .pack-fan-left {
-    transform: translate(-18%, 3%) rotate(-9deg) scale(0.95);
-  }
-
-  .pack-tile:hover .pack-fan-right {
-    transform: translate(18%, 3%) rotate(9deg) scale(0.95);
-  }
-
-  .pack-tile:hover .pack-fan-center {
-    transform: translateY(-4px) scale(1.03);
-  }
-
-  .pack-tile:hover .booster-pouch {
-    transform: perspective(760px) rotateY(-6deg) rotateX(2.5deg) translateY(-5px) scale(1.035);
-  }
-
-  .pack-tile:hover .booster-pouch-shadow {
-    transform: scale(1.08, 0.92);
-    opacity: 0.72;
-  }
-
-  .pack-tile:hover .booster-foil-sheen {
-    transform: translateX(310%);
-  }
-
-  .spotlight-pack-btn:hover .booster-pouch {
-    transform: perspective(860px) rotateY(-7deg) rotateX(3deg) translateY(-8px) scale(1.04);
-  }
-
-  .spotlight-pack-btn:hover .booster-foil-sheen {
-    transform: translateX(310%);
-  }
-
-  .pack-tile:hover .pack-tile-rip {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* Touch fallback: keep secondary actions reachable without hover */
 @media (hover: none) {
-  .pack-tile-rip {
-    opacity: 1 !important;
-    transform: translateY(0) !important;
-  }
-
   .grid-inspect-btn {
     opacity: 0.92 !important;
     transform: translateY(0) scale(1) !important;
@@ -467,15 +418,6 @@
   }
 }
 
-@keyframes sb-skeleton-sweep {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
-
 .anim-popover-down {
   animation: sb-popover-down-in 320ms var(--ease-menu-bounce) both;
 }
@@ -496,15 +438,13 @@
   animation: sb-item-rise 280ms var(--ease-out-strong) both;
 }
 
+@keyframes sb-breathe {
+  50% { opacity: 0.54; }
+}
+
 .skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--skeleton-base) 25%,
-    var(--skeleton-sheen) 50%,
-    var(--skeleton-base) 75%
-  );
-  background-size: 240% 100%;
-  animation: sb-skeleton-sweep 1.3s linear infinite;
+  background: var(--skeleton-base);
+  animation: sb-breathe 1.6s var(--ease-in-out) infinite;
 }
 
 /* Scrollbar refinement */
@@ -528,7 +468,7 @@
 
 .vault-scroll::-webkit-scrollbar-thumb {
   background: var(--border-default);
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
 }
 
 /* Reduced motion honors every entrance, kinetic slice & hover motion */
@@ -537,7 +477,9 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

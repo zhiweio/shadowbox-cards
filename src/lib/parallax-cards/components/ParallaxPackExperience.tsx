@@ -19,6 +19,7 @@ import {
   MOTION_PHYSICS,
   SLAB_GEOMETRY,
   STACK_OFFSETS,
+  PRINT_INK,
 } from '../tokens/motionTokens';
 import { defaultParallaxFoley } from '../audio/packFoleySynth';
 import {
@@ -68,10 +69,10 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 const RARITY_PEEK_HEX: Record<CardRarity, string> = {
-  R: '#b8c8dc',
-  SR: '#c48aff',
-  SSR: '#ffd454',
-  CHASE: '#ff2b64',
+  R: PRINT_INK.paper,
+  SR: PRINT_INK.sky,
+  SSR: PRINT_INK.brass,
+  CHASE: PRINT_INK.vermilion,
 };
 
 interface FlyingCardAnim {
@@ -285,17 +286,16 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
 
   // Sync studio theme & active skin style into live RipVfxEngine + HdrPostPipeline
   useEffect(() => {
-    const chaseCard = cards.find((c) => c.isChase) ?? cards[cards.length - 1];
     const isDarkMode = studioTheme === 'obsidian';
     const isVoxel = activeRipVfx === 'voxel';
     vfxEngineRef.current?.setStudioTheme(
-      isDarkMode && !wrapperOnly,
-      chaseCard?.palette.accent ?? '#ff235e',
-      chaseCard?.palette.accentSecondary ?? '#66d9ff',
+      isDarkMode && !wrapperOnly && showPhaseHud,
+      PRINT_INK.vermilion,
+      PRINT_INK.sky,
       isVoxel,
     );
     postPipelineRef.current?.setStudioMode(isDarkMode, isVoxel ? 1.15 : 1.0);
-  }, [studioTheme, activeRipVfx, cards, wrapperOnly]);
+  }, [studioTheme, activeRipVfx, wrapperOnly, showPhaseHud]);
 
   // Live re-bake 5-channel commercial PBR pack skin whenever user switches Rip VFX pill!
   useEffect(() => {
@@ -333,7 +333,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     attachStudioLights(scene);
 
     // Pooled dynamic climax flash point light (intensity 0 at rest)
-    const flashLight = new THREE.PointLight('#ffe498', 0, 10, 1.5);
+    const flashLight = new THREE.PointLight(PRINT_INK.brass, 0, 10, 1.5);
     flashLight.position.set(0, 0.75, 2.4);
     scene.add(flashLight);
 
@@ -351,7 +351,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     );
 
     // 2. Grounded Floor Shadow (`b0`)
-    const shadowMat = createFloorShadowMaterial(1.1);
+    const shadowMat = createFloorShadowMaterial(0.5);
     const shadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.85, 0.72), shadowMat);
     shadowMesh.position.set(0, -1.96, -0.55);
     scene.add(shadowMesh);
@@ -360,9 +360,9 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     const vfx = new RipVfxEngine(scene);
     vfxEngineRef.current = vfx;
     vfx.setStudioTheme(
-      studioThemeRef.current === 'obsidian' && !wrapperOnly,
-      cards[resolvedChaseIdx]?.palette.accent ?? '#ff235e',
-      cards[resolvedChaseIdx]?.palette.accentSecondary ?? '#66d9ff',
+      studioThemeRef.current === 'obsidian' && !wrapperOnly && showPhaseHud,
+      PRINT_INK.vermilion,
+      PRINT_INK.sky,
       activeRipVfxRef.current === 'voxel',
     );
 
@@ -456,14 +456,12 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       const editions = coverEditionsRef.current;
       const activeCoverIdx = wrapperRef.current?.coverIndex ?? editions[editionSlotRef.current % editions.length] ?? coverIdx;
       const coverCard = cards[activeCoverIdx] ?? cards[0];
-      const wishColor = cards[resolvedChaseIdx]?.palette.accent ?? '#ff3868';
       const styleMeta = packSkin.render({
         skin: activeRipVfxRef.current,
         card: coverCard,
         theme: packTheme,
         deckCount: wrapperOnly ? Math.min(cards.length, 3) : cards.length,
         glow,
-        wishColor,
         fullRebuild,
         onAssetLoaded: () => {
           renderPackSkin(lastBakedGlow < 0 ? 0 : lastBakedGlow, true);
@@ -655,9 +653,8 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         return;
       }
       const scheme = activeRipVfxRef.current;
-      const firstCard = cards[wrapperRef.current?.coverIndex ?? sim.stackOrder[0] ?? 0] ?? cards[0];
-      const accent = firstCard.palette.accent;
-      const accentB = firstCard.palette.accentSecondary;
+      const accent = scheme === 'vortex' || scheme === 'voxel' ? PRINT_INK.sky : PRINT_INK.vermilion;
+      const accentB = PRINT_INK.brass;
 
       sim.pack.stripDetached = true;
       sim.pack.tearProgress = 1;
@@ -676,7 +673,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         // Exact 1:1 Parallax-Cards Silver Mouth pull-out
         sim.cardExtractTarget = wrapperOnly ? 1 : MOTION_PHYSICS.extractPeek;
         if (soundEnabledRef.current) defaultParallaxFoley.playStripOff(sim.pack.tearDir * 0.35);
-        vfx.emitDebrisBurst(0, 1.25, 0.25, { count: 18, dirX: sim.pack.tearDir, colors: [accent, accentB, '#ffffff'] });
+        vfx.emitDebrisBurst(0, 1.25, 0.25, { count: 18, dirX: sim.pack.tearDir, colors: [accent, accentB, PRINT_INK.paper] });
         post.triggerImpact({ color: accent, shockStrength: 0.35, chroma: 0.18, bloomBoost: 0.14, impactFrame: 0.08 });
         syncReactBeat('silver-mouth');
         return;
@@ -702,14 +699,14 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
 
       if (scheme === 'slash') {
         if (soundEnabledRef.current) defaultParallaxFoley.playSlashCut();
-        vfx.triggerSlashRupture(accent, '#ffe488');
+        vfx.triggerSlashRupture(accent, PRINT_INK.brass);
         scheduleTransient(() => {
           if (sim.beat === 'sealed') enterStackBeat({ quiet: true });
         }, 420);
       } else if (scheme === 'lightning') {
         if (soundEnabledRef.current) defaultParallaxFoley.playLightningStrikes(3);
         const heroTex = cardRuntimes[sim.stackOrder[0] ?? 0]?.bundle.nearTex ?? null;
-        vfx.triggerLightning('#54d8ff', accent, heroTex);
+        vfx.triggerLightning(PRINT_INK.sky, accent, heroTex);
         sim.packHiddenByVfx = true;
         scheduleTransient(() => {
           if (sim.beat === 'sealed') enterStackBeat({ quiet: true });
@@ -725,12 +722,12 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       } else if (scheme === 'crystal') {
         if (soundEnabledRef.current) defaultParallaxFoley.playCrystalShatter();
         sim.packHiddenByVfx = true;
-        vfx.triggerCrystalShatter('#f4c458', accent, () => {
+        vfx.triggerCrystalShatter(PRINT_INK.brass, accent, () => {
           if (sim.beat === 'sealed') enterStackBeat({ quiet: true });
         });
       } else if (scheme === 'vortex') {
         if (soundEnabledRef.current) defaultParallaxFoley.playVortexImplode();
-        vfx.triggerVortexImplosion('#70c6ff', accent, () => {
+        vfx.triggerVortexImplosion(PRINT_INK.brass, accent, () => {
           sim.packHiddenByVfx = true;
           if (sim.beat === 'sealed') enterStackBeat({ quiet: true });
         });
@@ -801,7 +798,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         vfx.emitDebrisBurst(0, 0.1, 0.55, {
           count: nextCard.isChase ? 26 : 12,
           radial: true,
-          colors: [nextCard.palette.accent, nextCard.palette.accentSecondary, '#ffffff'],
+          colors: [RARITY_PEEK_HEX[nextCard.rarity], PRINT_INK.sky, PRINT_INK.paper],
         });
       }
 
@@ -1103,6 +1100,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
     const loupeRayNdc = new THREE.Vector2();
 
     const onPointerMove = (e: PointerEvent) => {
+      if (!e.isPrimary || (!sim.pointerDown && e.pointerType === 'touch')) return;
       const rect = container.getBoundingClientRect();
       const nx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       const ny = -(((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1);
@@ -1154,7 +1152,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       } else if (sim.pointerMode === 'tear' && !sim.pack.stripDetached) {
         if (wrapperOnly && !sim.notchSnapped && Math.abs(totalDx) > 8) sim.pack.tearDir = totalDx < 0 ? -1 : 1;
         const directionalDx = totalDx * sim.pack.tearDir;
-        const chaseAccent = cards[resolvedChaseIdx]?.palette.accent ?? '#ff235e';
+        const chaseAccent = PRINT_INK.vermilion;
         // Smoothly turn pack back to front face if user spun it before ripping
         const frontSnap = Math.round(sim.packOrbitTargetY / (Math.PI * 2)) * Math.PI * 2;
         sim.packOrbitTargetY = lerp(sim.packOrbitTargetY, frontSnap, 0.32);
@@ -1197,7 +1195,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                 count: 4,
                 dirX: sim.pack.tearDir,
                 isVoxel: activeRipVfxRef.current === 'voxel',
-                colors: [chaseAccent, '#ffe088', '#ffffff'],
+                colors: [chaseAccent, PRINT_INK.brass, PRINT_INK.paper],
               });
             }
           }
@@ -1295,6 +1293,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
 
       sim.pointerDown = false;
       sim.pointerMode = 'none';
+      if (e.pointerType !== 'mouse') sim.pointerInside = false;
       try {
         container.releasePointerCapture(e.pointerId);
       } catch {
@@ -1437,7 +1436,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
             if (soundEnabledRef.current) defaultParallaxFoley.playNotchSnap();
           }
           sim.pack.tearProgress = clamp((p - 0.28) / 0.68, 0.05, 0.96);
-          vfx.setTearCharge(sim.pack.tearProgress, cards[resolvedChaseIdx]?.palette.accent ?? '#ff235e');
+          vfx.setTearCharge(sim.pack.tearProgress, PRINT_INK.vermilion);
           if (sim.pack.tearProgress >= 0.94 && sim.demoStage < 4) {
             sim.demoStage = 4;
             executePluggableRip(1.1, 0.35);
@@ -1592,19 +1591,18 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
             sim.fakeoutPhase = 'done';
             sim.fakeoutFlash = 1.25;
             setFakeoutStatus('broken');
-            const chaseCard = cards[resolvedChaseIdx];
-            vfx.triggerShockwave(chaseCard?.palette.accent ?? '#ff235e', '#ffe088');
+            vfx.triggerShockwave(PRINT_INK.vermilion, PRINT_INK.brass);
             vfx.emitDebrisBurst(0, 0, 0.72, {
               count: 42,
               radial: true,
-              colors: [chaseCard?.palette.accent ?? '#ff235e', '#ffd86b', '#80f5ff', '#ffffff'],
+              colors: [PRINT_INK.vermilion, PRINT_INK.brass, PRINT_INK.sky, PRINT_INK.paper],
             });
             vfx.shakeIntensity = Math.max(vfx.shakeIntensity, 0.34);
             sim.fovBoost = Math.max(sim.fovBoost, 3.0);
             sim.flashIntensity = Math.max(sim.flashIntensity, 4.8);
-            flashLight.color.set(chaseCard?.palette.accent ?? '#ff235e');
+            flashLight.color.set(PRINT_INK.vermilion);
             post.triggerImpact({
-              color: chaseCard?.palette.accent ?? '#ff235e',
+              color: PRINT_INK.vermilion,
               shockStrength: 0.78,
               chroma: 0.46,
               bloomBoost: 0.3,
@@ -1654,12 +1652,12 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
         if (sim.slabTarget > 0.5 && !sim.slabSnapped && sim.slabProgress > MOTION_PHYSICS.slabSnapThreshold) {
           sim.slabSnapped = true;
           sim.slabSnapFlash = 1.0;
-          vfx.triggerLaserGradeScan('#5ce1ff', cards[resolvedChaseIdx]?.palette.accent ?? '#ff396c');
-          vfx.triggerShockwave('#5ce1ff', '#ffe088');
+          vfx.triggerLaserGradeScan(PRINT_INK.sky, PRINT_INK.vermilion);
+          vfx.triggerShockwave(PRINT_INK.sky, PRINT_INK.brass);
           sim.flashIntensity = Math.max(sim.flashIntensity, 3.2);
-          flashLight.color.set('#5ce1ff');
+          flashLight.color.set(PRINT_INK.sky);
           post.triggerImpact({
-            color: '#5ce1ff',
+            color: PRINT_INK.sky,
             shockStrength: 0.45,
             chroma: 0.22,
             bloomBoost: 0.2,
@@ -2013,13 +2011,11 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
           : lerp(-1.6, -1.88, sim.inspectAmt);
       shadowMesh.position.z = isSlabShadow ? -0.45 : -0.55;
       shadowMesh.scale.set(
-        isSlabShadow ? 1.02 : isPackShadow ? 0.94 : lerp(0.86, 0.98, sim.inspectAmt),
-        isSlabShadow ? 1.15 : isPackShadow ? 1.08 : lerp(0.98, 1.06, sim.inspectAmt),
+        isSlabShadow ? 1.02 : isPackShadow ? 0.8 : lerp(0.86, 0.98, sim.inspectAmt),
+        isSlabShadow ? 1.15 : isPackShadow ? 0.92 : lerp(0.98, 1.06, sim.inspectAmt),
         1,
       );
-      shadowMat.uniforms.uOpacity.value = isDark
-        ? 0.22
-        : lerp(1.15, 0.85, sim.inspectAmt);
+      shadowMat.uniforms.uOpacity.value = lerp(0.5, 0.35, sim.inspectAmt);
       shadowMat.uniforms.uSqueeze.value = lerp(1.0, 0.72, Math.abs(Math.sin(sim.inspectFlipAngle)));
 
       post.updateAndRender(rawDt, elapsed);
@@ -2073,7 +2069,6 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
 
   const activeCard = cards[activeCardIdx] ?? cards[0];
   const meta = BEAT_META[beat];
-  const isDark = studioTheme === 'obsidian';
 
   const handleStepClick = useCallback((target: PackBeat) => {
     onDemoRunningChangeRef.current?.(false);
@@ -2109,9 +2104,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       ref={containerRef}
       className={`relative h-full w-full select-none overflow-hidden touch-none ${className}`}
       style={{
-        background: wrapperOnly || !showPhaseHud ? 'transparent' : isDark
-          ? 'radial-gradient(66% 64% at 50% 46%, color-mix(in srgb, var(--stage-accent) 10%, var(--bg-stage-glow)) 0%, var(--bg-page) 74%)'
-          : 'radial-gradient(70% 66% at 50% 44%, #ffffff 0%, var(--bg-page) 100%)',
+        background: wrapperOnly || !showPhaseHud ? 'transparent' : 'var(--bg-page)',
         cursor:
           beat === 'sealed' || beat === 'silver-mouth' || beat === 'stack'
             ? 'grab'
@@ -2126,7 +2119,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       {showPhaseHud && !hideChrome && (
         <div
           className="pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center gap-1.5 px-4"
-          style={{ top: 'calc(var(--header-height) + 4px)' }}
+          style={{ top: 'calc(var(--header-height) + 4px)', marginLeft: 'var(--safe-left)', marginRight: 'var(--safe-right)' }}
         >
           <div className="glass-surface pill-round pointer-events-auto inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-[var(--ink-primary)]">
             {/* 4 Sequential Beat Steppers */}
@@ -2145,10 +2138,10 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                     key={step.id}
                     type="button"
                     onClick={() => handleStepClick(step.id)}
-                    className="btn-tactile pill-round font-mono-code h-6 rounded-full px-2 text-[var(--type--2)] font-semibold cursor-pointer"
+                    className="btn-tactile pill-round font-mono-code min-h-11 rounded-full px-2 text-[var(--type--2)] font-semibold cursor-pointer"
                     style={{
-                      background: isActive ? 'var(--pill-active-bg)' : 'transparent',
-                      color: isActive ? 'var(--pill-active-ink)' : 'var(--ink-muted)',
+                      background: isActive ? 'var(--accent-solid)' : 'transparent',
+                      color: isActive ? 'var(--on-accent)' : 'var(--ink-muted)',
                     }}
                   >
                     {step.label}
@@ -2175,8 +2168,8 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
               <button
                 type="button"
                 onClick={() => engineApiRef.current?.triggerRipNow()}
-                className="btn-tactile pill-round h-6 rounded-full px-3 text-[var(--type--1)] font-semibold text-white cursor-pointer"
-                style={{ background: 'var(--brand-accent-strong)' }}
+                className="btn-tactile pill-round min-h-11 rounded-full px-3 text-[var(--type--1)] font-semibold cursor-pointer"
+                style={{ background: 'var(--accent-solid)', color: 'var(--on-accent)' }}
               >
                 立即拆包
               </button>
@@ -2186,8 +2179,8 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
               <button
                 type="button"
                 onClick={() => engineApiRef.current?.toggleInspect()}
-                className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
-                style={{ color: 'var(--stage-accent)' }}
+                className="btn-tactile pill-round min-h-11 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
+                style={{ color: 'var(--sky-accent)' }}
               >
                 检视 (I)
               </button>
@@ -2198,10 +2191,10 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                 <button
                   type="button"
                   onClick={() => setLoupeOn((v) => !v)}
-                  className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
+                  className="btn-tactile pill-round min-h-11 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
                   style={{
-                    background: loupeOn ? 'var(--stage-accent)' : 'transparent',
-                    color: loupeOn ? '#ffffff' : 'var(--ink-primary)',
+                    background: loupeOn ? 'var(--accent-solid)' : 'transparent',
+                    color: loupeOn ? 'var(--on-accent)' : 'var(--ink-primary)',
                   }}
                 >
                   放大镜 (L)
@@ -2209,15 +2202,15 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                 <button
                   type="button"
                   onClick={() => engineApiRef.current?.toggleInspectFlip()}
-                  className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
-                  style={{ color: 'var(--stage-accent)' }}
+                  className="btn-tactile pill-round min-h-11 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
+                  style={{ color: 'var(--sky-accent)' }}
                 >
                   {inspectFlipped ? '看正面' : '看卡背'}
                 </button>
                 <button
                   type="button"
                   onClick={() => engineApiRef.current?.toggleInspect()}
-                  className="btn-tactile pill-round h-6 rounded-full px-2 text-[var(--type--1)] font-medium text-[var(--ink-muted)] cursor-pointer"
+                  className="btn-tactile pill-round min-h-11 rounded-full px-2 text-[var(--type--1)] font-medium text-[var(--ink-muted)] cursor-pointer"
                 >
                   返回
                 </button>
@@ -2228,8 +2221,8 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
               <button
                 type="button"
                 onClick={() => engineApiRef.current?.reseal()}
-                className="btn-tactile pill-round h-6 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
-                style={{ color: 'var(--stage-accent)' }}
+                className="btn-tactile pill-round min-h-11 rounded-full px-2.5 text-[var(--type--1)] font-semibold cursor-pointer"
+                style={{ color: 'var(--sky-accent)' }}
               >
                 再拆一包 (R)
               </button>
@@ -2253,7 +2246,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
             type="button"
             aria-label="切换上一版卡包封面"
             onClick={() => handleCycleEdition(-1)}
-            className="glass-surface glass-interactive btn-tactile pill-round absolute top-1/2 left-4 sm:left-6 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--ink-primary)] cursor-pointer"
+            className="glass-surface glass-interactive btn-tactile pill-round absolute top-1/2 left-4 sm:left-6 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--ink-primary)] cursor-pointer"
           >
             <IconChevronLeft size={16} />
           </button>
@@ -2262,7 +2255,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
             type="button"
             aria-label="切换下一版卡包封面"
             onClick={() => handleCycleEdition(1)}
-            className="glass-surface glass-interactive btn-tactile pill-round absolute top-1/2 right-4 sm:right-6 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--ink-primary)] cursor-pointer"
+            className="glass-surface glass-interactive btn-tactile pill-round absolute top-1/2 right-4 sm:right-6 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--ink-primary)] cursor-pointer"
           >
             <IconChevronRight size={16} />
           </button>
@@ -2273,7 +2266,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
       {beat === 'sealed' && !hideChrome && (
         <div
           className="pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center gap-1.5 px-3"
-          style={{ bottom: 'calc(var(--dock-clearance) - 2px)' }}
+          style={{ bottom: 'var(--dock-clearance)', marginLeft: 'var(--safe-left)', marginRight: 'var(--safe-right)' }}
         >
           {coverEditions.length > 1 && (
             <div className="pointer-events-auto inline-flex items-center gap-2 text-[var(--type--1)] text-[var(--ink-secondary)] num-tabular">
@@ -2299,7 +2292,7 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                     style={{
                       width: i === editionSlotIdx ? '16px' : '5px',
                       background:
-                        i === editionSlotIdx ? 'var(--stage-accent)' : 'var(--border-strong)',
+                        i === editionSlotIdx ? 'var(--sky-accent)' : 'var(--border-strong)',
                       transition: 'width 240ms var(--ease-out-strong), background-color 180ms var(--ease-out)',
                     }}
                   />
@@ -2323,10 +2316,10 @@ export const ParallaxPackExperience: React.FC<ParallaxPackExperienceProps> = ({
                   aria-checked={selected}
                   title={opt.hint}
                   onClick={() => handleSelectRipVfx(opt.id)}
-                  className="btn-tactile pill-round inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[var(--type--1)] font-semibold tracking-[var(--tracking-ui)] cursor-pointer"
+                  className="btn-tactile pill-round inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[var(--type--1)] font-semibold tracking-[var(--tracking-ui)] cursor-pointer"
                   style={{
-                    background: selected ? 'var(--pill-active-bg)' : 'transparent',
-                    color: selected ? 'var(--pill-active-ink)' : 'var(--ink-secondary)',
+                    background: selected ? 'var(--accent-solid)' : 'transparent',
+                    color: selected ? 'var(--on-accent)' : 'var(--ink-secondary)',
                   }}
                 >
                   <VfxIcon archetype={opt.id} size={13} />

@@ -5,7 +5,8 @@
  */
 
 import * as THREE from 'three';
-import { createCollectorBackTexture, createFoilLinearGradient } from './proceduralMaps';
+import { PRINT_INK } from '../tokens/motionTokens';
+import { createCollectorBackTexture } from './proceduralMaps';
 import type { ParallaxCardItem } from '../types';
 
 export interface CardTextureBundle {
@@ -65,42 +66,25 @@ function drawHalftoneOverlay(
 }
 
 function drawFarWorld(ctx: CanvasRenderingContext2D, card: ParallaxCardItem): void {
-  const { bgTop, bgMid, bgBottom, accent, accentSecondary, ink } = card.palette;
+  const { accent, accentSecondary, ink } = card.palette;
   const rand = seededRand(card.number * 7919 + 137);
 
-  // Rich atmospheric 3-stop studio/editorial sky gradient
-  const grad = ctx.createLinearGradient(0, 0, ART_W * 0.28, ART_H);
-  grad.addColorStop(0, bgTop);
-  grad.addColorStop(0.52, bgMid);
-  grad.addColorStop(1, bgBottom);
-  ctx.fillStyle = grad;
+  ctx.fillStyle = PRINT_INK.sea;
   ctx.fillRect(0, 0, ART_W, ART_H);
 
-  // Luminous celestial sun/moon or neon portal disc in upper canvas
   const sunX = ART_W * (0.28 + ((card.number * 37) % 45) / 100);
   const sunY = ART_H * (0.22 + ((card.number * 19) % 16) / 100);
   const sunR = ART_W * (0.24 + (card.number % 3) * 0.05);
 
-  const halo = ctx.createRadialGradient(sunX, sunY, sunR * 0.1, sunX, sunY, sunR * 2.2);
-  halo.addColorStop(0, accentSecondary);
-  halo.addColorStop(0.35, accent);
-  halo.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.save();
-  ctx.globalAlpha = 0.42;
-  ctx.fillStyle = halo;
-  ctx.fillRect(0, 0, ART_W, ART_H);
-  ctx.restore();
-
-  // Sharp graphic editorial disc
   ctx.save();
   ctx.beginPath();
+  ctx.arc(sunX, sunY, sunR + 16, 0, Math.PI * 2);
+  ctx.strokeStyle = PRINT_INK.brass;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.beginPath();
   ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
-  const discGrad = ctx.createLinearGradient(sunX - sunR, sunY - sunR, sunX + sunR, sunY + sunR);
-  discGrad.addColorStop(0, '#fffaf2');
-  discGrad.addColorStop(0.55, accentSecondary);
-  discGrad.addColorStop(1, accent);
-  ctx.fillStyle = discGrad;
-  ctx.globalAlpha = 0.85;
+  ctx.fillStyle = PRINT_INK.paper;
   ctx.fill();
   ctx.restore();
 
@@ -147,7 +131,7 @@ function drawFarWorld(ctx: CanvasRenderingContext2D, card: ParallaxCardItem): vo
     ctx.translate(ART_W * 0.5, ART_H * 0.36);
     for (let i = 0; i < 14; i++) {
       ctx.rotate((Math.PI * 2) / 14);
-      ctx.fillStyle = i % 2 === 0 ? accent : '#fffaf2';
+      ctx.fillStyle = i % 2 === 0 ? accent : PRINT_INK.paper;
       ctx.globalAlpha = 0.14;
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -191,7 +175,7 @@ function drawMidWorld(ctx: CanvasRenderingContext2D, card: ParallaxCardItem): vo
       ctx.fillStyle = side < 0 ? accent : accentSecondary;
       ctx.globalAlpha = 0.9;
       ctx.fillRect(side < 0 ? 48 : ART_W - 62, 130, 14, 490);
-      ctx.fillStyle = '#fffaf2';
+      ctx.fillStyle = PRINT_INK.paper;
       ctx.globalAlpha = 0.85;
       ctx.fillRect(side < 0 ? 52 : ART_W - 58, 130, 5, 490);
     };
@@ -222,11 +206,7 @@ function drawMidWorld(ctx: CanvasRenderingContext2D, card: ParallaxCardItem): vo
 
     // Luminous rising flame ribbons on Chase Ash Spire
     if (motif === 'ash-spire') {
-      const flame = ctx.createLinearGradient(0, ART_H, ART_W, ART_H * 0.25);
-      flame.addColorStop(0, accent);
-      flame.addColorStop(0.55, accentSecondary);
-      flame.addColorStop(1, 'rgba(255,57,108,0)');
-      ctx.fillStyle = flame;
+      ctx.fillStyle = PRINT_INK.vermilion;
       ctx.globalAlpha = 0.58;
       ctx.beginPath();
       ctx.moveTo(ART_W * 0.65, ART_H);
@@ -238,12 +218,7 @@ function drawMidWorld(ctx: CanvasRenderingContext2D, card: ParallaxCardItem): vo
   } else if (motif === 'hour-lab') {
     // Twin luminous specimen glass columns flanking left & right (Zero Hour homage)
     const drawColumn = (x: number, colColor: string) => {
-      const grad = ctx.createLinearGradient(x, 0, x + 135, 0);
-      grad.addColorStop(0, 'rgba(255,255,255,0.22)');
-      grad.addColorStop(0.3, colColor);
-      grad.addColorStop(0.85, 'rgba(11,27,33,0.45)');
-      grad.addColorStop(1, 'rgba(255,255,255,0.55)');
-      ctx.fillStyle = grad;
+      ctx.fillStyle = colColor;
       ctx.globalAlpha = 0.62;
       ctx.beginPath();
       ctx.roundRect(x, 70, 132, 650, 44);
@@ -256,8 +231,7 @@ function drawMidWorld(ctx: CanvasRenderingContext2D, card: ParallaxCardItem): vo
     drawColumn(ART_W - 160, accentSecondary);
   } else if (motif === 'golden-bird' || motif === 'morningstar') {
     // Precision celestial astrolabe & gold-foil concentric arcs
-    const foil = createFoilLinearGradient(ctx, 80, 120, ART_W - 80, ART_H - 180);
-    ctx.strokeStyle = foil;
+    ctx.strokeStyle = PRINT_INK.brass;
     ctx.globalAlpha = 0.72;
     ctx.lineWidth = 3.5;
     [165, 220, 275].forEach((r, idx) => {
@@ -288,33 +262,12 @@ function drawMidWorld(ctx: CanvasRenderingContext2D, card: ParallaxCardItem): vo
     ctx.fill();
   }
 
-  // Subtle grounded contact ellipse & luminous soft lower haze (full-bleed gallery style, zero clipped edge text)
-  const floorGrad = ctx.createLinearGradient(0, ART_H * 0.78, 0, ART_H);
-  floorGrad.addColorStop(0, 'rgba(11, 27, 33, 0)');
-  floorGrad.addColorStop(0.65, 'rgba(11, 27, 33, 0.18)');
-  floorGrad.addColorStop(1, 'rgba(11, 27, 33, 0.42)');
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = floorGrad;
-  ctx.fillRect(0, ART_H * 0.76, ART_W, ART_H * 0.24);
-
-  // Soft elliptical ground shadow beneath figure feet
-  const footShadow = ctx.createRadialGradient(
-    ART_W * 0.5,
-    ART_H * 0.895,
-    8,
-    ART_W * 0.5,
-    ART_H * 0.895,
-    130,
-  );
-  footShadow.addColorStop(0, 'rgba(11, 27, 33, 0.38)');
-  footShadow.addColorStop(0.6, 'rgba(11, 27, 33, 0.14)');
-  footShadow.addColorStop(1, 'rgba(11, 27, 33, 0)');
   ctx.save();
-  ctx.translate(ART_W * 0.5, ART_H * 0.895);
-  ctx.scale(1.4, 0.28);
-  ctx.translate(-ART_W * 0.5, -ART_H * 0.895);
-  ctx.fillStyle = footShadow;
-  ctx.fillRect(ART_W * 0.5 - 160, ART_H * 0.895 - 160, 320, 320);
+  ctx.globalAlpha = 0.28;
+  ctx.fillStyle = ink;
+  ctx.beginPath();
+  ctx.ellipse(ART_W * 0.5, ART_H * 0.895, 168, 28, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 
   // Subtle geometric graphic confetti / blossoms / stars floating in midground
@@ -325,7 +278,7 @@ function drawMidWorld(ctx: CanvasRenderingContext2D, card: ParallaxCardItem): vo
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(rand() * Math.PI);
-    ctx.fillStyle = i % 3 === 0 ? accent : i % 3 === 1 ? accentSecondary : '#fffaf2';
+    ctx.fillStyle = i % 3 === 0 ? accent : i % 3 === 1 ? accentSecondary : PRINT_INK.paper;
     ctx.globalAlpha = 0.58 + rand() * 0.35;
     if (i % 2 === 0) {
       // 4-point editorial sparkle diamond
@@ -360,11 +313,6 @@ function drawProceduralNearSubject(ctx: CanvasRenderingContext2D, card: Parallax
   const cy = ART_H * 0.47;
 
   // Stylized graphic-novel focal emblem / silhouette sculpture with layered rim strokes
-  const bodyGrad = ctx.createLinearGradient(cx - 170, cy - 220, cx + 170, cy + 240);
-  bodyGrad.addColorStop(0, '#fffaf2');
-  bodyGrad.addColorStop(0.45, accentSecondary);
-  bodyGrad.addColorStop(1, accent);
-
   if (motif === 'dragon') {
     // Sweeping graphic dragon crest
     ctx.beginPath();
@@ -403,7 +351,7 @@ function drawProceduralNearSubject(ctx: CanvasRenderingContext2D, card: Parallax
     ctx.fillStyle = ink;
     ctx.fill();
     ctx.lineWidth = 8;
-    ctx.strokeStyle = '#fffaf2';
+    ctx.strokeStyle = PRINT_INK.paper;
     ctx.stroke();
 
     // Glowing cyber visor eyes
@@ -422,7 +370,7 @@ function drawProceduralNearSubject(ctx: CanvasRenderingContext2D, card: Parallax
     ctx.closePath();
   }
 
-  ctx.fillStyle = bodyGrad;
+  ctx.fillStyle = accentSecondary;
   ctx.fill();
   ctx.lineWidth = 7;
   ctx.strokeStyle = ink;
@@ -438,7 +386,7 @@ function drawProceduralNearSubject(ctx: CanvasRenderingContext2D, card: Parallax
   ctx.fillStyle = ink;
   ctx.fill();
   ctx.lineWidth = 4;
-  ctx.strokeStyle = createFoilLinearGradient(ctx, cx - 70, cy - 70, cx + 70, cy + 140);
+  ctx.strokeStyle = PRINT_INK.brass;
   ctx.stroke();
 
   // Inner luminous core diamond
@@ -448,7 +396,7 @@ function drawProceduralNearSubject(ctx: CanvasRenderingContext2D, card: Parallax
   ctx.lineTo(cx, cy + 98);
   ctx.lineTo(cx - 22, cy + 38);
   ctx.closePath();
-  ctx.fillStyle = card.isChase ? '#ff396c' : accent;
+  ctx.fillStyle = card.isChase ? PRINT_INK.vermilion : accent;
   ctx.fill();
 
   ctx.restore();

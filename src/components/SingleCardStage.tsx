@@ -1,28 +1,24 @@
-import React, { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   ChevronLeft, ChevronRight, FlipHorizontal2, Heart, Minus, Plus, ScanSearch,
   ShieldCheck, SlidersHorizontal, X,
 } from 'lucide-react';
 import { cardKey, useCollection } from '@/lib/collection';
-import { foilSamples } from '@/lib/foils';
+import { foilOptions, foilSamples } from '@/lib/foils';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
 import { ParallaxCardViewer } from '@/lib/parallax-cards/components/ParallaxCardViewer';
 import {
-  FOIL_CRAFT_OPTIONS,
   type CardFoilFinish,
   type CardRenderMode,
   type ParallaxCardItem,
   type StudioThemeMode,
 } from '@/lib/parallax-cards/types';
 import { splitCardTitle } from '@/lib/typography';
+import { CelestialSky } from './CelestialSky';
 import './SingleCardStage.css';
 
 const MIN_ZOOM = 0.55;
 const MAX_ZOOM = 2.6;
-const FOILS = [
-  { id: null, label: '原卡工艺' },
-  ...FOIL_CRAFT_OPTIONS,
-] as const;
 
 export interface SingleCardStageProps {
   card: ParallaxCardItem;
@@ -190,8 +186,8 @@ export function SingleCardStage({
       data-drawer={showDrawer}
       data-chrome={!hideChrome}
       data-mode={presentation}
-      style={{ '--card-light': card.palette.accent } as React.CSSProperties}
     >
+      <CelestialSky/>
       {!hideChrome && (
         <header className="inspection-head">
           <div aria-live="polite" aria-atomic="true">
@@ -275,7 +271,7 @@ export function SingleCardStage({
                   if (!event.detail || !scrub.current.moved) applyZoom(zoomPercent === 100 ? 1.85 : 1);
                 }}>
                 {zoomPercent}%
-                <span style={{ backgroundSize: `${(zoom - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM) * 100}% 100%` }} />
+                <span aria-hidden="true"><i style={{ transform: `scaleX(${(zoom - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM)})` }} /></span>
               </button>
               <button type="button" aria-label="放大" title="放大 (+)" disabled={zoom >= MAX_ZOOM}
                 onClick={() => applyZoom(zoom * 1.22)}><Plus size={17} /></button>
@@ -317,7 +313,7 @@ export function SingleCardStage({
             </div>
             <h4>镀膜工艺</h4>
             <div role="group" aria-label="镀膜工艺" className="inspection-foils">
-              {FOILS.map(option => (
+              {foilOptions.map(option => (
                 <button type="button" key={option.id ?? 'original'} aria-pressed={foilOverride === option.id}
                   onClick={() => {
                     onFoilChange(option.id);

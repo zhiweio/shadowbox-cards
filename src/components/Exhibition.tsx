@@ -66,6 +66,7 @@ export function Exhibition({
       else row.current?.querySelector<HTMLButtonElement>('[aria-current]')?.focus({preventScroll:true});
       focusPending.current = false;
     }
+    setNotice('');
   }, [index, layout]);
 
   function step(by: number) {
@@ -78,6 +79,7 @@ export function Exhibition({
   }
 
   function flip() {
+    setNotice('');
     setBack(!back);
     foley.playInspectPop();
   }
@@ -222,10 +224,7 @@ export function Exhibition({
               const outside = Math.abs(offset) > 2;
               const name = characterFor(item).cn;
               const className = 'print-slot pos-' + Math.abs(offset);
-              const style = {
-                '--side': Math.sign(offset),
-                '--illustration': 'url("' + item.coverImageSrc + '")',
-              } as CSSProperties;
+              const style = { '--side': Math.sign(offset), '--print-image': 'url("' + item.coverImageSrc + '")' } as CSSProperties;
               return (
                 <button className={className} data-right={offset > 0} key={turn.current * n + index + offset}
                   aria-current={center || undefined} aria-hidden={outside} tabIndex={center ? 0 : -1}
@@ -246,20 +245,25 @@ export function Exhibition({
       )}
       <div className="sr-only" aria-live="polite" aria-atomic>{characterFor(card).cn}，{card.title}，第 {index + 1} 张，共 {n} 张</div>
       {!hidden && <div className="stage-foot">
-        {!grid && <div className="star-pages" role="group" aria-label="选择卡牌">
-          <span>{formatIndex(index + 1)}</span>
-          <div className="page-points">
-            {cards.map((item, i) => (
-              <button key={item.id} aria-label={'第 ' + (i+1) + ' 张，' + characterFor(item).cn} aria-current={i === index || undefined}
-                data-outside={i < pagerStart || i >= pagerStart + 9}
-                data-more={(i === pagerStart && i > 0) || (i === pagerStart + 8 && i < n - 1)}
-                onClick={() => {
-                  const diff = i - index;
-                  step(Math.abs(diff) > n / 2 ? diff - Math.sign(diff) * n : diff);
-                }}><i/></button>
-            ))}
+        {!grid && <div className="stage-status">
+          <div className="stage-notice" role="status">
+            {notice && <span className="anim-item-rise">{notice}{!persistent && '（仅本次有效）'}</span>}
           </div>
-          <span>{formatIndex(n)}</span>
+          <div className="star-pages" role="group" aria-label="选择卡牌">
+            <span>{formatIndex(index + 1)}</span>
+            <div className="page-points">
+              {cards.map((item, i) => (
+                <button key={item.id} aria-label={'第 ' + (i+1) + ' 张，' + characterFor(item).cn} aria-current={i === index || undefined}
+                  data-outside={i < pagerStart || i >= pagerStart + 9}
+                  data-more={(i === pagerStart && i > 0) || (i === pagerStart + 8 && i < n - 1)}
+                  onClick={() => {
+                    const diff = i - index;
+                    step(Math.abs(diff) > n / 2 ? diff - Math.sign(diff) * n : diff);
+                  }}><i/></button>
+              ))}
+            </div>
+            <span>{formatIndex(n)}</span>
+          </div>
         </div>}
         <div className="stage-commands">
           {!grid && <Tooltip label={wishLabel} side="top">
@@ -299,9 +303,6 @@ export function Exhibition({
               <button aria-label="隐藏界面" onClick={onHide}><Expand/></button>
             </Tooltip>
           </div>
-        </div>
-        <div className="stage-notice" role="status">
-          {notice && <span className="anim-item-rise">{notice}{!persistent && '（仅本次有效）'}</span>}
         </div>
       </div>}
     </section>

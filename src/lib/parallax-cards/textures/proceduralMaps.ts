@@ -5,24 +5,8 @@
  */
 
 import * as THREE from 'three';
-import { PARALLAX_PALETTE } from '../tokens/motionTokens';
 import type { PackThemeConfig, ParallaxCardItem } from '../types';
-
-/** Creates the 7-stop metallic opalescent foil linear gradient (`Dh`). */
-export function createFoilLinearGradient(
-  ctx: CanvasRenderingContext2D,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-): CanvasGradient {
-  const grad = ctx.createLinearGradient(x0, y0, x1, y1);
-  const stops = PARALLAX_PALETTE.foilStops;
-  stops.forEach((color, idx) => {
-    grad.addColorStop(idx / (stops.length - 1), color);
-  });
-  return grad;
-}
+import { PRINT_INK } from '../tokens/motionTokens';
 
 /**
  * Exact Star-Dial Emblem (`Bh`) shared by the Foil Booster Pack bottom seal
@@ -33,28 +17,26 @@ export function drawStarDialEmblem(
   cx: number,
   cy: number,
   scale = 1,
-  accentRose: string = PARALLAX_PALETTE.roseEmblem,
+  accentRose: string = PRINT_INK.vermilion,
 ): void {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(scale, scale);
 
-  const foilGrad = createFoilLinearGradient(ctx, -96, -96, 96, 40);
-
-  // Dark disc (r = 96)
+  // Dial background
   ctx.beginPath();
   ctx.arc(0, 0, 96, 0, Math.PI * 2);
-  ctx.fillStyle = PARALLAX_PALETTE.ink;
+  ctx.fillStyle = PRINT_INK.sea;
   ctx.fill();
 
   // Outer foil ring (r = 94, lw = 4)
   ctx.beginPath();
   ctx.arc(0, 0, 94, 0, Math.PI * 2);
-  ctx.strokeStyle = foilGrad;
+  ctx.strokeStyle = PRINT_INK.brass;
   ctx.lineWidth = 4;
   ctx.stroke();
 
-  // 44 radial clock ticks (every 4th crimson `#ff456e`)
+  // 44 radial clock ticks
   for (let i = 0; i < 44; i++) {
     const a = (i / 44) * Math.PI * 2;
     const isMajor = i % 4 === 0;
@@ -63,7 +45,7 @@ export function drawStarDialEmblem(
     ctx.beginPath();
     ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
     ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
-    ctx.strokeStyle = isMajor ? PARALLAX_PALETTE.roseTick : 'rgba(207, 249, 252, 0.55)';
+    ctx.strokeStyle = isMajor ? accentRose : PRINT_INK.brass;
     ctx.lineWidth = isMajor ? 2.6 : 1.4;
     ctx.stroke();
   }
@@ -94,7 +76,7 @@ export function drawStarDialEmblem(
   ctx.lineTo(-cutR * 0.85, 0);
   ctx.closePath();
 
-  ctx.fillStyle = foilGrad;
+  ctx.fillStyle = PRINT_INK.brass;
   ctx.fill('evenodd');
 
   // Tiny crimson core diamond pip
@@ -256,8 +238,8 @@ export function createFoilPackFrontTexture(
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  const ink = theme?.inkColor ?? PARALLAX_PALETTE.ink;
-  const rose = theme?.accentRose ?? PARALLAX_PALETTE.rosePack;
+  const ink = theme?.inkColor ?? PRINT_INK.sea;
+  const rose = theme?.accentRose ?? PRINT_INK.vermilion;
 
   // 1. Deep cyan-black studio base
   ctx.fillStyle = ink;
@@ -276,49 +258,19 @@ export function createFoilPackFrontTexture(
   ctx.drawImage(coverSource, cropX, 0, cropW, cropH, 0, 183, w, 1360);
   ctx.restore();
 
-  // 3. Bottom atmospheric dark fade (`y = 1040..1540`)
-  const bottomFade = ctx.createLinearGradient(0, 1040, 0, 1545);
-  bottomFade.addColorStop(0, 'rgba(6, 26, 34, 0)');
-  bottomFade.addColorStop(0.58, 'rgba(6, 23, 32, 0.56)');
-  bottomFade.addColorStop(1, 'rgba(6, 23, 32, 0.92)');
-  ctx.fillStyle = bottomFade;
-  ctx.fillRect(0, 1040, w, 505);
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, 183, 40, 1360);
+  ctx.fillRect(w - 40, 183, 40, 1360);
+  ctx.fillRect(0, 1456, w, 88);
 
-  // 4. Side dark metallic vignette + crisp vertical cylindrical Mylar specular pillow shoulders (1:1 ref_pack.png)
-  const leftFade = ctx.createLinearGradient(0, 0, 148, 0);
-  leftFade.addColorStop(0, 'rgba(6, 20, 28, 0.92)');
-  leftFade.addColorStop(0.32, 'rgba(6, 20, 28, 0.52)');
-  leftFade.addColorStop(0.56, 'rgba(255, 255, 255, 0.22)');
-  leftFade.addColorStop(0.68, 'rgba(255, 255, 255, 0.04)');
-  leftFade.addColorStop(1, 'rgba(6, 22, 30, 0)');
-  ctx.fillStyle = leftFade;
-  ctx.fillRect(0, 183, 148, 1360);
-
-  const rightFade = ctx.createLinearGradient(w, 0, w - 148, 0);
-  rightFade.addColorStop(0, 'rgba(6, 20, 28, 0.92)');
-  rightFade.addColorStop(0.32, 'rgba(6, 20, 28, 0.52)');
-  rightFade.addColorStop(0.56, 'rgba(255, 255, 255, 0.22)');
-  rightFade.addColorStop(0.68, 'rgba(255, 255, 255, 0.04)');
-  rightFade.addColorStop(1, 'rgba(6, 22, 30, 0)');
-  ctx.fillStyle = rightFade;
-  ctx.fillRect(w - 148, 183, 148, 1360);
-
-  // Subtle horizontal upper shadow under crimp seal
-  const topShade = ctx.createLinearGradient(0, 188, 0, 255);
-  topShade.addColorStop(0, 'rgba(6, 18, 26, 0.72)');
-  topShade.addColorStop(1, 'rgba(6, 18, 26, 0)');
-  ctx.fillStyle = topShade;
-  ctx.fillRect(0, 188, w, 68);
-
-  // 5. Thin vertical foil pinstripes + 11 precision ruler ticks along both edges
-  const foilVert = createFoilLinearGradient(ctx, 0, 180, 0, 1540);
-  ctx.fillStyle = foilVert;
+  // Brass pinstripes and registration ticks.
+  ctx.fillStyle = PRINT_INK.brass;
   ctx.fillRect(21, 200, 3.2, 1320);
   ctx.fillRect(28, 200, 1.8, 1320);
   ctx.fillRect(w - 24, 200, 3.2, 1320);
   ctx.fillRect(w - 30, 200, 1.8, 1320);
 
-  ctx.fillStyle = 'rgba(220, 250, 255, 0.88)';
+  ctx.fillStyle = PRINT_INK.paper;
   for (let i = 0; i < 11; i++) {
     const ty = 1195 + i * 13;
     const tw = i === 10 ? 22 : i % 2 === 0 ? 15 : 10;
@@ -330,21 +282,15 @@ export function createFoilPackFrontTexture(
   const drawCrimpPlate = (yStart: number, height: number) => {
     ctx.fillStyle = ink;
     ctx.fillRect(0, yStart, w, height);
-    const sheen = createFoilLinearGradient(ctx, 0, yStart, w, yStart + height * 0.45);
-    ctx.globalAlpha = 0.34;
-    ctx.fillStyle = sheen;
-    ctx.fillRect(0, yStart, w, height);
-    ctx.globalAlpha = 1;
-
     // Horizontal specular & shadow ribs every 10px
     for (let y = yStart; y < yStart + height; y += 10) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
       ctx.fillRect(0, y, w, 2.5);
-      ctx.fillStyle = 'rgba(2, 8, 22, 0.36)';
+      ctx.fillStyle = 'rgba(12, 30, 67, 0.36)';
       ctx.fillRect(0, y + 4.5, w, 3);
     }
     // Vertical hairlines every 5px
-    ctx.fillStyle = 'rgba(196, 220, 237, 0.14)';
+    ctx.fillStyle = 'rgba(246, 251, 255, 0.14)';
     for (let x = 0; x < w; x += 5) {
       ctx.fillRect(x, yStart, 1, height);
     }
@@ -356,7 +302,7 @@ export function createFoilPackFrontTexture(
   // Subtle crimson + foil bottom trim hairline above bottom crimp
   ctx.fillStyle = rose;
   ctx.fillRect(0, 1536, w, 6);
-  ctx.fillStyle = createFoilLinearGradient(ctx, 0, 1524, w, 1524);
+  ctx.fillStyle = PRINT_INK.brass;
   ctx.fillRect(0, 1525, w, 4);
 
   // 7. Top Crimson Tear Banner (`y = 41, h = 84`) with 3 black `>>>` / `<<<` chevrons & 11 perforated dashes
@@ -366,7 +312,7 @@ export function createFoilPackFrontTexture(
   // Subtle metallic highlight stripe inside crimson banner
   ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
   ctx.fillRect(0, 41, w, 4);
-  ctx.fillStyle = 'rgba(11, 27, 33, 0.24)';
+  ctx.fillStyle = 'rgba(12, 30, 67, 0.24)';
   ctx.fillRect(0, 121, w, 4);
 
   // 3 black `>>>` left chevrons & `<<<` right chevrons
@@ -391,19 +337,18 @@ export function createFoilPackFrontTexture(
   }
 
   // 11 perforated dark + foil dashes across center
-  const dashFoil = createFoilLinearGradient(ctx, 270, 70, 760, 95);
   for (let i = 0; i < 11; i++) {
     const dx = 286 + i * 43;
     ctx.fillStyle = ink;
     ctx.fillRect(dx, 70, 21, 25);
-    ctx.fillStyle = dashFoil;
+    ctx.fillStyle = PRINT_INK.brass;
     ctx.fillRect(dx + 21, 70, 6, 25);
   }
 
   // 8. Tear seam horizontal foil hairline + INSET crimson tear indicators below seam (exact 1:1 ref_pack.png)
-  ctx.fillStyle = createFoilLinearGradient(ctx, 0, 184, w, 184);
+  ctx.fillStyle = PRINT_INK.brass;
   ctx.fillRect(0, 184, w, 5);
-  ctx.fillStyle = 'rgba(2, 8, 22, 0.75)';
+  ctx.fillStyle = 'rgba(12, 30, 67, 0.75)';
   ctx.fillRect(0, 189, w, 4);
 
   // Twin inset crimson triangular markers pointing inward cleanly inside the top dark band (x ≈ 146 & 878)
@@ -423,11 +368,11 @@ export function createFoilPackFrontTexture(
   ctx.fill();
 
   // 9. Bottom Star-Dial Emblem (`Bh(512, 1414, scale = 1.04)`)
-  drawStarDialEmblem(ctx, 512, 1414, 1.04, PARALLAX_PALETTE.roseEmblem);
+  drawStarDialEmblem(ctx, 512, 1414, 1.04, PRINT_INK.vermilion);
 
   // Optional discreet series code micro-engraved above crimp
   if (theme?.seriesCode) {
-    ctx.fillStyle = 'rgba(207, 249, 252, 0.55)';
+    ctx.fillStyle = 'rgba(246, 251, 255, 0.55)';
     ctx.font = '600 18px "Shadowbox Mono", ui-monospace, Menlo, monospace';
     ctx.textAlign = 'center';
     ctx.fillText(theme.seriesCode, 512, 1510);
@@ -451,30 +396,21 @@ export function createFoilPackBackTexture(theme?: PackThemeConfig): THREE.Canvas
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  const grad = ctx.createLinearGradient(0, 0, w, h);
-  grad.addColorStop(0, '#eef3f7');
-  grad.addColorStop(0.5, '#f9fbfd');
-  grad.addColorStop(1, '#dce5ec');
-  ctx.fillStyle = grad;
+  ctx.fillStyle = PRINT_INK.paper;
   ctx.fillRect(0, 0, w, h);
 
-  // Center vertical heat-seal flap seam
-  const flap = ctx.createLinearGradient(w * 0.44, 0, w * 0.56, 0);
-  flap.addColorStop(0, 'rgba(11, 27, 33, 0.0)');
-  flap.addColorStop(0.42, 'rgba(11, 27, 33, 0.14)');
-  flap.addColorStop(0.5, 'rgba(255, 255, 255, 0.85)');
-  flap.addColorStop(0.58, 'rgba(11, 27, 33, 0.10)');
-  flap.addColorStop(1, 'rgba(11, 27, 33, 0.0)');
-  ctx.fillStyle = flap;
-  ctx.fillRect(w * 0.44, 0, w * 0.12, h);
+  ctx.fillStyle = PRINT_INK.brass;
+  ctx.fillRect(w / 2 - 2, 0, 4, h);
+  ctx.fillStyle = PRINT_INK.sea;
+  ctx.fillRect(w / 2 + 6, 0, 1, h);
 
   // Top & bottom crimp ridges
-  ctx.fillStyle = 'rgba(11, 27, 33, 0.08)';
+  ctx.fillStyle = 'rgba(12, 30, 67, 0.08)';
   for (let y = 0; y < 95; y += 5) ctx.fillRect(0, y, w, 2);
   for (let y = h - 58; y < h; y += 5) ctx.fillRect(0, y, w, 2);
 
   // Subtle top crimson tear guide stripe
-  ctx.fillStyle = theme?.accentRose ?? PARALLAX_PALETTE.rosePack;
+  ctx.fillStyle = theme?.accentRose ?? PRINT_INK.vermilion;
   ctx.globalAlpha = 0.82;
   ctx.fillRect(0, 22, w, 36);
   ctx.globalAlpha = 1;
@@ -485,12 +421,6 @@ export function createFoilPackBackTexture(theme?: PackThemeConfig): THREE.Canvas
   return tex;
 }
 
-/**
- * Exact Graded Acrylic Slab Header Label Plate (`kh`, 1024x228):
- * `#091923` dark plate, `4px` metallic `Dh` foil border, Star-Dial emblem (`Bh(113, 114, 0.9)`),
- * `#ff396c` crimson divider bar `(220, 26, 5x176)`, and `count` notched diamonds
- * (first `count-1` metallic foil, active/chase diamond glowing crimson `#ff396c`).
- */
 export function createSlabHeaderTexture(
   deckCount = 11,
   highlightIndex = 10,
@@ -503,34 +433,28 @@ export function createSlabHeaderTexture(
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  const accent = theme?.accentRose ?? PARALLAX_PALETTE.roseSlab;
-  const foil = createFoilLinearGradient(ctx, 0, 0, w, h * 0.45);
+  const accent = theme?.accentRose ?? PRINT_INK.vermilion;
 
   // Dark cyan-black base plate
-  ctx.fillStyle = PARALLAX_PALETTE.inkDeep;
+  ctx.fillStyle = PRINT_INK.sea;
   ctx.fillRect(0, 0, w, h);
 
   // Subtle brushed horizontal micro-grain
-  ctx.fillStyle = 'rgba(207, 249, 252, 0.03)';
+  ctx.fillStyle = 'rgba(246, 251, 255, 0.03)';
   for (let y = 8; y < h - 8; y += 4) {
     ctx.fillRect(8, y, w - 16, 1);
   }
 
   // 4px metallic foil frame border
-  ctx.strokeStyle = foil;
+  ctx.strokeStyle = PRINT_INK.brass;
   ctx.lineWidth = 8;
   ctx.strokeRect(4, 4, w - 8, h - 8);
 
   // Left Star-Dial Emblem (`Bh(113, 114, 0.9)`)
-  drawStarDialEmblem(ctx, 113, 114, 0.9, PARALLAX_PALETTE.roseEmblem);
+  drawStarDialEmblem(ctx, 113, 114, 0.9, PRINT_INK.vermilion);
 
-  // Vertical luminous crimson bar `(220, 24, 6x180)`
-  ctx.save();
-  ctx.shadowColor = accent;
-  ctx.shadowBlur = 12;
   ctx.fillStyle = accent;
   ctx.fillRect(220, 24, 6, 180);
-  ctx.restore();
 
   // N notched diamonds (`x = 276 + spacing * n`, matching 11-diamond layout of ref_slab.png)
   const count = Math.max(1, Math.min(12, deckCount));
@@ -560,13 +484,7 @@ export function createSlabHeaderTexture(
     ctx.lineTo(-8.5, 0);
     ctx.closePath();
 
-    if (isChasePip) {
-      ctx.shadowColor = accent;
-      ctx.shadowBlur = 22;
-      ctx.fillStyle = accent;
-    } else {
-      ctx.fillStyle = foil;
-    }
+    ctx.fillStyle = isChasePip ? accent : PRINT_INK.brass;
     ctx.fill('evenodd');
     ctx.restore();
   }
@@ -589,90 +507,76 @@ export function createCollectorBackTexture(card: ParallaxCardItem): THREE.Canvas
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  const foil = createFoilLinearGradient(ctx, 0, 0, w, h);
-
-  // Deep obsidian cyan card stock
-  const bg = ctx.createRadialGradient(w * 0.5, h * 0.44, 40, w * 0.5, h * 0.5, h * 0.7);
-  bg.addColorStop(0, '#132a35');
-  bg.addColorStop(0.55, '#0b1b21');
-  bg.addColorStop(1, '#061116');
-  ctx.fillStyle = bg;
+  const cx = w / 2;
+  const cy = 446;
+  ctx.fillStyle = PRINT_INK.sea;
   ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = PRINT_INK.brass;
+  ctx.fillStyle = PRINT_INK.brass;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(30, 30, w - 60, h - 60, 28);
+  ctx.stroke();
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(44, 44, w - 88, h - 88);
 
-  // Geometric engraved concentric guilloché rings
+  const star = new Path2D('M0 -16 Q2 -2 16 0 Q2 2 0 16 Q-2 2 -16 0 Q-2 -2 0 -16Z');
+  for (const x of [80, w - 80]) {
+    for (const y of [80, h - 80]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fill(star);
+      ctx.restore();
+    }
+  }
+
   ctx.save();
-  ctx.strokeStyle = 'rgba(207, 249, 252, 0.10)';
-  ctx.lineWidth = 1.25;
-  for (let r = 110; r <= 420; r += 26) {
+  ctx.translate(cx, cy);
+  for (const r of [196, 232, 244, 268]) {
     ctx.beginPath();
-    ctx.arc(w * 0.5, h * 0.47, r, 0, Math.PI * 2);
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 120; i++) {
+    const major = i % 15 === 0;
+    ctx.rotate(Math.PI / 60);
+    ctx.fillRect(-1, -267, 2, major ? 34 : i % 5 ? 10 : 21);
+    if (major) {
+      ctx.save();
+      ctx.translate(0, -268);
+      ctx.fill(star);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(0, -232);
+      ctx.lineTo(0, -140);
+      ctx.stroke();
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    ctx.rotate(Math.PI / 3);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 209, 90, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.restore();
+  drawStarDialEmblem(ctx, cx, cy, 1.46, card.isChase ? PRINT_INK.vermilion : PRINT_INK.brass);
 
-  // Inner metallic hairline architectural border
-  ctx.strokeStyle = foil;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(46, 48, w - 92, h - 96);
-
-  ctx.strokeStyle = card.isChase ? PARALLAX_PALETTE.roseSlab : 'rgba(207, 249, 252, 0.35)';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(58, 60, w - 116, h - 120);
-
-  // Corner registration crosshairs
-  const corners = [
-    [82, 84],
-    [w - 82, 84],
-    [82, h - 84],
-    [w - 82, h - 84],
-  ];
-  ctx.strokeStyle = foil;
-  ctx.lineWidth = 2;
-  for (const [cx, cy] of corners) {
-    ctx.beginPath();
-    ctx.moveTo(cx - 10, cy);
-    ctx.lineTo(cx + 10, cy);
-    ctx.moveTo(cx, cy - 10);
-    ctx.lineTo(cx, cy + 10);
-    ctx.stroke();
-  }
-
-  // Top series & rarity badge
-  ctx.fillStyle = 'rgba(207, 249, 252, 0.65)';
-  ctx.font = '600 22px "Shadowbox Mono", ui-monospace, Menlo, monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(card.series.toUpperCase(), w * 0.5, 132);
-
-  // Center large Star-Dial Emblem
-  drawStarDialEmblem(
-    ctx,
-    w * 0.5,
-    h * 0.47,
-    1.62,
-    card.isChase ? PARALLAX_PALETTE.roseSlab : PARALLAX_PALETTE.roseEmblem,
-  );
-
-  // Card Title, Code & Collector Number
-  ctx.fillStyle = '#fffaf2';
-  ctx.font = '600 40px "Shadowbox Display", "Noto Serif SC", "Songti SC", Georgia, serif';
-  ctx.fillText(card.title, w * 0.5, 765);
+  ctx.font = '600 25px "Shadowbox Mono", ui-monospace, Menlo, monospace';
+  ctx.fillText(card.series.toUpperCase(), cx, 126, w - 192);
+  ctx.fillStyle = PRINT_INK.paper;
+  ctx.font = '600 50px "Shadowbox Display", "Noto Serif SC", "Songti SC", Georgia, serif';
+  ctx.fillText(card.title, cx, 814, w - 160);
 
   if (card.subtitle) {
-    ctx.fillStyle = 'rgba(222, 248, 255, 0.88)';
-    ctx.font = '500 22px "Shadowbox Sans", "Noto Sans SC", "PingFang SC", sans-serif';
-    ctx.fillText(card.subtitle, w * 0.5, 814);
+    ctx.font = '500 25px "Shadowbox Sans", "Noto Sans SC", "PingFang SC", sans-serif';
+    ctx.fillText(card.subtitle, cx, 866, w - 160);
   }
 
-  // Collector Serial Pill
-  const badgeText = `NO.${String(card.number).padStart(2, '0')} · ${card.rarity} · ${card.code}`;
-  ctx.fillStyle = card.isChase ? PARALLAX_PALETTE.roseSlab : 'rgba(207, 249, 252, 0.14)';
-  ctx.beginPath();
-  ctx.roundRect(w * 0.5 - 190, 868, 380, 52, 26);
-  ctx.fill();
-
-  ctx.fillStyle = card.isChase ? '#ffffff' : '#dff7fc';
-  ctx.font = '600 21px "Shadowbox Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.fillText(badgeText, w * 0.5, 902);
+  ctx.fillStyle = PRINT_INK.brass;
+  ctx.fillRect(124, 910, w - 248, 2);
+  ctx.font = '600 26px "Shadowbox Mono", ui-monospace, Menlo, monospace';
+  ctx.fillText(`NO.${String(card.number).padStart(2, '0')}  ·  ${card.rarity}  ·  ${card.code}`, cx, 970, w - 208);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

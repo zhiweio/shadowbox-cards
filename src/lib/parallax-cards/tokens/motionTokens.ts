@@ -1,35 +1,27 @@
-/**
- * @parallax-cards/ui — Calibrated Visual, Physics & Motion Tokens
- * Extracted 1:1 from forensic analysis of Parallax-Cards · Eleven,
- * with analytical AA & extended ergonomic tuning.
- */
+export const PRINT_INK = {
+  sea: '#1650be',
+  brass: '#ffdb83',
+  paper: '#f6fbff',
+  vermilion: '#ff635c',
+  sky: '#68d6ff',
+} as const;
 
 export const PARALLAX_PALETTE = {
-  studioBg: '#ffffff',
-  ink: '#0b1b21',
-  inkDeep: '#091923',
-  rose: '#fc386b',
-  rosePlay: '#d72556',
-  rosePack: '#ff235e',
-  roseSlab: '#ff396c',
-  roseEmblem: '#ff577f',
-  roseTick: '#ff456e',
-  edge: '#dae0e1',
-  hoverTint: '#f2f5f6',
-  muted: '#62747a',
-  focusRing: '#4068be',
-  tactileFocus: '#1482d6',
+  studioBg: PRINT_INK.paper,
+  ink: PRINT_INK.sea,
+  inkDeep: '#102857',
+  rose: '#eb465c',
+  rosePlay: '#de3553',
+  rosePack: '#eb465c',
+  roseSlab: PRINT_INK.vermilion,
+  roseEmblem: PRINT_INK.brass,
+  roseTick: PRINT_INK.brass,
+  edge: '#d4e4fc',
+  hoverTint: '#eef6ff',
+  muted: '#506686',
+  focusRing: '#0d50d6',
+  tactileFocus: '#0d50d6',
   slabAcrylicHex: 0xd0dcde,
-  /** 7-stop metallic opalescent foil gradient (`Dh`) */
-  foilStops: [
-    '#657f90',
-    '#cff9fc',
-    '#fffaf2',
-    '#b3c6de',
-    '#ffded5',
-    '#fffaf2',
-    '#85a6b6',
-  ] as const,
 } as const;
 
 export const CARD_GEOMETRY = {

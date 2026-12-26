@@ -10,6 +10,7 @@ import '@/styles/palette.css';
 
 interface CommandPackPaletteProps {
   page: Page;
+  focusSearch: boolean;
   activePackId: ParallaxPackId;
   onClose: () => void;
   onSelectPack: (packId: ParallaxPackId) => void;
@@ -19,7 +20,7 @@ interface CommandPackPaletteProps {
 const filters = [['all', '全部'], ['theme', '主题合集'], ['character', '角色卡包']] as const;
 
 export function CommandPackPalette({
-  page, activePackId, onClose, onSelectPack, onSelectAndUnpack,
+  page, focusSearch, activePackId, onClose, onSelectPack, onSelectAndUnpack,
 }: CommandPackPaletteProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<PackFilterKind>('all');
@@ -31,7 +32,9 @@ export function CommandPackPalette({
   const current = results[cursor];
   const destination = page === 'pack' ? '选择卡包' : page === 'library' ? '进入工艺坊' : '在展厅查看';
 
-  useEffect(() => { input.current?.focus(); }, []);
+  useEffect(() => {
+    if (focusSearch || matchMedia('(hover: hover)').matches) input.current?.focus({ preventScroll: true });
+  }, [focusSearch]);
 
   function changeQuery(value: string) {
     setQuery(value);

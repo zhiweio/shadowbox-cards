@@ -2,7 +2,7 @@
  * @parallax-cards/ui — Analytic Floor Shadow Shader (`b0`) & Commercial HDR Studio Softbox Environment (`a0`)
  *
  * Uses tall narrow HDR emissive vertical strip-lights (warm top softbox + left cyan strip + right warm-gold strip
- * + back violet rim) to paint liquid metallic specular ribbons across puffed aluminum foil pouches, crinkle normals,
+ * + cool rim) to paint liquid metallic specular ribbons across puffed aluminum foil pouches, crinkle normals,
  * and frosted beveled acrylic slabs.
  */
 
@@ -80,8 +80,8 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Te
   rightStrip.lookAt(0, 0, 0);
   envScene.add(rightStrip);
 
-  // Rear violet-rose accent rim tube for back fin seal & acrylic edge refraction
-  const backStrip = new THREE.Mesh(new THREE.PlaneGeometry(8, 12), makePanel('#a478ff', 1.48));
+  // Rear sky-blue rim tube for back fin seal & acrylic edge refraction
+  const backStrip = new THREE.Mesh(new THREE.PlaneGeometry(8, 12), makePanel('#86ceff', 1.48));
   backStrip.position.set(0, 1.2, -5.5);
   backStrip.lookAt(0, 0, 0);
   envScene.add(backStrip);
@@ -108,7 +108,7 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.Te
  * to carve dramatic depth on sculpted metallic foil pouches, crinkles, and acrylic slabs.
  */
 export function attachStudioLights(scene: THREE.Scene): void {
-  const hemi = new THREE.HemisphereLight('#f2f6ff', '#262244', 0.78);
+  const hemi = new THREE.HemisphereLight('#f2f6ff', '#203756', 0.78);
   const key = new THREE.DirectionalLight('#fff6e2', 1.44);
   key.position.set(3.4, 5.4, 5.2);
   const fill = new THREE.DirectionalLight('#70c6ff', 0.86);

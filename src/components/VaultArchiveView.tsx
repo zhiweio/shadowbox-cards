@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Heart, Layers, PackageOpen, Search, X } from 'lucide-react';
 import { cardKey, useCollection } from '@/lib/collection';
 import { editionName, matchEditions, searchPacks } from '@/lib/editions';
@@ -52,15 +52,17 @@ function searchCards(query: string, rarity: 'ALL' | CardRarity, keys: Iterable<s
 function AlbumSeal({ count }: { count: number }) {
   return (
     <svg className="album-seal" viewBox="0 0 84 84" aria-hidden="true">
-      <circle cx="42" cy="42" r="37" fill="var(--glass-tint)" stroke="var(--border-default)" strokeWidth="3" />
-      <circle cx="42" cy="42" r="37" fill="none" stroke="currentColor" strokeWidth="3"
+      <circle cx="42" cy="42" r="38" fill="var(--surface-1)" stroke="var(--border-strong)" strokeWidth="4" />
+      <circle cx="42" cy="42" r="38" fill="none" stroke="currentColor" strokeWidth="4"
         transform="rotate(-90 42 42)" pathLength={total} strokeDasharray={total}
         strokeDashoffset={total - count} strokeLinecap="round" />
-      <ellipse cx="42" cy="42" rx="44" ry="13" transform="rotate(-31 42 42)"
-        stroke="currentColor" strokeOpacity=".45" strokeWidth="1.5" fill="none" />
-      <path d="M42 16Q44 39 64 42Q44 44 42 68Q39 44 20 42Q39 39 42 16Z" fill="currentColor" />
-      <path d="M62 12Q63 21 71 22Q63 23 62 32Q61 23 53 22Q61 21 62 12Z" fill="#ffbb43" />
-      <circle cx="19" cy="62" r="3" fill="#ffbb43" />
+      <circle cx="42" cy="42" r="33" fill="var(--print-sea)" />
+      <path d="M13 57Q20 45 30 52Q32 47 41 48T53 57Q61 48 71 57A33 33 0 0 1 13 57Z" fill="var(--print-paper)" />
+      <path d="M17 55Q29 54 49 42T70 21" fill="none" stroke="var(--print-wax)" strokeWidth="4" strokeLinecap="round" />
+      <path d="M42 13 47 30 63 36 47 42 42 60 36 42 20 36 36 30Z" fill="var(--print-brass)" />
+      <path d="M42 13V36H63L47 42 42 60V36H20L36 30Z" fill="var(--print-paper)" />
+      <path d="M26 17 28 22 33 24 28 26 26 31 24 26 19 24 24 22Z" fill="var(--print-brass)" />
+      <circle cx="61" cy="46" r="2" fill="var(--print-paper)" />
     </svg>
   );
 }
@@ -103,7 +105,7 @@ function AlbumPack({ pack, current, count, preview, open }: {
           {current && <span>当前</span>}
         </span>
         <span className="album-pack-progress">
-          <span><span style={{ width: `${count / pack.cards.length * 100}%` }} /></span>
+          <span aria-hidden="true"><span style={{ width: `${count / pack.cards.length * 100}%` }} /></span>
           {complete ? '已集齐' : `${count} / ${pack.cards.length} 张`}
         </span>
       </button>
@@ -129,9 +131,8 @@ export function VaultArchiveView({
   const [group, setGroup] = useState<PackFilterKind>('all');
   const [order, setOrder] = useState<PackSortKind>('latest');
   const scroll = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
-
-  useEffect(() => { scroll.current?.scrollTo(0, 0); }, [mode, query, rarity, packId, group, order]);
 
   const viewingPacks = mode === 'packs';
   const selected = !viewingPacks && packId !== 'all' ? getEnrichedPack(packId) : undefined;
@@ -164,6 +165,14 @@ export function VaultArchiveView({
   const noWishes = mode === 'favorites' && !recentWishes.length;
   const noCards = mode === 'owned' && !obtained.length;
 
+  useLayoutEffect(() => {
+    const view = scroll.current;
+    if (!view) return;
+    const top = header.current?.offsetHeight ?? 0;
+    const typing = document.activeElement === search.current && matchMedia('(hover: none)').matches;
+    view.scrollTop = (typing || view.scrollTop >= top) && !noWishes && !noCards ? top : 0;
+  }, [mode, query, rarity, packId, group, order, noWishes, noCards]);
+
   function resetFilters(resetMode = true) {
     setQuery('');
     setGroup('all');
@@ -175,7 +184,7 @@ export function VaultArchiveView({
   return (
     <div className="album-scroll" ref={scroll}>
       <section className="album" aria-label="我的卡册">
-        <header className="album-header">
+        <header className="album-header" ref={header}>
           <AlbumSeal count={obtained.length} />
           <div className="album-heading">
             <h1>我的卡册</h1>
@@ -209,10 +218,14 @@ export function VaultArchiveView({
             ))}
           </div>
           <div className="album-filters">
-            <div className="album-search">
+            <form className="album-search" role="search" onSubmit={event => {
+              event.preventDefault();
+              search.current?.blur();
+            }}>
               <Search size={17} aria-hidden="true" />
               <input ref={search} type="search" value={query} onChange={event => setQuery(event.target.value)}
-                placeholder={viewingPacks ? '套组、角色或编号' : '卡名、角色或编号'}
+                placeholder={viewingPacks ? '搜索套组' : '搜索卡牌'} enterKeyHint="search"
+                title={viewingPacks ? '按套组、角色或编号搜索' : '按卡名、角色或编号搜索'}
                 aria-label={viewingPacks ? '搜索套组' : '搜索卡牌'} />
               {query && (
                 <button type="button" aria-label="清空搜索" onClick={() => {
@@ -220,7 +233,7 @@ export function VaultArchiveView({
                   search.current?.focus();
                 }}><X size={16} aria-hidden="true" /></button>
               )}
-            </div>
+            </form>
             {viewingPacks ? (
               <>
                 <FilterSelect label="套组类型" value={group} change={setGroup}>
@@ -260,9 +273,9 @@ export function VaultArchiveView({
         {empty ? (
           <section className="album-empty">
             {noWishes ? <Heart /> : noCards ? <Layers /> : <Search />}
-            <h2>{noWishes ? '还没有心愿卡' : noCards ? '还没拆过卡包' : '没有匹配的结果'}</h2>
+            <h2>{noWishes ? '还没有心愿卡' : noCards ? '还没获得卡牌' : '没有匹配的结果'}</h2>
             <p>{noWishes ? '点亮卡旁的爱心，拆包时更容易抽到它。' :
-              noCards ? '每包有 3 张不同的卡，拆开后自动放入卡册。' : '换个关键词，或清除筛选再试试。'}</p>
+              noCards ? '拆包或完成翻牌挑战，新卡会自动入册。' : '换个关键词，或清除筛选再试试。'}</p>
             <button type="button" className="sky-glass" onClick={noCards ? () => onOpenPackToUnpack(suggested) : () => resetFilters()}>
               {noCards ? '拆第一包' : noWishes ? '挑选心愿卡' : '清除筛选'}
             </button>

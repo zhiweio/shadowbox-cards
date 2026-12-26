@@ -34,6 +34,7 @@ export {
   MOTION_PHYSICS,
   PACK_GEOMETRY,
   PARALLAX_PALETTE,
+  PRINT_INK,
   SLAB_GEOMETRY,
   STACK_OFFSETS,
 } from './tokens/motionTokens';
@@ -64,7 +65,6 @@ export {
 // Procedural Maps, Foil Pack Wrapper, Slab Header & Multi-Layer Art Composer
 export {
   createCollectorBackTexture,
-  createFoilLinearGradient,
   createFoilPackBackTexture,
   createFoilPackFrontTexture,
   createPackCrimpNormalMap,

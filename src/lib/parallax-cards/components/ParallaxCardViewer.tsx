@@ -38,6 +38,21 @@ type ViewerProps = ParallaxCardViewerProps & {
   onFlatPreviewChange?: (flat: boolean) => void;
 };
 
+const compass = (
+  <svg className="viewer-compass" viewBox="-200 -200 400 400" aria-hidden="true" fill="none" stroke="currentColor">
+    <circle r="184" strokeWidth=".8"/>
+    <circle r="174" strokeWidth="8" pathLength="144" strokeDasharray=".09 .91"/>
+    <circle r="147" strokeWidth=".6"/>
+    {Array.from({ length: 12 }, (_, i) => (
+      <g key={i} transform={`rotate(${i * 30})`}>
+        <path d="M0 -184V-156" />
+        {i % 3 === 0 && <path d="M0 -196 4 -184 0 -172 -4 -184Z" fill="currentColor"/>}
+      </g>
+    ))}
+    <path d="M-145 -84 145 84M-145 84 145 -84" strokeWidth=".6"/>
+  </svg>
+);
+
 export const ParallaxCardViewer: React.FC<ViewerProps> = ({
   card,
   encased = false,
@@ -954,7 +969,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       ref={wrapRef}
       role="img"
       aria-label={card.title + (flipped ? backMode === 'closeup' ? ' 特写背' : ' 典藏背' : ' 正面')}
-      className={`relative h-full w-full select-none touch-none ${
+      className={`card-viewer relative h-full w-full select-none touch-none ${
         loupeEnabled
           ? 'cursor-zoom-in'
           : isZoomedIn
@@ -964,6 +979,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
               : ''
       } ${className}`}
     >
+      {framing === 'cinema' && compass}
       <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
       <div ref={previewRef} className="card-preview" aria-hidden="true" />
     </div>

@@ -8,11 +8,12 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#e9f1ff" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaf5ff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c1e43" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Shadowbox" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta property="og:title" content="Shadowbox · 星海闪卡馆" />
     <meta property="og:description" content="打开星海巡礼，倾转全息卡面，拆一包属于你的闪卡。" />
     <meta property="og:type" content="website" />
@@ -20,7 +21,7 @@
     <meta property="og:image" content="https://cards.zhiweio.me/social-card.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="星海巡礼的五张金边闪卡在云海上方依次展开" />
+    <meta property="og:image:alt" content="星海巡礼的五张金边闪卡在海青色星图上依次展开" />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
       const params = new URLSearchParams(location.search);
@@ -33,10 +34,13 @@
         link.href = '/assets/v3-shadowbox/miyabi/card_03_full.webp';
         document.head.append(link);
       }
-      try {
-        const theme = params.get('theme') || localStorage.getItem('shadowbox.theme');
-        if (theme === 'obsidian' || theme === 'dark') document.documentElement.dataset.theme = 'obsidian';
-      } catch {}
+      let theme = params.get('theme')?.toLowerCase();
+      try { theme ||= localStorage.getItem('shadowbox.theme'); } catch {}
+      const dark = theme === 'obsidian' || theme === 'dark';
+      document.documentElement.dataset.theme = dark ? 'obsidian' : 'gallery';
+      const paper = dark ? '#0c1e43' : '#eaf5ff';
+      document.documentElement.style.backgroundColor = paper;
+      document.querySelectorAll('meta[name="theme-color"]').forEach(tag => tag.content = paper);
     </script>
   </head>
   <body>

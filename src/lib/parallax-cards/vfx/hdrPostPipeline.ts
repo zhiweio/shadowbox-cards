@@ -7,6 +7,7 @@
  */
 
 import * as THREE from 'three';
+import { PRINT_INK } from '../tokens/motionTokens';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -23,7 +24,7 @@ const ImpactOpticalShader = {
     uShockStrength: { value: 0.0 },
     uChroma: { value: 0.0 },
     uImpactFrame: { value: 0.0 },
-    uImpactColor: { value: new THREE.Color('#ffe088') },
+    uImpactColor: { value: new THREE.Color(PRINT_INK.brass) },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -157,7 +158,6 @@ export class HdrPostPipeline {
 
     // Selective HDR Bloom: threshold >= 1.08 keeps artwork & Gallery White ultra-crisp!
     this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.24, 0.22, 1.08);
-    // Alpha-preserving bloom composite so CSS backdrop (Obsidian radial or pure #ffffff Gallery) shines seamlessly!
     this.bloomPass.compositeMaterial.fragmentShader = `
       varying vec2 vUv;
       uniform sampler2D blurTexture1;
@@ -214,7 +214,7 @@ export class HdrPostPipeline {
   public triggerImpact(opts: HdrImpactOptions = {}): void {
     const {
       worldPos = null,
-      color = '#ffe28a',
+      color = PRINT_INK.brass,
       shockStrength = 0.72,
       chroma = 0.42,
       bloomBoost = 0.24,
@@ -244,7 +244,7 @@ export class HdrPostPipeline {
     this.impactFrame = Math.max(this.impactFrame, impactFrame);
   }
 
-  public setTearCharge(progress: number, color = '#ffe28a'): void {
+  public setTearCharge(progress: number, color: string = PRINT_INK.brass): void {
     if (progress > 0.42) {
       const t = (progress - 0.42) / 0.58;
       this.impactPass.uniforms.uImpactColor.value.set(color);
