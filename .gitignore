@@ -25,3 +25,6 @@ Thumbs.db
 # Local visual checks
 output/playwright/
 .playwright-cli/
+
+# Python bytecode from local processing
+__pycache__/

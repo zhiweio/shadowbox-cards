@@ -13,7 +13,9 @@ function serveCardArt({ middlewares }: { middlewares: Connect.Server }) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
 
     try {
-      const file = path.join(__dirname, 'assets-local', url.slice('/assets/'.length));
+      const file = url.includes('_r12')
+        ? path.join(__dirname, 'assets-local/edition12', url.slice('/assets/v3-shadowbox/'.length))
+        : path.join(__dirname, 'assets-local', url.slice('/assets/'.length));
       let image = await readFile(file).catch(error => {
         if (error.code !== 'ENOENT') throw error;
       });
@@ -33,6 +35,9 @@ function serveCardArt({ middlewares }: { middlewares: Connect.Server }) {
 }
 
 export default defineConfig({
+  server: {
+    watch: { ignored: ['**/assets-local/**', '**/output/playwright/**', '**/production/**'] },
+  },
   plugins: [
     {
       name: 'local-card-art',

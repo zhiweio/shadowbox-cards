@@ -59,6 +59,10 @@
     text-indent: .34em;
     text-transform: uppercase;
   }
+  .edition-heading .print-link { margin: 2px 0 -10px; text-decoration: none; }
+  @media (max-height: 600px) {
+    .edition-heading .print-link { display: none; }
+  }
 
   .carousel-stage {
     position: relative;

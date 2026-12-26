@@ -11,6 +11,7 @@ import {
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { cardKey, useCollection } from "@/lib/collection";
 import { characterFor, editionEnglish, editionName } from "@/lib/editions";
+import { editions as printedEditions } from "@/lib/printIndex.json";
 import { defaultParallaxFoley as foley } from "@/lib/parallax-cards/audio/packFoleySynth";
 import { FoilPrint, Spark } from "./FoilPrint";
 import { Tooltip } from "./Tooltip";
@@ -61,6 +62,10 @@ export function Exhibition({
   const n = cards.length;
   const grid = layout === 'grid';
   const card = cards[index];
+  const characterId = characterFor(card).id;
+  const album = printedEditions.some(entry => entry.id === characterId)
+    ? '/?view=prints&pack=' + characterId + '&card=' + card.code
+    : '/?view=prints';
   const [back, setBack] = useState(false);
   const [gridBack, setGridBack] = useState<number | null>(null);
   const { favorites, owned, toggleFavorite, persistent } = useCollection();
@@ -225,6 +230,9 @@ export function Exhibition({
           </button>
         </h1>
         <p lang="en">{editionEnglish(pack.id)}</p>
+        <a className="print-link" href={album}>
+          人物图册 <ChevronRight size={14}/>
+        </a>
       </div>}
       {grid ? (
         <div className="exhibition-scroll vault-scroll">

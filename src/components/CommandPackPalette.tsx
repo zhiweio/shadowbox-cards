@@ -82,6 +82,7 @@ export function CommandPackPalette({
       <GlassDialogContent className="pack-palette-glass w-[min(35rem,calc(100%-1.5rem))] h-[min(45rem,calc(100dvh-2rem))] gap-3">
         <div className="glass-dialog-head">
           <GlassDialogTitle className="text-[19px] font-bold tracking-tight">选择卡包</GlassDialogTitle>
+          <a className="print-link ml-auto" href={'/?view=prints' + (query.trim() ? '&q=' + encodeURIComponent(query) : '')}>人物图册 <ChevronRight size={16} /></a>
           <GlassDialogClose aria-label="关闭选择卡包" className="!h-9 !w-9 shrink-0 !p-0">
             <X />
           </GlassDialogClose>

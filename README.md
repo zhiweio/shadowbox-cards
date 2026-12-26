@@ -4,6 +4,12 @@
 
 [![星海巡礼展厅](public/social-card.jpg)](https://cards.zhiweio.me/)
 
+## 人物图册
+
+[约尔的 19 幅作品](https://cards.zhiweio.me/?view=prints&pack=yor&card=16) · [27 张泳装特典](https://cards.zhiweio.me/?view=prints&series=swim&pack=yor) · [逐组清单](production/EDITION.md) · [制作与发布流程](docs/CARD_PRODUCTION_SOP.md)
+
+在展厅点「人物图册」，可浏览 27 组共 346 张闪卡。点「查找角色」按人名、作品、卡号、标题或画法检索。点主图可放大，方向键可翻页。卡面下方可查看原画、远景、中景、人物、前景、金线和铭文。切到「泳装特典」后可跨人物翻页。
+
 ## 玩法
 
 - 在展厅左右滑动、滚动或点选卡片。点中央卡进入精赏，双击或双指缩放，查看特写、卡背和评级壳。工艺坊可以为每张卡保存一种镀膜。
@@ -39,7 +45,7 @@ npm run cf-typegen
 npm run dev
 ```
 
-开发和预览优先读取 `assets-local/v3-shadowbox/`，缺少的卡图会从正式站按需读取。无须为本地调试上传素材。首屏使用 CSS 分层卡面，打开精赏、拆包或工艺坊时再加载 Three.js。软件渲染或 WebGL 不可用时提供平面预览。
+开发和预览优先读取 `assets-local/edition12/` 的新版图层与 `assets-local/v3-shadowbox/` 的旧版图层，缺少的卡图会从正式站按需读取。无须为本地调试上传素材。首屏使用 CSS 分层卡面，打开精赏、拆包或工艺坊时再加载 Three.js。软件渲染或 WebGL 不可用时提供平面预览。
 
 ### 验证
 

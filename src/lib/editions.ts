@@ -10,9 +10,9 @@ const titles: Partial<Record<ParallaxPackId, [string, string]>> = {
   'all-new-21': ['万象新风', 'Kaleidoscope'],
   'all-new-chase': ['鎏金幻境', 'Gilded Visions'],
   'latest-duo': ['橘海樱音', 'Sea & Sakura'],
-  'all-chase': ['彩墨浮世绘', 'Ink Symphony'],
+  'all-chase': ['绚彩奇境', 'Chroma'],
   'all-noir': ['暗夜绯华', 'Velvet Nocturne'],
-  'all-pure': ['晨光水彩', 'First Light'],
+  'all-pure': ['晨光初照', 'First Light'],
 };
 
 export const editionName = (id: ParallaxPackId) =>

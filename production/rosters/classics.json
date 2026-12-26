@@ -1,0 +1,48 @@
+{
+  "asOf": "2026-12-26",
+  "sources": [
+    "src/lib/parallax-cards/presets/packRegistry.ts",
+    "assets-local/v3-shadowbox-raw/"
+  ],
+  "characters": [
+    {
+      "id": "nami",
+      "cn": "娜美",
+      "en": "Nami",
+      "kind": "classic",
+      "work": "ONE PIECE",
+      "collection": "海贼王",
+      "dna": "The grown-up 20-year-old navigator after the time skip. Long copper-orange waves swept off the forehead with one lock over the temple, honey-brown eyes, delicate raised brows, an amused confident smile. Small blue pinwheel and tangerine swirl tattoo on her left upper arm when visible, three glass Log Pose compass dials on her left wrist.",
+      "gesture": "Read a sudden change in the wind from the movement of one orange blossom above her lifted palm.",
+      "motif": "the first sea breeze over a painted navigation chart, mandarin leaves and an island chain dotted with sailboats",
+      "seal": "橘海",
+      "accent": "#ff862c"
+    },
+    {
+      "id": "yor",
+      "cn": "约尔",
+      "en": "Yor Forger",
+      "kind": "classic",
+      "work": "SPY × FAMILY",
+      "collection": "间谍过家家",
+      "dna": "The poised adult woman of 27. Silky jet-black hair held in a folded braided updo, arched parted bangs and two long smooth sidelocks, a slim black band bearing a gold rose and two fine gold spikes on each side. Delicate tapered jaw, ruby-red eyes with a long outer lash, gold drop earrings, gentle slightly shy smile belying her extraordinary composure.",
+      "gesture": "Let one gold rose-shaped hairpin rest between the thumb and index finger beside her cheek, as if she has just decided to let her hair down.",
+      "motif": "a rose climbing the ironwork of a Berlint garden gate, slender gold stilettos crossed like the hands of a clock, crimson petals",
+      "seal": "荆棘",
+      "accent": "#cf344a"
+    },
+    {
+      "id": "shizuka",
+      "cn": "静香",
+      "en": "Shizuka Minamoto",
+      "kind": "classic",
+      "work": "Doraemon",
+      "collection": "哆啦A梦",
+      "dna": "Future timeline Shizuka Minamoto as a twenty-year-old adult woman. Dark chestnut eyes, kindly arched brows, a neat side fringe flowing into a glossy shoulder-length black bob, two narrow pink silk ribbons fastened at the nape, a softly tapered adult face and an open, knowing smile. Mature features, realistic adult proportions.",
+      "gesture": "Tune a violin by ear, then discover an unexpected reply from the city.",
+      "motif": "a rose-pink door unlatched into an impossible new place, a violin case and the small joy of a university musician exploring her first season of independence",
+      "seal": "琴旅",
+      "accent": "#dc6f99"
+    }
+  ]
+}

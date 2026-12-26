@@ -209,6 +209,7 @@ export function VaultArchiveView({
             <p>
               已获得 <b><GlassCounter value={obtained.length} /></b> / {total} 张
               <span>集齐 <b><GlassCounter value={completed} /></b> 套</span>
+              <a className="print-link" href="/?view=prints">浏览人物图册</a>
             </p>
           </div>
           <p className="album-hint">

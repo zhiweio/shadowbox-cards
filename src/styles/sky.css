@@ -241,3 +241,14 @@ button[aria-pressed=true] .kubai-icon-heart { --kl-fill: currentColor; }
 @media (hover: none) {
   .preference-kbd { display: none; }
 }
+
+.print-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  color: var(--sky-accent);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.print-link:hover { text-decoration: underline; text-underline-offset: 3px; }

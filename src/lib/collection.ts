@@ -13,7 +13,7 @@ const listeners = new Set<() => void>();
 
 // A theme pack and a character pack can assign different IDs to the same artwork.
 export function cardKey(card: ParallaxCardItem): string {
-  return card.coverImageSrc || card.id;
+  return card.collectionKey || card.coverImageSrc || card.id;
 }
 
 function keys(value: unknown): Set<string> {

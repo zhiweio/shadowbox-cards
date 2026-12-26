@@ -1,7 +1,9 @@
-import { StrictMode } from 'react';
+import { StrictMode, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
-import App from './App';
+const params = new URLSearchParams(location.search);
+const prints = params.get('view') === 'prints' || /^(gi|zzz)-/.test(params.get('pack') ?? '');
+const App = lazy(() => prints ? import('./components/PrintAlbum') : import('./App'));
 
 // Unlock iOS Safari :active touch feedback
 if (typeof document !== 'undefined') {
@@ -10,6 +12,6 @@ if (typeof document !== 'undefined') {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Suspense><App /></Suspense>
   </StrictMode>,
 );
