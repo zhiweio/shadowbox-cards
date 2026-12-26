@@ -17,7 +17,7 @@ interface MatchRoomProps {
   soundEnabled: boolean;
 }
 
-const cards = UNIQUE_MASTER_CARDS.filter(record => !record.card.printOnly).map(record => record.card);
+const cards = UNIQUE_MASTER_CARDS.map(record => record.card);
 const modes = [...pairCounts, 'daily'] as const;
 type ModeKey = `${MatchMode}`;
 

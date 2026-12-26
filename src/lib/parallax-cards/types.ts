@@ -149,7 +149,6 @@ export interface CardPalette {
 
 export interface ParallaxCardItem {
   id: string;
-  printOnly?: boolean;
   /** First published cover URL, shared by subsequent printings and anthology copies. */
   collectionKey?: string;
   number: number;
@@ -282,8 +281,9 @@ export interface ParallaxCardViewerProps {
    * - 'vitrine'  : poised museum framing (~68% stage height, generous margin for tilt & backdrop)
    * - 'standard' : balanced standalone widget (~74% stage height)
    * - 'cinema'   : closer showcase framing (~78% stage height)
+   * - 'album'    : commanding print-album showcase (~84% stage height, no astrolabe compass)
    */
-  framing?: 'standard' | 'vitrine' | 'cinema';
+  framing?: 'standard' | 'vitrine' | 'cinema' | 'album';
   /** Optional vertical resting offset in world units so full-bleed stages optically center above bottom docks */
   centerOffsetY?: number;
   /** Enable smooth 3D camera dolly zoom (wheel, trackpad pinch, touch pinch, double-click & pan) */

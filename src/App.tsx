@@ -103,10 +103,6 @@ export default function App() {
 
   function navigate(change: Partial<Route>, replace = false) {
     const next = { ...route, ...change };
-    if (getEnrichedPack(next.pack).printOnly && (next.page === 'pack' || next.page === 'library')) {
-      if (change.pack) next.page = 'cards';
-      else next.pack = 'celestial';
-    }
     if (next.page !== 'vault') next.album = 'all';
     if (next.pack !== pack) {
       next.index = change.index ?? 0;

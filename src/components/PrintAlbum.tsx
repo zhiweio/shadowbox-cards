@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createInputController } from '@ui-sdk/react/input';
 import {
   ArrowLeft,
@@ -7,14 +7,29 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Compass,
   Expand,
+  Layers,
+  LoaderCircle,
   Moon,
+  Rotate3d,
+  ScanSearch,
   Search,
+  ShieldCheck,
+  Sparkles,
   Sun,
   ToggleIcon,
+  Type,
   X,
 } from './Icons';
-import { GlassButton, GlassScrollArea, GlassSurfaceProvider, GlassTabs } from '@/components/liquid-glass';
+import {
+  GlassButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassScrollArea,
+  GlassSurfaceProvider,
+  GlassTabs,
+} from '@/components/liquid-glass';
 import {
   GlassDialog,
   GlassDialogClose,
@@ -22,11 +37,42 @@ import {
   GlassDialogTitle,
 } from '@/components/liquid-glass/glass-dialog';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
+import {
+  GlassPopover,
+  GlassPopoverClose,
+  GlassPopoverContent,
+  GlassPopoverTitle,
+  GlassPopoverTrigger,
+} from '@/components/liquid-glass/glass-popover';
+import { foilOptions, foilSamples, getFinish } from '@/lib/foils';
+import { defaultParallaxFoley as foley } from '@/lib/parallax-cards/audio/packFoleySynth';
+import { useParallaxTilt } from '@/lib/parallax-cards/physics/useParallaxTilt';
+import {
+  FOIL_CRAFT_OPTIONS,
+  type CardFoilFinish,
+  type CardRenderMode,
+  type ParallaxCardItem,
+  type StudioThemeMode,
+} from '@/lib/parallax-cards/types';
 import { runThemeSweep, syncDocumentTheme } from '@/lib/themeSweep';
-import { MIYABI_ELEVEN_DECK } from '../lib/parallax-cards/presets/sevenPacksCatalog';
+import {
+  MIYABI_ELEVEN_DECK,
+  PARALLAX_PACK_CATALOG,
+  type ParallaxPackId,
+} from '../lib/parallax-cards/presets/sevenPacksCatalog';
 import { editions as printEditions } from '../lib/printIndex.json';
 import { CelestialSky } from './CelestialSky';
+import { SurfaceDialog } from './SurfaceDialog';
 import '../styles/prints.css';
+
+const ParallaxCardViewer = lazy(() =>
+  import('@/lib/parallax-cards/components/ParallaxCardViewer').then((m) => ({
+    default: m.ParallaxCardViewer,
+  })),
+);
+const SingleCardStage = lazy(() =>
+  import('./SingleCardStage').then((m) => ({ default: m.SingleCardStage })),
+);
 
 const miyabi = {
   id: 'miyabi',
@@ -71,6 +117,15 @@ const seriesOptions = [
   { value: 'character', label: '人物作品' },
   { value: 'swim', label: '泳装特典' },
 ];
+const previewModeOptions = [
+  { value: '3d' as const, label: '3D 闪卡', icon: <Sparkles /> },
+  { value: '2d' as const, label: '平面', icon: <Layers /> },
+];
+const faceOptions = [
+  { value: 'front' as const, label: '正面' },
+  { value: 'collector-back' as const, label: '典藏背' },
+  { value: 'closeup' as const, label: '特写背' },
+];
 
 const code = (e: Edition, i: number) =>
   'cards' in e ? e.cards[i].code : e.prefix + '-' + e.slots[i] + (e.rarities[i] === 'CHASE' ? '-EX' : '');
@@ -78,6 +133,45 @@ const asset = (e: Edition, i: number, channel: keyof typeof layerSources) =>
   'cards' in e
     ? e.cards[i][layerSources[channel]]
     : '/assets/v3-shadowbox/' + e.id + '/card_' + e.slots[i] + '_' + e.version + '_' + channel + '.webp';
+
+function cardFor(e: Edition, i: number): ParallaxCardItem {
+  if ('cards' in e) return e.cards[i];
+  const catalogPack = PARALLAX_PACK_CATALOG[e.id as ParallaxPackId];
+  if (catalogPack?.cards[i]) return catalogPack.cards[i];
+  const isChase = e.rarities[i] === 'CHASE';
+  return {
+    id: `${e.id}-${e.slots[i]}`,
+    number: Number(e.slots[i]),
+    code: code(e, i),
+    title: `${e.titles[i]} · ${e.titlesEn[i]}`,
+    subtitle: [e.name, e.media[i], e.titles[i]].join(' · '),
+    series: `${e.en} · ${e.slots[i]}`,
+    rarity: e.rarities[i] as ParallaxCardItem['rarity'],
+    isChase,
+    coverImageSrc: asset(e, i, 'full'),
+    backgroundImageSrc: asset(e, i, 'far'),
+    midgroundImageSrc: asset(e, i, 'mid'),
+    foregroundImageSrc: asset(e, i, 'near'),
+    extremeForegroundImageSrc: asset(e, i, 'fore'),
+    lineartImageSrc: asset(e, i, 'lineart'),
+    typographyImageSrc: asset(e, i, 'text'),
+    parallaxDepth: 2.25,
+    foregroundFit: 'exact',
+    fxProfile: isChase ? 'star-prism' : 'golden-foil',
+    foilFinish: isChase ? 'chase-engraved' : 'prism',
+    closeupCrop: { cx: 0.5, cy: 0.24, span: 0.38 },
+    palette: {
+      bgTop: '#edf3ff',
+      bgMid: '#deebff',
+      bgBottom: '#17335b',
+      ink: '#17243c',
+      accent: '#f0c46c',
+      accentSecondary: '#9be2ff',
+      foilTint: (i * 0.9) % 6.28,
+      foilWeight: isChase ? 1.04 : 0.86,
+    },
+  };
+}
 
 function initialSelection() {
   const params = new URLSearchParams(location.search);
@@ -89,6 +183,15 @@ function initialSelection() {
     return { edition: e, index: e.slots.indexOf('13'), swim: true };
   const front = !key && !params.has('pack') ? e.slots.indexOf('16') : index;
   return { edition: e, index: Math.max(0, front), swim: false };
+}
+
+function initialViewState(): { plate: Plate; holo3d: boolean } {
+  const params = new URLSearchParams(location.search);
+  const requestedPlate = params.get('plate') as Plate | null;
+  if (requestedPlate && plates.some(([id]) => id === requestedPlate)) {
+    return { plate: requestedPlate, holo3d: requestedPlate === 'print' && params.get('mode') !== '2d' };
+  }
+  return { plate: 'print', holo3d: params.get('mode') !== '2d' };
 }
 
 function initialQuery() {
@@ -126,7 +229,7 @@ function usePrintTheme() {
       return false;
     }
   });
-  const theme = dark ? 'obsidian' : 'gallery';
+  const theme: StudioThemeMode = dark ? 'obsidian' : 'gallery';
   useEffect(() => {
     syncDocumentTheme(dark);
   }, [dark]);
@@ -161,9 +264,46 @@ function matchingPrint(edition: Edition, needle: string) {
 
 export default function PrintAlbum() {
   const [{ edition, index, swim }, select] = useState(initialSelection);
-  const prints = swim ? swimPrints : edition.slots.map((_, i) => ({ edition, index: i }));
+  const prints = useMemo(
+    () => (swim ? swimPrints : edition.slots.map((_, i) => ({ edition, index: i }))),
+    [edition, swim],
+  );
   const position = swim ? prints.findIndex((p) => p.edition.id === edition.id) : index;
-  const [plate, setPlate] = useState<Plate>('print');
+  const activeCard = useMemo(() => cardFor(edition, index), [edition, index]);
+  const currentDeck = useMemo(
+    () => prints.map((item) => cardFor(item.edition, item.index)),
+    [prints],
+  );
+
+  const initialView = useMemo(initialViewState, []);
+  const [plate, setPlate] = useState<Plate>(initialView.plate);
+  const [holo3d, setHolo3d] = useState(initialView.holo3d);
+  const [flipped, setFlipped] = useState(false);
+  const [backMode, setBackMode] = useState<'collector-back' | 'closeup'>('collector-back');
+  const [loupe, setLoupe] = useState(false);
+  const [encased, setEncased] = useState(false);
+  const [showTypography, setShowTypography] = useState(true);
+  const [foilOverride, setFoilOverride] = useState<CardFoilFinish | null>(() => getFinish(activeCard));
+  const [foilOpen, setFoilOpen] = useState(false);
+  const [flatPreview, setFlatPreview] = useState(false);
+  const [fullscreen3d, setFullscreen3d] = useState(false);
+  const [gyroEnabled, setGyroEnabled] = useState(false);
+  const { gyroSupported, requestGyroPermission } = useParallaxTilt({ enabled: false });
+  const showGyro =
+    gyroSupported &&
+    typeof window !== 'undefined' &&
+    window.matchMedia('(pointer: coarse)').matches;
+
+  const [soundMuted] = useState(() => {
+    try {
+      const muted = localStorage.getItem('shadowbox.muted') === 'true';
+      foley.setMuted(muted);
+      return muted;
+    } catch {
+      return false;
+    }
+  });
+
   const [query, search] = useState(initialQuery);
   const [collection, filter] = useState('');
   const [pickerOpen, setPickerOpen] = useState(() => !!initialQuery());
@@ -183,6 +323,12 @@ export default function PrintAlbum() {
     )
     .sort((a, b) => Number(exact(b)) - Number(exact(a)));
 
+  const is3D = plate === 'print' && holo3d;
+  const activeFoilId = foilOverride ?? activeCard.foilFinish ?? (activeCard.isChase ? 'chase-engraved' : 'enamel');
+  const activeFoilLabel =
+    FOIL_CRAFT_OPTIONS.find((item) => item.id === activeFoilId)?.label ?? '原卡工艺';
+  const activePlateLabel = plates.find(([id]) => id === plate)?.[1] ?? '平面';
+
   const plateOptions = useMemo(() => plates.map(([id, label]) => ({ value: id as Plate, label })), []);
 
   const collectionOptions = useMemo(
@@ -190,10 +336,19 @@ export default function PrintAlbum() {
     [],
   );
 
+  // Sync per-card interactive state cleanly when switching cards
+  useEffect(() => {
+    setFlipped(false);
+    setLoupe(false);
+    setFoilOverride(getFinish(activeCard));
+    setFoilOpen(false);
+  }, [activeCard]);
+
   function choose(next: Edition) {
     const match = matchingPrint(next, needle);
     select({ edition: next, index: Math.max(0, match), swim: swimSearch.has(needle) });
     setPlate('print');
+    setHolo3d(true);
     setPickerOpen(false);
     scroll.current?.scrollTo(0, 0);
   }
@@ -207,10 +362,64 @@ export default function PrintAlbum() {
       const count = previous.edition.slots.length;
       return { ...previous, index: (previous.index + delta + count) % count };
     });
+    if (!soundMuted) foley.playCardSwipe(0.42, Math.sign(delta) * 0.3);
   }
 
   function showCard() {
     if (window.matchMedia('(max-width: 900px)').matches) scroll.current?.scrollTo(0, 0);
+  }
+
+  function enter3D() {
+    setPlate('print');
+    setHolo3d(true);
+    if (!soundMuted) foley.playInspectPop();
+  }
+
+  function enterFlat() {
+    setHolo3d(false);
+    setLoupe(false);
+    setFoilOpen(false);
+    if (!soundMuted) foley.playDropBack();
+  }
+
+  function toggleFlip() {
+    setFlipped((v) => !v);
+    if (!soundMuted) foley.playInspectPop();
+  }
+
+  function toggleLoupe() {
+    setLoupe((v) => !v);
+    if (!soundMuted) foley.playInspectPop();
+  }
+
+  function toggleEncased() {
+    setEncased((v) => !v);
+    if (!soundMuted) foley.playSlabLock();
+  }
+
+  function toggleTypography() {
+    setShowTypography((v) => !v);
+    if (flipped) setFlipped(false);
+    if (!soundMuted) foley.playInspectPop();
+  }
+
+  async function toggleGyro() {
+    const enable = !gyroEnabled && (await requestGyroPermission());
+    setGyroEnabled(enable);
+    if (!soundMuted) foley.playInspectPop();
+  }
+
+  function openFullscreen3D() {
+    setFoilOpen(false);
+    setFullscreen3d(true);
+    if (!soundMuted) foley.playInspectPop();
+  }
+
+  function selectDeckCard(nextCard: ParallaxCardItem) {
+    const pos = currentDeck.findIndex((item) => item.id === nextCard.id);
+    if (pos < 0) return;
+    const target = prints[pos];
+    select({ edition: target.edition, index: target.index, swim });
   }
 
   useEffect(() => {
@@ -234,17 +443,34 @@ export default function PrintAlbum() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (pickerOpen || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (pickerOpen || fullscreen3d || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey)
+        return;
+      if (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable]')) return;
       if (e.target instanceof Element && e.target.closest('[role="radiogroup"]') && e.key.startsWith('Arrow'))
         return;
+      const key = e.key.toLowerCase();
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') move(e.key === 'ArrowRight' ? 1 : -1);
-      else if (e.key === '/' && !zoom.current?.open) setPickerOpen(true);
+      else if (key === '/' && !zoom.current?.open) setPickerOpen(true);
+      else if (key === '2' || key === '3') {
+        if (zoom.current?.open) {
+          zoom.current.close();
+          setPlate('print');
+          setHolo3d(true);
+          openFullscreen3D();
+        } else if (is3D) {
+          enterFlat();
+        } else {
+          enter3D();
+        }
+      } else if (is3D && !e.repeat && key === 'f') toggleFlip();
+      else if (is3D && !e.repeat && key === 'l') toggleLoupe();
+      else if (is3D && !e.repeat && key === 'x') toggleTypography();
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pickerOpen]);
+  }, [pickerOpen, fullscreen3d, is3D, flipped, soundMuted]);
 
   const prev = (
     <GlassButton size="md" className="w-10 !px-0" aria-label="上一张" onClick={() => move(-1)}>
@@ -265,6 +491,13 @@ export default function PrintAlbum() {
       </small>
     </span>
   );
+  const stageHint = is3D
+    ? loupe
+      ? '移动 2.38× 放大镜细赏金线与微蚀刻'
+      : flatPreview
+        ? '平面镀膜预览 · 拖动微倾，点击翻面'
+        : '悬停全息视差 · 拖动 3D 旋转 · 轻点翻面'
+    : `当前为${activePlateLabel}图层 · 点击上方「3D 闪卡」开启全息视差`;
 
   return (
     <GlassSurfaceProvider surface="hybrid">
@@ -299,42 +532,220 @@ export default function PrintAlbum() {
 
           <main className="print-layout">
             <div className="print-focus">
-              <button
-                className="print-open"
-                aria-label="放大卡片"
-                onPointerDown={(e) => {
-                  touch.current =
-                    e.pointerType === 'touch' && e.isPrimary
-                      ? { x: e.clientX, y: e.clientY, swiped: false }
-                      : null;
-                }}
-                onPointerCancel={() => {
-                  touch.current = null;
-                }}
-                onPointerUp={(e) => {
-                  const start = touch.current;
-                  if (!start) return;
-                  const dx = e.clientX - start.x;
-                  if (Math.abs(dx) > Math.max(36, Math.abs(e.clientY - start.y) * 1.5)) {
-                    start.swiped = true;
-                    move(-Math.sign(dx));
-                  }
-                }}
-                onClick={(e) => {
-                  if (e.detail === 0 || !touch.current?.swiped) zoom.current?.showModal();
-                  touch.current = null;
-                }}
-              >
-                {subject}
-                <span className="print-expand-badge" aria-hidden="true">
-                  <Expand size={18} />
-                </span>
-              </button>
+              <div className="print-stage-frame" data-mode={is3D ? '3d' : 'flat'}>
+                {is3D ? (
+                  <div className="print-stage-3d" data-loupe={loupe} data-encased={encased}>
+                    {!fullscreen3d ? (
+                      <Suspense fallback={<Print edition={edition} index={index} plate="print" />}>
+                        <ParallaxCardViewer
+                          card={activeCard}
+                          deckSize={prints.length}
+                          studioTheme={theme}
+                          renderMode="3d"
+                          showTypography={showTypography}
+                          foilOverride={foilOverride}
+                          flipped={flipped}
+                          onFlippedChange={setFlipped}
+                          backMode={backMode}
+                          encased={encased}
+                          loupeEnabled={loupe}
+                          framing="album"
+                          centerOffsetY={0.02}
+                          enableZoom={false}
+                          soundEnabled={!soundMuted}
+                          gyroEnabled={gyroEnabled}
+                          onFlatPreviewChange={setFlatPreview}
+                        />
+                      </Suspense>
+                    ) : (
+                      <Print edition={edition} index={index} plate="print" />
+                    )}
+                    <div className="print-stage-overlay">
+                      <GlassButton
+                        size="sm"
+                        className="print-expand-glass w-9 !px-0"
+                        aria-label="全屏精赏 3D 闪卡"
+                        title="全屏精赏（支持缩放、平移与镀膜工坊）"
+                        onClick={openFullscreen3D}
+                      >
+                        <Expand size={16} />
+                      </GlassButton>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="print-open"
+                    aria-label="放大卡片"
+                    onPointerDown={(e) => {
+                      touch.current =
+                        e.pointerType === 'touch' && e.isPrimary
+                          ? { x: e.clientX, y: e.clientY, swiped: false }
+                          : null;
+                    }}
+                    onPointerCancel={() => {
+                      touch.current = null;
+                    }}
+                    onPointerUp={(e) => {
+                      const start = touch.current;
+                      if (!start) return;
+                      const dx = e.clientX - start.x;
+                      if (Math.abs(dx) > Math.max(36, Math.abs(e.clientY - start.y) * 1.5)) {
+                        start.swiped = true;
+                        move(-Math.sign(dx));
+                      }
+                    }}
+                    onClick={(e) => {
+                      if (e.detail === 0 || !touch.current?.swiped) zoom.current?.showModal();
+                      touch.current = null;
+                    }}
+                  >
+                    {subject}
+                    <span className="print-expand-badge" aria-hidden="true">
+                      <Expand size={18} />
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              <div className="print-holo-bar">
+                <GlassTabs<'3d' | '2d'>
+                  aria-label="卡片预览模式"
+                  size="sm"
+                  value={is3D ? '3d' : '2d'}
+                  onValueChange={(mode) => {
+                    if (mode === '3d') enter3D();
+                    else enterFlat();
+                  }}
+                  options={previewModeOptions}
+                  highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+                />
+
+                {is3D && (
+                  <div className="print-holo-actions">
+                    <GlassPopover open={foilOpen} onOpenChange={setFoilOpen} from="top" tempo="quick">
+                      <GlassPopoverTrigger
+                        aria-label={'切换镀膜工艺，当前为' + activeFoilLabel}
+                        title={'切换 11 种全息镀膜工艺（当前：' + activeFoilLabel + '）'}
+                        className={`print-foil-trigger !h-9 !gap-1.5 !px-3 !text-xs !font-semibold ${
+                          foilOverride ? 'glass-pill-active' : ''
+                        }`}
+                      >
+                        <Sparkles size={14} />
+                        <span>{activeFoilLabel}</span>
+                      </GlassPopoverTrigger>
+                      <GlassPopoverContent
+                        over="edge"
+                        side="bottom"
+                        align="center"
+                        className="print-foil-popover w-[min(21.5rem,calc(100vw-1.5rem))] !p-3.5"
+                      >
+                        <div className="print-foil-head">
+                          <GlassPopoverTitle className="!text-sm">全息镀膜与观赏面</GlassPopoverTitle>
+                          <span className="print-foil-current">{activeFoilLabel}</span>
+                          <GlassPopoverClose
+                            aria-label="关闭工艺面板"
+                            className="!h-7 !w-7 shrink-0 !p-0"
+                          >
+                            <X size={14} />
+                          </GlassPopoverClose>
+                        </div>
+                        <GlassTabs<'front' | 'collector-back' | 'closeup'>
+                          aria-label="观赏面"
+                          size="sm"
+                          className="w-full"
+                          value={flipped ? backMode : 'front'}
+                          onValueChange={(face) => {
+                            if (face !== 'front') setBackMode(face);
+                            if ((face === 'front') === flipped) toggleFlip();
+                          }}
+                          options={faceOptions}
+                          highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+                        />
+                        <div role="group" aria-label="镀膜工艺" className="print-foil-grid glass-scroll">
+                          {foilOptions.map((option) => (
+                            <button
+                              type="button"
+                              key={option.id ?? 'original'}
+                              aria-pressed={foilOverride === option.id}
+                              onClick={() => {
+                                setFoilOverride(option.id);
+                                if (flipped && backMode === 'collector-back') setFlipped(false);
+                                if (!soundMuted) foley.playInspectPop();
+                              }}
+                            >
+                              <i
+                                aria-hidden="true"
+                                style={{ background: option.id ? foilSamples[option.id] : undefined }}
+                              >
+                                {!option.id && <img src={activeCard.coverImageSrc} alt="" />}
+                              </i>
+                              <span>{option.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </GlassPopoverContent>
+                    </GlassPopover>
+
+                    <GlassButtonGroup aria-label="3D 闪卡工具" size="sm" className="print-holo-tools !p-1">
+                      <GlassButtonGroupItem
+                        aria-label={flipped ? '翻回正面' : '翻看卡背'}
+                        aria-pressed={flipped}
+                        title={flipped ? '翻回正面 (F)' : '翻看卡背 (F)'}
+                        className={`px-0 ${flipped ? 'glass-pill-active' : ''}`}
+                        onClick={toggleFlip}
+                      >
+                        <Rotate3d />
+                      </GlassButtonGroupItem>
+                      <GlassButtonGroupItem
+                        aria-label={loupe ? '关闭放大镜' : '2.38× 放大镜'}
+                        aria-pressed={loupe}
+                        title="2.38× 光学放大镜 (L)"
+                        className={`px-0 ${loupe ? 'glass-pill-active' : ''}`}
+                        onClick={toggleLoupe}
+                      >
+                        <ScanSearch />
+                      </GlassButtonGroupItem>
+                      <GlassButtonGroupItem
+                        aria-label={showTypography ? '隐藏表层铭文' : '显示表层铭文'}
+                        aria-pressed={showTypography}
+                        title="切换表层铭文 (X)"
+                        className={`px-0 ${showTypography ? 'glass-pill-active' : ''}`}
+                        onClick={toggleTypography}
+                      >
+                        <Type />
+                      </GlassButtonGroupItem>
+                      <GlassButtonGroupItem
+                        aria-label={encased ? '取出评级壳' : '装入评级壳'}
+                        aria-pressed={encased}
+                        title={encased ? '取出评级壳' : '装入 3D 评级壳'}
+                        className={`px-0 ${encased ? 'glass-pill-active' : ''}`}
+                        onClick={toggleEncased}
+                      >
+                        <ShieldCheck />
+                      </GlassButtonGroupItem>
+                      {showGyro && (
+                        <GlassButtonGroupItem
+                          aria-label={gyroEnabled ? '关闭陀螺仪' : '开启陀螺仪全息视差'}
+                          aria-pressed={gyroEnabled}
+                          title="陀螺仪视差"
+                          className={`px-0 ${gyroEnabled ? 'glass-pill-active' : ''}`}
+                          onClick={toggleGyro}
+                        >
+                          <Compass />
+                        </GlassButtonGroupItem>
+                      )}
+                    </GlassButtonGroup>
+                  </div>
+                )}
+              </div>
+
               <div className="print-step" aria-live="polite">
                 {prev}
                 {caption}
                 {next}
               </div>
+              <p className="print-stage-hint">{stageHint}</p>
             </div>
 
             <section className="print-series" aria-label="人物图册">
@@ -349,9 +760,14 @@ export default function PrintAlbum() {
                 </div>
                 <div className="print-heading-actions">
                   <b>{edition.rarities[index]}</b>
-                  <a className="print-link" href={'/?view=cards&pack=' + edition.id + '&card=' + code(edition, index)}>
-                    主展厅 <ArrowUpRight size={15} />
-                  </a>
+                  <div className="print-heading-links">
+                    <a className="print-link" href={'/?view=pack&pack=' + (swim ? 'swim' : edition.id)}>
+                      拆包 <ArrowUpRight size={15} />
+                    </a>
+                    <a className="print-link" href={'/?view=cards&pack=' + (swim ? 'swim' : edition.id) + '&card=' + code(edition, index)}>
+                      主展厅 <ArrowUpRight size={15} />
+                    </a>
+                  </div>
                 </div>
               </div>
 
@@ -396,6 +812,12 @@ export default function PrintAlbum() {
                   value={plate}
                   onValueChange={(nextPlate) => {
                     setPlate(nextPlate);
+                    if (nextPlate === 'print') {
+                      setHolo3d(true);
+                    } else {
+                      setLoupe(false);
+                      setFoilOpen(false);
+                    }
                     showCard();
                   }}
                   options={plateOptions}
@@ -482,6 +904,48 @@ export default function PrintAlbum() {
           </GlassDialogContent>
         </GlassDialog>
 
+        {fullscreen3d && (
+          <SurfaceDialog
+            className="inspection-dialog"
+            label={'精赏 ' + edition.name + ' · ' + edition.titles[index]}
+            onDismiss={() => {
+              setFullscreen3d(false);
+              if (!soundMuted) foley.playDropBack();
+            }}
+          >
+            <Suspense fallback={<div className="sky-loading" role="status"><LoaderCircle size={28} />正在展开 3D 闪卡</div>}>
+              <SingleCardStage
+                card={activeCard}
+                deck={currentDeck}
+                studioTheme={theme}
+                renderMode={holo3d ? '3d' : '2d'}
+                showTypography={showTypography}
+                soundMuted={soundMuted}
+                gyroEnabled={gyroEnabled}
+                encased={encased}
+                flipped={flipped}
+                loupeEnabled={loupe}
+                foilOverride={foilOverride}
+                backMode={backMode}
+                presentation="modal"
+                showLayersLink={false}
+                onEncasedChange={setEncased}
+                onFlippedChange={setFlipped}
+                onLoupeChange={setLoupe}
+                onFoilChange={setFoilOverride}
+                onBackModeChange={setBackMode}
+                onRenderModeChange={(mode: CardRenderMode) => setHolo3d(mode === '3d')}
+                onTypographyChange={setShowTypography}
+                onSelectCard={selectDeckCard}
+                onClose={() => {
+                  setFullscreen3d(false);
+                  if (!soundMuted) foley.playDropBack();
+                }}
+              />
+            </Suspense>
+          </SurfaceDialog>
+        )}
+
         <dialog
           ref={zoom}
           className="print-zoom"
@@ -491,6 +955,21 @@ export default function PrintAlbum() {
           }}
         >
           <div className="print-close-slot">
+            <GlassButton
+              size="md"
+              material="tinted"
+              className="bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
+              icon={<Sparkles />}
+              iconPosition="start"
+              onClick={() => {
+                zoom.current?.close();
+                setPlate('print');
+                setHolo3d(true);
+                openFullscreen3D();
+              }}
+            >
+              切换 3D 闪卡
+            </GlassButton>
             <GlassButton
               size="md"
               className="w-10 !px-0"

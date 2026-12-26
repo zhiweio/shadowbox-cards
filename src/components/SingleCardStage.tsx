@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  ChevronLeft, ChevronRight, Rotate3d, Heart, Minus, Plus, ScanSearch,
-  ShieldCheck, Sliders, X,
+  ChevronLeft, ChevronRight, Rotate3d, Heart, Layers, Minus, Plus, ScanSearch,
+  ShieldCheck, Sliders, Sparkles, X,
 } from './Icons';
 import {
   GlassButton,
@@ -14,10 +14,12 @@ import {
 import { Switch } from '@/components/liquid-glass/controls/Switch';
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import { cardKey, useCollection } from '@/lib/collection';
+import { characterFor } from '@/lib/editions';
 import { foilOptions, foilSamples } from '@/lib/foils';
 import { defaultParallaxFoley } from '@/lib/parallax-cards/audio/packFoleySynth';
 import { ParallaxCardViewer } from '@/lib/parallax-cards/components/ParallaxCardViewer';
 import {
+  FOIL_CRAFT_OPTIONS,
   type CardFoilFinish,
   type CardRenderMode,
   type ParallaxCardItem,
@@ -30,6 +32,10 @@ import './SingleCardStage.css';
 const MIN_ZOOM = 0.55;
 const MAX_ZOOM = 2.6;
 const COMPACT_INSPECT_QUERY = '(max-width: 820px), (max-height: 520px) and (orientation: landscape)';
+const RENDER_MODE_OPTIONS = [
+  { value: '3d' as CardRenderMode, label: '3D 闪卡', icon: <Sparkles /> },
+  { value: '2d' as CardRenderMode, label: '2D', icon: <Layers /> },
+];
 
 function useCompactInspect() {
   return useSyncExternalStore(
@@ -58,6 +64,7 @@ export interface SingleCardStageProps {
   backMode: 'collector-back' | 'closeup';
   presentation?: 'embedded' | 'modal';
   hideChrome?: boolean;
+  showLayersLink?: boolean;
   onEncasedChange: (v: boolean) => void;
   onFlippedChange: (v: boolean) => void;
   onLoupeChange: (v: boolean) => void;
@@ -73,6 +80,7 @@ export interface SingleCardStageProps {
 export function SingleCardStage({
   card, deck, studioTheme, renderMode, showTypography, soundMuted, gyroEnabled, encased,
   flipped, loupeEnabled, foilOverride, backMode, presentation = 'embedded', hideChrome = false,
+  showLayersLink = true,
   onEncasedChange, onFlippedChange, onLoupeChange, onFoilChange, onBackModeChange,
   onRenderModeChange, onTypographyChange, onSelectCard, onBackToGrid, onClose,
 }: SingleCardStageProps) {
@@ -99,6 +107,13 @@ export function SingleCardStage({
   const accentHex = dark ? '#ffcf58' : '#2462eb';
   const barSize = compact ? 'md' : 'lg';
   const iconSquare = compact ? 'w-10 !px-0' : 'w-12 !px-0';
+  const is3D = renderMode === '3d';
+  const activeFoilId = foilOverride ?? card.foilFinish ?? (card.isChase ? 'chase-engraved' : 'enamel');
+  const activeFoilLabel = FOIL_CRAFT_OPTIONS.find(option => option.id === activeFoilId)?.label;
+  const characterId = characterFor(card).id;
+  const layersHref = showLayersLink && presentation === 'modal' && characterId
+    ? `/?view=prints&pack=${characterId}&card=${card.code}&theme=${studioTheme}`
+    : undefined;
 
   useLayoutEffect(() => { setZoom(1); }, [card.id]);
   useLayoutEffect(() => {
@@ -153,6 +168,15 @@ export function SingleCardStage({
     if (!soundMuted) defaultParallaxFoley.playSlabLock();
   }
 
+  function changeRenderMode(next: CardRenderMode) {
+    if (next === renderMode) return;
+    onRenderModeChange(next);
+    if (!soundMuted) {
+      if (next === '3d') defaultParallaxFoley.playInspectPop();
+      else defaultParallaxFoley.playDropBack();
+    }
+  }
+
   function onKey(event: KeyboardEvent) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
       event.isComposing || (event.target as HTMLElement).matches('input, select, textarea, [contenteditable]')) return;
@@ -168,6 +192,8 @@ export function SingleCardStage({
     else if (key === '+' || key === '=') applyZoom(zoom * 1.22);
     else if (key === '-' || key === '_') applyZoom(zoom / 1.22);
     else if (key === '0') applyZoom(1);
+    else if (!event.repeat && key === '2') changeRenderMode(is3D ? '2d' : '3d');
+    else if (!event.repeat && key === '3') changeRenderMode('3d');
     else if (!event.repeat && key === 'f') toggleFlip();
     else if (!event.repeat && key === 'l') toggleLoupe();
     else if (!event.repeat && key === 'x') onTypographyChange(!showTypography);
@@ -185,10 +211,11 @@ export function SingleCardStage({
   });
 
   const hint = loupeEnabled
-    ? '移动放大镜查看细节'
+    ? '移动 2.38× 放大镜细赏金线与微蚀刻'
     : zoomed ? '拖动平移，双击还原'
-      : renderMode === '2d' ? '轻点翻面，双击放大'
-        : '拖动旋转，轻点翻面，双击放大';
+      : !is3D ? '当前为 2D 平面 · 点击下方「3D 闪卡」开启全息视差'
+        : flatPreview ? '平面镀膜预览 · 拖动微倾，轻点翻面，双击放大'
+          : '悬停全息视差 · 拖动 3D 旋转 · 轻点翻面 · 双击放大';
 
   return (
     <section
@@ -207,10 +234,25 @@ export function SingleCardStage({
             <p>
               <b>{card.rarity}</b>
               <span>{card.code}</span>
+              {is3D && activeFoilLabel && <span>{activeFoilLabel}</span>}
               {multi && <span>{current + 1} / {deck.length}</span>}
             </p>
           </div>
           <div className="inspection-head-actions">
+            {layersHref && (
+              <GlassButton
+                asChild
+                size={barSize}
+                className={compact ? iconSquare : undefined}
+                aria-label="在人物图册查看分层"
+                title="在人物图册查看 7 层印刷拆分"
+              >
+                <a href={layersHref}>
+                  <Layers />
+                  {!compact && <span>图层</span>}
+                </a>
+              </GlassButton>
+            )}
             <GlassButton
               size={barSize}
               className={`${iconSquare} ${favorite ? 'glass-heart-active' : ''}`}
@@ -275,6 +317,18 @@ export function SingleCardStage({
             </div>
           )}
 
+          {!compact && (
+            <GlassTabs<CardRenderMode>
+              aria-label="切换 3D 全息闪卡或 2D 平面"
+              size={barSize}
+              value={renderMode}
+              onValueChange={changeRenderMode}
+              options={RENDER_MODE_OPTIONS}
+              className="inspection-mode-tabs"
+              highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+            />
+          )}
+
           <GlassButtonGroup aria-label="精赏工具" size={barSize} className="inspection-tools-group">
             <GlassButtonGroup aria-label="光学缩放" size={barSize}>
               <GlassButtonGroupItem
@@ -326,6 +380,18 @@ export function SingleCardStage({
             </GlassButtonGroup>
 
             <GlassButtonGroup aria-label="检视操作" size={barSize}>
+              {compact && (
+                <GlassButtonGroupItem
+                  onClick={() => changeRenderMode(is3D ? '2d' : '3d')}
+                  aria-pressed={is3D}
+                  aria-label={is3D ? '3D 闪卡中，切换 2D 平面' : '2D 平面中，切换 3D 闪卡'}
+                  title={is3D ? '切换 2D 平面 (2)' : '切换 3D 闪卡 (2)'}
+                  className={`!px-2 !gap-1 ${is3D ? 'glass-pill-active' : ''}`}
+                >
+                  {is3D ? <Sparkles /> : <Layers />}
+                  <span className="text-xs font-bold">{is3D ? '3D' : '2D'}</span>
+                </GlassButtonGroupItem>
+              )}
               <GlassButtonGroupItem
                 onClick={toggleFlip}
                 aria-pressed={flipped}
@@ -424,10 +490,10 @@ export function SingleCardStage({
               size="sm"
               className="w-full"
               value={renderMode}
-              onValueChange={onRenderModeChange}
+              onValueChange={changeRenderMode}
               options={[
-                { value: '3d', label: flatPreview ? '镀膜预览' : '3D 景箱' },
-                { value: '2d', label: '2D 原画' },
+                { value: '3d', label: flatPreview ? '镀膜预览' : '3D 全息闪卡' },
+                { value: '2d', label: '2D 平面' },
               ]}
               highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
             />

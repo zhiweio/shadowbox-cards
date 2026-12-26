@@ -12,7 +12,7 @@ import {
   GlassMenuRadioItem,
   GlassMenuTrigger,
 } from '@/components/liquid-glass/glass-menu';
-import { cardKey, collectCard, useCollection } from '@/lib/collection';
+import { cardKey, useCollection } from '@/lib/collection';
 import { editionName, matchEditions, searchPacks } from '@/lib/editions';
 import type { AlbumFilter } from '@/lib/navigation';
 import {
@@ -115,9 +115,9 @@ function AlbumPack({ pack, current, count, preview, open }: {
           {complete ? '已集齐' : `${count} / ${pack.cards.length} 张`}
         </span>
       </button>
-      <GlassButton size="sm" icon={pack.printOnly ? <BookOpen /> : <Package />} iconPosition="start"
-        className="album-open" onClick={pack.printOnly ? preview : open} aria-label={`${pack.printOnly ? '欣赏' : '拆包'} ${name}`}>
-        {pack.printOnly ? '欣赏' : '拆包'}
+      <GlassButton size="sm" icon={<Package />} iconPosition="start"
+        className="album-open" onClick={open} aria-label={`拆包 ${name}`}>
+        拆包
       </GlassButton>
     </article>
   );
@@ -151,10 +151,7 @@ export function VaultArchiveView({
   const recentWishes = [...favorites].filter(key => masters.has(key)).reverse();
   const wish = recentWishes.find(key => !owned.has(key));
   const wishPack = wish ? masters.get(wish)?.packId : undefined;
-  const suggested = [selected?.id, wishPack, activePackId, ...incomplete.map(pack => pack.id)]
-    .find(id => id && !getEnrichedPack(id).printOnly) ?? 'celestial';
-  const focusPrint = selected?.printOnly ? selected.id :
-    mode === 'favorites' && wishPack && getEnrichedPack(wishPack).printOnly ? wishPack : undefined;
+  const suggested = selected?.id ?? wishPack ?? incomplete.find(pack => pack.id === activePackId)?.id ?? incomplete[0]?.id ?? activePackId;
 
   const packSelectOptions = useMemo(
     () => [
@@ -219,19 +216,18 @@ export function VaultArchiveView({
           </div>
           <p className="album-hint">
             {obtained.length === total ? '全卡收集达成' :
-              focusPrint ? '打开卡面可直接收入卡册' :
-              opened ? `已拆 ${opened} 包` : '点亮爱心，收藏喜欢的作品'}
+              opened ? `已拆 ${opened} 包` : '拆开卡包，点亮喜欢的心愿卡'}
           </p>
           <GlassButton
             size="lg"
             material="tinted"
             className="album-cta bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
-            icon={focusPrint ? <BookOpen /> : <Package />}
+            icon={<Package />}
             iconPosition="start"
-            onClick={() => focusPrint ? onOpenPackInShowcase(focusPrint) : onOpenPackToUnpack(suggested)}
-            title={focusPrint ? '查看 ' + editionName(focusPrint) : `拆包 ${editionName(suggested)}`}
+            onClick={() => onOpenPackToUnpack(suggested)}
+            title={`拆包 ${editionName(suggested)}`}
           >
-            {focusPrint ? '去展厅' : '去拆包'}
+            去拆包
           </GlassButton>
         </header>
         {!persistent && <p role="status" className="album-persist-warn">浏览器无法保存进度，关闭页面后本次收集记录会丢失。</p>}
@@ -341,7 +337,7 @@ export function VaultArchiveView({
             {noWishes ? <Heart /> : noCards ? <Layers /> : <Search />}
             <h2>{noWishes ? '还没有心愿卡' : noCards ? '还没获得卡牌' : '没有匹配的结果'}</h2>
             <p>{noWishes ? '点亮卡旁的爱心，就能在这里找到它。' :
-              noCards ? '在展厅收入喜欢的作品，或拆开卡包。' : '换个关键词，或清除筛选再试试。'}</p>
+              noCards ? '拆开卡包或完成翻牌挑战，收集喜欢的卡牌。' : '换个关键词，或清除筛选再试试。'}</p>
             <GlassButton
               size="md"
               className="mt-3"
@@ -380,19 +376,19 @@ export function VaultArchiveView({
                   </button>
                   <button type="button" className="album-heart" aria-pressed={liked}
                     aria-label={`${liked ? '移出心愿' : '加入心愿'} ${title}`}
-                    title={liked ? '移出心愿' : card.printOnly ? '加入心愿' : '加入心愿，提高抽中机会'} onClick={() => toggleFavorite(card)}>
+                    title={liked ? '移出心愿' : '加入心愿，提高抽中机会'} onClick={() => toggleFavorite(card)}>
                     <Heart size={19} variant="solid-tint" />
                   </button>
                   {mode === 'favorites' && !hasCard && (
                     <GlassButton
                       size="sm"
-                      icon={card.printOnly ? <BookOpen /> : <Package />}
+                      icon={<Package />}
                       iconPosition="start"
                       className="album-open mt-3"
-                      onClick={() => card.printOnly ? collectCard(card) : onOpenPackToUnpack(sourcePackId)}
-                      aria-label={card.printOnly ? '收入卡册 ' + title : `去拆 ${editionName(sourcePackId)}，抽取 ${title}`}
+                      onClick={() => onOpenPackToUnpack(sourcePackId)}
+                      aria-label={`去拆 ${editionName(sourcePackId)}，抽取 ${title}`}
                     >
-                      {card.printOnly ? '收入卡册' : '去拆包'}
+                      去拆包
                     </GlassButton>
                   )}
                 </article>

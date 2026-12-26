@@ -56,7 +56,6 @@ export const PARALLAX_PACK_IDS: readonly ParallaxPackId[] = [
 export interface ParallaxBoosterPackEntry {
   id: ParallaxPackId;
   group: 'theme' | 'character';
-  printOnly?: boolean;
   name: string;
   shortLabel: string;
   subtitle: string;
@@ -3657,12 +3656,22 @@ export const PARALLAX_PACK_CATALOG: Record<ParallaxPackId, ParallaxBoosterPackEn
   swim: {
     id: 'swim',
     group: 'theme',
-    printOnly: true,
     name: '泳装特典',
     shortLabel: '泳装特典',
     subtitle: '从珊瑚红假日到蒲公英休假日，27 位角色的海边故事',
-    cards: summerPrints.map(card => ({ ...card, printOnly: true })),
-    theme: { coverCardIndex: 0, coverEditions: [0, 1, 2], seriesCode: 'SUMMER' },
+    cards: summerPrints,
+    theme: {
+      coverCardIndex: 0,
+      coverEditions: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      seriesCode: 'SUMMER COLLECTION · 27 EDITIONS',
+      accentRose: '#24a0dc',
+      inkColor: '#0b1b21',
+      slabSeriesLabel: 'SUMMER COLLECTION',
+      sealBadge: 'SUMMER',
+      hankoChar: '夏',
+      cnSeriesLabel: '盛 夏 特 典',
+      defaultRipVfx: 'vortex',
+    },
   },
   celestial: {
     id: 'celestial',

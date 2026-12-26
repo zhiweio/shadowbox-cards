@@ -5,7 +5,10 @@
   }
   .print-scroll { position: relative; height: 100%; overflow: hidden auto; overscroll-behavior: contain; }
   .print-app :where(button, a) { cursor: pointer; color: inherit; text-decoration: none; }
-  .print-app :where(button, a, input):not([data-glass-host], [data-glass-host] *, [data-glass-popup], [data-glass-popup] *):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+  .print-app :where(button, a, input):not([data-glass-host], [data-glass-host] *, [data-glass-popup], [data-glass-popup] *):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
 
   .print-bar, .print-layout {
     width: min(1340px, 100% - 2 * var(--gutter));
@@ -27,21 +30,61 @@
 
   .print-app .print-layout {
     display: grid;
-    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
     height: auto;
-    gap: clamp(32px, 5.4vw, 94px);
+    gap: clamp(28px, 4.8vw, 88px);
     align-items: center;
-    padding-block: 12px max(24px, env(safe-area-inset-bottom));
+    padding-block: 8px max(24px, env(safe-area-inset-bottom));
     min-height: calc(100dvh - 76px - env(safe-area-inset-top));
   }
   .print-focus {
     position: sticky;
-    top: 16px;
+    top: 12px;
     align-self: start;
-    width: min(100%, max(360px, (100dvh - 172px) / 1.4));
+    width: min(100%, max(396px, (100dvh - 220px) / 1.38));
     justify-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
   }
-  .print-open { position: relative; display: block; width: 100%; touch-action: pan-y pinch-zoom; cursor: zoom-in !important; }
+  .print-stage-frame {
+    position: relative;
+    width: min(100%, max(336px, (100dvh - 234px) / 1.4));
+    aspect-ratio: 5 / 7;
+  }
+  .print-stage-frame[data-mode='3d'] {
+    width: min(100%, max(370px, (100dvh - 216px) / 1.32));
+    aspect-ratio: 10 / 13.4;
+  }
+  .print-stage-3d {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    isolation: isolate;
+  }
+  .print-stage-3d > .print-sheet {
+    width: 82%;
+    margin: 5% auto 0;
+  }
+  .print-stage-overlay {
+    position: absolute;
+    inset: 4.5% 5.5% auto auto;
+    z-index: 4;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .print-stage-overlay > * { pointer-events: auto; }
+
+  .print-open {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y pinch-zoom;
+    cursor: zoom-in !important;
+  }
   .print-expand-badge {
     position: absolute;
     right: 2.2%;
@@ -82,16 +125,106 @@
     box-shadow: inset 0 0 0 1px #ffefb49a;
   }
 
+  .print-holo-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    margin-top: 2px;
+    position: relative;
+    z-index: 6;
+  }
+  .print-holo-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .print-foil-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .print-foil-current {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--sky-accent);
+  }
+  .print-foil-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    max-height: min(44dvh, 300px);
+    overflow: auto;
+    padding-right: 2px;
+  }
+  .print-foil-grid button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 9px 0 7px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 560;
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    border: 1px solid transparent;
+    transition: background-color .16s, border-color .16s, color .16s, transform .16s;
+  }
+  .print-foil-grid button[aria-pressed='true'] {
+    background: var(--surface-active);
+    color: var(--sky-accent);
+    border-color: currentColor;
+    font-weight: 680;
+  }
+  .print-foil-grid i {
+    width: 20px;
+    height: 24px;
+    overflow: hidden;
+    border-radius: 5px;
+    outline: 1px solid var(--border-subtle);
+    outline-offset: -1px;
+    flex: none;
+  }
+  .print-foil-grid i img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  @media (hover: hover) {
+    .print-foil-grid button:hover {
+      background: color-mix(in srgb, currentColor 11%, transparent);
+      color: var(--sky-accent);
+    }
+  }
+  .print-foil-grid button:active { transform: scale(.96); }
+
   .print-step {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font: 650 clamp(18px, 1.4vw, 24px)/1.45 var(--font-display);
+    width: 100%;
+    font: 650 clamp(17px, 1.35vw, 23px)/1.4 var(--font-display);
     gap: 10px;
-    margin-top: 16px;
+    margin-top: 12px;
   }
-  .print-step small { font: 550 14px var(--font-sans); opacity: .76; margin-left: 8px; }
+  .print-step small { font: 550 13.5px var(--font-sans); opacity: .76; margin-left: 8px; }
   .print-step > span { min-width: 0; text-align: center; text-wrap: balance; }
+
+  .print-stage-hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 1.35;
+    letter-spacing: .03em;
+    color: var(--ink-secondary);
+    text-align: center;
+  }
 
   .print-series { display: grid; min-width: 0; gap: clamp(12px, 1.8vh, 22px); max-width: 680px; }
   .print-series-tabs { display: flex; justify-self: start; }
@@ -102,6 +235,7 @@
   .print-heading h1 span { display: inline-block; font-weight: 500; font-size: .56em; color: var(--ink-secondary); }
   .print-heading b { font: 700 16px var(--font-display); color: var(--sky-accent); letter-spacing: .04em; }
   .print-heading-actions { display: grid; justify-items: end; flex: none; }
+  .print-heading-links { display: flex; align-items: center; gap: 10px; }
 
   .edition-thumbs {
     display: grid;
@@ -179,8 +313,15 @@
     z-index: 2;
     top: max(14px, env(safe-area-inset-top));
     right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .print-zoom .print-sheet, .print-zoom .print-step { width: min(94vw, (100dvh - 110px) / 1.4); }
+
+  @media (max-height: 700px) and (min-width: 901px) {
+    .print-stage-hint { display: none; }
+  }
 
   @media (max-width: 900px) {
     .print-bar, .print-layout { width: min(96%, 680px); padding-inline: 10px; }
@@ -191,10 +332,16 @@
     .print-heading { width: 100%; order: -1; }
     .print-heading h1 { font-size: 28px; }
     .print-heading p { font-size: 12px; }
-    .print-focus { position: relative; top: 0; align-self: center; width: min(94%, max(220px, 37dvh)); }
-    .print-step { margin-top: 10px; }
+    .print-focus { position: relative; top: 0; align-self: center; width: 100%; }
+    .print-stage-frame { width: min(86%, max(220px, 36dvh)); }
+    .print-stage-frame[data-mode='3d'] { width: min(94%, max(260px, 41dvh)); }
+    .print-stage-overlay { inset: 3% 4% auto auto; }
+    .print-holo-bar { margin-top: 2px; gap: 6px; }
+    .print-holo-actions { gap: 6px; }
+    .print-step { margin-top: 10px; width: min(100%, 420px); }
     .print-step small { display: block; margin: 2px 0 0; font-size: 12px; }
     .print-focus .print-step { font-size: 16px; }
+    .print-stage-hint { font-size: 11.5px; margin-top: 4px; }
     .print-focus .print-expand-badge svg { width: 14px; }
     .edition-thumbs, .edition-thumbs[data-swim=true] { width: 100%; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); order: 2; }
     .print-series-tabs { order: 1; }
@@ -212,5 +359,8 @@
     .print-heading h1 span { font-size: 13px; }
     .edition-thumbs, .edition-thumbs[data-swim=true] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .print-lookup-tabs [role="radio"] { font-size: 11px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .print-foil-grid button { transition: none; }
   }
 }

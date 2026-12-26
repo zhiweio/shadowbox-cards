@@ -61,12 +61,13 @@ test('album filters and challenge flags stay on their own views', () => {
   assert.equal(visit('/?view=vault&filter=bad').album, 'all');
 });
 
-test('new character links use the main gallery, preserve gaps and accept bare slot numbers', () => {
+test('new character and swimsuit links work across gallery, pack opening and craft atelier', () => {
   const last = visit('/?pack=gi-chasca&card=13');
   assert.equal(last.page, 'cards');
   assert.equal(last.index, 6);
-  assert.equal(visit('/?pack=gi-chasca&view=pack').page, 'cards');
-  assert.equal(visit('/?pack=zzz-rina&view=library').page, 'cards');
+  assert.equal(visit('/?pack=gi-chasca&view=pack').page, 'pack');
+  assert.equal(visit('/?pack=zzz-rina&view=library').page, 'library');
+  assert.equal(visit('/?pack=swim&view=pack').page, 'pack');
   assert.equal(visit('/?pack=belle').pack, 'celestial');
 });
 

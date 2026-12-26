@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
 import {
-  ArrowLeftRight, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Dot, Expand, GalleryHorizontalEnd,
+  ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Dot, Expand, GalleryHorizontalEnd,
   Heart, LayoutGrid, Package, Scan, Shuffle, Sparkle, ToggleIcon,
 } from "./Icons";
 import {
@@ -9,7 +9,7 @@ import {
   GlassButtonGroupItem,
 } from "@/components/liquid-glass";
 import { toast } from "@/components/liquid-glass/glass-toast";
-import { cardKey, collectCard, useCollection } from "@/lib/collection";
+import { cardKey, useCollection } from "@/lib/collection";
 import { characterFor, editionEnglish, editionName } from "@/lib/editions";
 import { CHARACTER_PACKS, UNIQUE_MASTER_CARDS } from "@/lib/parallax-cards/presets/packRegistry";
 import { defaultParallaxFoley as foley } from "@/lib/parallax-cards/audio/packFoleySynth";
@@ -68,7 +68,6 @@ export function Exhibition({
   const [gridBack, setGridBack] = useState<number | null>(null);
   const { favorites, owned, toggleFavorite, persistent } = useCollection();
   const wished = favorites.has(cardKey(card));
-  const collected = owned.has(cardKey(card));
   const count = cards.filter(item => owned.has(cardKey(item))).length;
   const compact = useCompactStage();
   const row = useRef<HTMLDivElement>(null);
@@ -112,7 +111,7 @@ export function Exhibition({
     const title = wished ? '已移出心愿' : alreadyOwned ? '已加入心愿' : '已加入心愿清单';
     const description = wished
       ? `${characterFor(card).cn} · ${card.title.split('·')[0].trim()}`
-      : alreadyOwned || card.printOnly
+      : alreadyOwned
         ? (persistent ? '可在「我的卡册」心愿页快速查看' : '仅本次浏览有效')
         : `未获得的心愿卡抽取权重提升至 3 倍${!persistent ? '（仅本次有效）' : ''}`;
     setSrNotice(`${title}，${description}`);
@@ -323,19 +322,7 @@ export function Exhibition({
               </GlassButton>
             </Tooltip>
           )}
-          {pack.printOnly ? <GlassButton
-            size={controlSize}
-            material="tinted"
-            className="launch-pack bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
-            icon={collected && !grid ? <Check /> : <BookOpen />}
-            iconPosition="start"
-            onClick={() => {
-              if (grid || collected) { location.assign(album); return; }
-              if (collectCard(card)) toast('已收入卡册', { description: card.title.split(' · ')[0] });
-            }}
-          >
-            {grid ? '查看图册' : collected ? '已入册 · 精赏' : '收入卡册'}
-          </GlassButton> : <GlassButton
+          <GlassButton
             size={controlSize}
             material="tinted"
             className="launch-pack bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
@@ -344,7 +331,7 @@ export function Exhibition({
             onClick={onUnpack}
           >
             拆开卡包
-          </GlassButton>}
+          </GlassButton>
           {!grid && (
             <Tooltip label={flipLabel} shortcut="F" side="top">
               <GlassButton

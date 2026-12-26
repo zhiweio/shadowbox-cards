@@ -82,7 +82,6 @@ test('all 27 gallery packs use the seven reviewed layers and keep earlier collec
   }
   for (const c of edition) {
     const pack = catalog[c.id]
-    assert.equal(!!pack.printOnly, !reprints.includes(c.id))
     const cards = spec(c).cards
     const index = editions.find((e) => e.id === c.id)
     assert.equal(pack.cards.length, cards.length)
@@ -91,6 +90,11 @@ test('all 27 gallery packs use the seven reviewed layers and keep earlier collec
       assert.equal(card.number, Number(slot))
       assert.equal(card.code, code)
       assert.equal(card.rarity, rarity)
+      assert.equal(card.parallaxDepth, 2.25, card.code)
+      assert.equal(card.foregroundFit, 'exact', card.code)
+      assert.ok(card.foilFinish && card.fxProfile, card.code)
+      assert.ok(card.closeupCrop?.span > 0, card.code)
+      assert.ok(card.palette.foilWeight > 0, card.code)
       const base = '/assets/v3-shadowbox/' + c.id + '/card_' + slot + '_'
       for (const [field, name] of Object.entries(channels)) {
         assert.equal(card[field + 'ImageSrc'], base + index.version + '_' + name + '.webp')
@@ -103,24 +107,26 @@ test('all 27 gallery packs use the seven reviewed layers and keep earlier collec
   assert.equal(catalog.yor.cards[catalog.yor.theme.coverCardIndex].number, 16)
   for (const pack of Object.values(catalog)) {
     assert.ok(pack.cards[pack.theme.coverCardIndex], pack.id)
+    assert.ok(pack.theme.sealBadge && pack.theme.hankoChar && pack.theme.cnSeriesLabel, pack.id)
+    assert.ok(pack.theme.accentRose && pack.theme.slabSeriesLabel && pack.theme.defaultRipVfx, pack.id)
     assert.equal(new Set(pack.cards.map(cardKey)).size, pack.cards.length)
     for (const index of pack.theme.coverEditions) assert.ok(pack.cards[index], pack.id)
   }
 })
 
-test('gallery, search and vault have all 352 cards and no retired artwork in any theme', () => {
+test('gallery, search, packs and vault have all 352 3D interactive cards and no retired artwork', () => {
   assert.equal(CHARACTER_PACKS.length, 28)
   assert.equal(UNIQUE_MASTER_CARDS.length, 352)
   assert.equal(new Set(UNIQUE_MASTER_CARDS.map(({ card }) => cardKey(card))).size, 352)
-  assert.equal(UNIQUE_MASTER_CARDS.filter(({ card }) => card.printOnly).length, 249)
   assert.equal(filterMasterCards('原神', 'ALL').length, 185)
   assert.equal(filterMasterCards('夜兰', 'ALL').length, 13)
   assert.equal(filterMasterCards('星见雅', 'ALL').length, 6)
   assert.equal(catalog.swim.cards.length, 27)
-  assert.ok(catalog.swim.cards.every(card => card.printOnly && card.code.endsWith('-13-EX')))
+  assert.ok(catalog.swim.cards.every(card => card.code.endsWith('-13-EX')))
   assert.ok(!catalog.belle)
   for (const pack of Object.values(catalog)) for (const card of pack.cards) {
     assert.match(card.coverImageSrc, /(_r12b_full|\/miyabi\/card_0[1-6](_v2)?_full)\.webp$/)
-    if (card.printOnly) assert.equal(pack.printOnly, true)
+    assert.equal(card.parallaxDepth, 2.25, card.code)
+    assert.ok(card.foilFinish && card.closeupCrop && card.palette.foilWeight > 0, card.code)
   }
 })

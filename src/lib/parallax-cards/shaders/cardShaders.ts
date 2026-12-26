@@ -135,6 +135,7 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
   uniform float uFlat2D;         // 0 = Full 3D Holo, 1 = Pure 2D Flat A/B mode
   uniform float uPeekGlow;       // 0..1 edge highlight when corner-peeking next card
   uniform vec3 uPeekColor;       // rarity tint for edge peek
+  uniform float uHover;          // 0..1 interactive pointer/tilt wake-up intensity
 
   in vec2 vUv;
   out vec4 fragColor;
@@ -276,9 +277,12 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
     }
     #endif
 
+    float hoverLit = clamp(uHover, 0.0, 1.0);
     float f = 0.13 * prism + light + 0.6 * fleck * (0.16 + shine) + glint * 0.76;
-    float activeW = weight * (1.0 - uFakeoutSilver * 0.78);
-    return ink + activeW * (0.1 + 0.9 * opal) * f * (1.0 - ink * 0.77) + 0.041 * activeW * line + extra * (1.0 - ink * 0.58) * (1.0 - uFakeoutSilver * 0.85);
+    float activeW = weight * (1.0 + 0.24 * hoverLit) * (1.0 - uFakeoutSilver * 0.78);
+    float glareBand = gauss((v - 0.04) * 5.2) * 0.15 + gauss((v + 0.18) * 10.5) * 0.065;
+    vec3 glare = mix(vec3(1.0, 0.99, 0.96), opal, 0.28) * glareBand * (0.24 + 0.76 * hoverLit) * (1.0 - nearAlpha * 0.36) * (1.0 - uFakeoutSilver * 0.85);
+    return ink + activeW * (0.1 + 0.9 * opal) * f * (1.0 - ink * 0.77) + 0.041 * activeW * line + extra * (1.0 + 0.18 * hoverLit) * (1.0 - ink * 0.58) * (1.0 - uFakeoutSilver * 0.85) + glare * (1.0 - ink * 0.45);
   }
 
   vec3 cardLiveVfx(vec2 p, vec3 baseCol) {
@@ -589,10 +593,11 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
     float aa = max(fwidth(d), 0.0012);
 
     float active3D = 1.0 - clamp(uFlat2D, 0.0, 1.0);
+    float hoverLit = clamp(uHover, 0.0, 1.0);
     float v = dot(vUv, vec2(1.0, 0.51)) - 0.74 + uAngle.x * 0.95 - uAngle.y * 0.22;
     vec3 iridescence = 0.58 + 0.42 * cos(vec3(0.4, 2.9, 5.1) + v * 11.0 + uAngle.y * 4.0);
     float line = gauss((v + 0.08) * 14.0);
-    vec3 holoMetal = clamp(vec3(0.64) + 0.34 * iridescence + 0.16 * cos(22.0 * v) + 0.34 * line, 0.0, 1.08);
+    vec3 holoMetal = clamp(vec3(0.64) + (0.34 + 0.12 * hoverLit) * iridescence + 0.16 * cos(22.0 * v) + (0.34 + 0.14 * hoverLit) * line, 0.0, 1.12);
     vec3 flatBorder = vec3(0.84, 0.86, 0.89);
     vec3 silverFake = vec3(0.76, 0.80, 0.86) + 0.2 * line;
 
@@ -618,7 +623,7 @@ const CARD_FRAGMENT_SHADER = /* glsl */ `
     iridescence *= printMask(sampleP);
     #endif
     c += iridescence * (
-      0.067 * line * active3D * (1.0 - uFakeoutSilver * 0.8)
+      0.067 * line * active3D * (1.0 + 0.32 * hoverLit) * (1.0 - uFakeoutSilver * 0.8)
       + chaseFactor * (ridges * 0.165 + 0.052) * bloom
       + 0.14 * uFlash * gauss(v * 3.7)
     ) * (1.0 - 0.85 * c);
@@ -706,6 +711,7 @@ export function createParallaxCardMaterial(
       uFlat2D: { value: 0 },
       uPeekGlow: { value: 0 },
       uPeekColor: { value: new THREE.Color('#ff386b') },
+      uHover: { value: 0 },
     },
     vertexShader: CARD_VERTEX_SHADER,
     fragmentShader: CARD_FRAGMENT_SHADER,
@@ -728,6 +734,7 @@ export function createCollectorBackMaterial(
       uSpecial: { value: isChase ? 1.0 : 0.0 },
       uEclipse: { value: 0 },
       uFlat2D: { value: 0 },
+      uHover: { value: 0 },
     },
     vertexShader: CARD_VERTEX_SHADER,
     fragmentShader: /* glsl */ `
@@ -739,6 +746,7 @@ export function createCollectorBackMaterial(
       uniform float uSpecial;
       uniform float uEclipse;
       uniform float uFlat2D;
+      uniform float uHover;
       in vec2 vUv;
       out vec4 fragColor;
 
@@ -753,6 +761,7 @@ export function createCollectorBackMaterial(
         if (outerAlpha < 0.01) discard;
 
         float active3D = 1.0 - clamp(uFlat2D, 0.0, 1.0);
+        float hoverLit = clamp(uHover, 0.0, 1.0);
         float ring = 0.0;
         if (uLoupe.z > 0.01) {
           float radius = 0.22 * uLoupe.z;
@@ -764,11 +773,11 @@ export function createCollectorBackMaterial(
         float v = dot(p, vec2(1.0, 0.51)) - 0.74 - uAngle.x * 0.95 - uAngle.y * 0.22;
         vec3 irid = 0.56 + 0.44 * cos(vec3(0.4, 2.9, 5.1) + v * 11.0 + uAngle.y * 4.0);
         float line = gauss((v + 0.06) * 12.0);
-        vec3 metal = mix(vec3(0.75), 0.51 + 0.36 * irid + 0.2 * cos(22.0 * v) + 0.31 * line, active3D);
+        vec3 metal = mix(vec3(0.75), 0.51 + (0.36 + 0.1 * hoverLit) * irid + 0.2 * cos(22.0 * v) + 0.31 * line, active3D);
 
         vec2 uv = (p - 0.5) * vec2(1.0, 1.42);
         float rings = 0.5 + 0.5 * cos(length(uv) * 280.0);
-        float sheen = gauss((v - 0.1) * 5.0) * (0.22 + 0.16 * uSpecial) * active3D;
+        float sheen = gauss((v - 0.1) * 5.0) * (0.22 + 0.16 * uSpecial) * (1.0 + 0.32 * hoverLit) * active3D;
         base += irid * (sheen * (0.4 + 0.6 * rings) + 0.06 * line * active3D) * (0.25 + 0.75 * base);
 
         base = mix(base, vec3(0.96, 0.99, 1.0), ring * 0.9);

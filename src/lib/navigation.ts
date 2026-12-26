@@ -24,12 +24,11 @@ const aliases: Record<string, ParallaxPackId> = {
 export function readRoute(): Route {
   const params = new URLSearchParams(location.search);
   const value = (params.get('view') || location.hash.slice(1)).toLowerCase();
-  const requestedPage = value === 'pack' || value === 'match' || value === 'vault' || value === 'library' ? value : 'cards';
+  const page: Page = value === 'pack' || value === 'match' || value === 'vault' || value === 'library' ? value : 'cards';
   const requested = params.get('pack')?.toLowerCase().trim() ?? '';
   const pack = Object.hasOwn(aliases, requested) ? aliases[requested]
     : Object.hasOwn(PARALLAX_PACK_CATALOG, requested) ? requested as ParallaxPackId : 'celestial';
   const entry = PARALLAX_PACK_CATALOG[pack];
-  const page = entry.printOnly && (requestedPage === 'pack' || requestedPage === 'library') ? 'cards' : requestedPage;
   const mode = params.get('mode')?.toLowerCase() ?? '';
   const layout = mode === 'grid' || params.get('layout') === 'grid' ? 'grid' : 'carousel';
   const inspecting = page === 'cards' && ['spotlight', 'single', 'focus'].includes(mode);

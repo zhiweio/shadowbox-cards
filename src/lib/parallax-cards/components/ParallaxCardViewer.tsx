@@ -303,6 +303,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       ny: 0,
       tx: 0,
       ty: 0,
+      hoverStrength: 0,
       dragYaw: 0,
       dragPitch: 0,
       dragYawTarget: 0,
@@ -474,6 +475,10 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       } else if (framing === 'cinema') {
         rawCamZ = calcDist(3.14, 2.38);
         slabCamZ = calcDist(4.24, 2.98);
+      } else if (framing === 'album') {
+        // Commanding album showcase with comfortable 3D tilt, flip & shadow clearance
+        rawCamZ = calcDist(3.14, 2.24);
+        slabCamZ = calcDist(4.02, 2.84);
       } else {
         rawCamZ = calcDist(3.84, 2.88);
         slabCamZ = calcDist(5.04, 3.62);
@@ -773,17 +778,26 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       state.panX += (state.panTargetX - state.panX) * panAlpha;
       state.panY += (state.panTargetY - state.panY) * panAlpha;
 
-      const idle = reducedMotion
+      const idleX = reducedMotion
         ? 0
-        : MOTION_PHYSICS.idleAmp * Math.sin(elapsed * MOTION_PHYSICS.idleFreq);
-      let targetX = idle;
-      let targetY = idle * 0.41;
+        : MOTION_PHYSICS.idleAmp * Math.sin(elapsed * 1.18) +
+          0.045 * Math.sin(elapsed * 2.52 + 1.15);
+      const idleY = reducedMotion
+        ? 0
+        : MOTION_PHYSICS.idleAmp * 0.72 * Math.sin(elapsed * 0.86 + 0.75) +
+          0.032 * Math.sin(elapsed * 1.94);
+      let targetX = idleX;
+      let targetY = idleY;
+      const engaged = state.pointerInside || state.pointerDown || gyroRef.current.active;
+      const hoverTarget = engaged && !loupeRef.current ? 1 : 0;
+      state.hoverStrength += (hoverTarget - state.hoverStrength) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 7.0));
+
       if (state.pointerInside && !loupeRef.current && (!reducedMotion || state.pointerDown)) {
-        targetX = clamp(state.nx * 1.23 + idle * 0.35, -1, 1);
-        targetY = clamp(state.ny + idle * 0.2, -1, 1);
+        targetX = clamp(state.nx * 1.23 + idleX * 0.35, -1, 1);
+        targetY = clamp(state.ny + idleY * 0.25, -1, 1);
       } else if (gyroRef.current.active) {
-        targetX = clamp(gyroRef.current.x + idle * 0.3, -1, 1);
-        targetY = clamp(gyroRef.current.y + idle * 0.2, -1, 1);
+        targetX = clamp(gyroRef.current.x + idleX * 0.3, -1, 1);
+        targetY = clamp(gyroRef.current.y + idleY * 0.25, -1, 1);
       }
 
       const alpha = 1 - Math.exp(-dt * MOTION_PHYSICS.tiltDamping);
@@ -871,6 +885,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       frontMat.uniforms.uFoilMode.value = activeFoilIdx;
       frontMat.uniforms.uShowText.value = showTypographyRef.current ? 1.0 : 0.0;
       frontMat.uniforms.uLoupe.value.set(state.loupeUvX, state.loupeUvY, state.loupeOpen);
+      frontMat.uniforms.uHover.value = state.hoverStrength;
 
       const backMat = backModeRef.current === 'closeup' ? closeupMat : collectorMat;
       backMesh.material = backMat;
@@ -878,6 +893,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       backMat.uniforms.uAngle.value.set(-sx, sy);
       backMat.uniforms.uPhase.value = phase;
       backMat.uniforms.uFlat2D.value = isFlat2D;
+      backMat.uniforms.uHover.value = state.hoverStrength;
       if (backMat.uniforms.uFoilMode) {
         backMat.uniforms.uFoilMode.value = activeFoilIdx;
       }

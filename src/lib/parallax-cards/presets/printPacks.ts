@@ -1,5 +1,13 @@
 import index from '../../printIndex.json' with { type: 'json' };
-import type { CardRarity, ParallaxCardItem } from '../types';
+import packMeta from './printPackMeta.json' with { type: 'json' };
+import type {
+  CardFoilFinish,
+  CardFxProfile,
+  CardRarity,
+  PackThemeConfig,
+  ParallaxCardItem,
+  RipVfxArchetype,
+} from '../types';
 import type { ParallaxBoosterPackEntry } from './sevenPacksCatalog';
 
 export type PrintPackId = `gi-${string}` | `zzz-${string}`;
@@ -8,22 +16,55 @@ export const printEditions = index.editions.filter(
   (item): item is Edition & { id: PrintPackId } => /^(gi|zzz)-/.test(item.id),
 );
 
+interface CardMetaRow {
+  fx: CardFxProfile;
+  foil: CardFoilFinish;
+  crop: [number, number, number];
+  pal: [string, string, string, string, string, string];
+}
+
+interface PackMetaEntry {
+  theme: Omit<PackThemeConfig, 'defaultRipVfx'> & { defaultRipVfx: RipVfxArchetype };
+  cards: Record<string, CardMetaRow>;
+}
+
+const META_BY_PACK = packMeta as unknown as Record<PrintPackId, PackMetaEntry>;
+
+const FOIL_TINT_BY_RARITY: Record<CardRarity, number> = {
+  R: 0.35,
+  SR: 0.65,
+  SSR: 2.85,
+  CHASE: 4.75,
+};
+
+const FOIL_WEIGHT_BY_RARITY: Record<CardRarity, number> = {
+  R: 0.62,
+  SR: 0.72,
+  SSR: 0.86,
+  CHASE: 1.04,
+};
+
 const createPrintPack = (edition: (typeof printEditions)[number]): ParallaxBoosterPackEntry => {
   const { id, name, en, slots, prefix, version, titles, titlesEn, media, rarities } = edition;
+  const meta = META_BY_PACK[id];
+  const totalSlots = String(slots.length).padStart(2, '0');
   const cards = slots.map((slot, i): ParallaxCardItem => {
     const rarity = rarities[i] as CardRarity;
     const isChase = rarity === 'CHASE';
     const file = `/assets/v3-shadowbox/${id}/card_${slot}_${version}_`;
+    const slotNum = Number(slot);
+    const row = meta.cards[slot];
+    const [cx, cy, span] = row.crop;
+    const [bgTop, bgMid, bgBottom, accent, accentSecondary, ink] = row.pal;
     return {
-      id: id + '-' + slot,
-      printOnly: true,
-      number: Number(slot),
+      id: `${id}-v3-${slot}`,
+      number: slotNum,
       code: prefix + '-' + slot + (isChase ? '-EX' : ''),
       title: titles[i] + ' · ' + titlesEn[i],
       subtitle: [name, media[i], titles[i]].join(' · '),
-      series: en + ' · ' + slot,
+      series: `${isChase ? 'SECRET CHASE' : en.toUpperCase()} · ${slot}/${totalSlots}`,
       rarity,
-      isChase,
+      isChase: isChase || undefined,
       coverImageSrc: file + 'full.webp',
       backgroundImageSrc: file + 'far.webp',
       midgroundImageSrc: file + 'mid.webp',
@@ -31,20 +72,31 @@ const createPrintPack = (edition: (typeof printEditions)[number]): ParallaxBoost
       extremeForegroundImageSrc: file + 'fore.webp',
       lineartImageSrc: file + 'lineart.webp',
       typographyImageSrc: file + 'text.webp',
-      fxProfile: 'golden-foil',
+      parallaxDepth: 2.25,
+      foregroundFit: 'exact',
+      fxProfile: row.fx,
+      foilFinish: row.foil,
+      closeupCrop: { cx, cy, span },
       palette: {
-        bgTop: '#edf3ff', bgMid: '#deebff', bgBottom: '#17335b', ink: '#17243c',
-        accent: '#ead4a7', accentSecondary: '#fdf6e9', foilTint: 0, foilWeight: 0,
+        bgTop,
+        bgMid,
+        bgBottom,
+        accent,
+        accentSecondary,
+        ink,
+        foilTint: FOIL_TINT_BY_RARITY[rarity],
+        foilWeight: FOIL_WEIGHT_BY_RARITY[rarity],
       },
     };
   });
-  const covers = cards.flatMap((card, i) => card.isChase ? [i] : []);
   return {
-    id, group: 'character', name, shortLabel: name,
+    id,
+    group: 'character',
+    name,
+    shortLabel: name,
     subtitle: `${edition.collection} · ${cards.length} 张 · ${titles.slice(0, 3).join('、')}`,
     cards,
-    printOnly: true,
-    theme: { coverCardIndex: covers[0] ?? 0, coverEditions: covers, seriesCode: prefix },
+    theme: meta.theme,
   };
 };
 
