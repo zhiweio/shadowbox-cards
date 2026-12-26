@@ -6,7 +6,7 @@ import { editionName, searchPacks } from '@/lib/editions';
 import type { Page } from '@/lib/navigation';
 import type { EnrichedPackEntry, PackFilterKind } from '@/lib/parallax-cards/presets/packRegistry';
 import type { ParallaxPackId } from '@/lib/parallax-cards/presets/sevenPacksCatalog';
-import { GlassTabs } from '@/components/liquid-glass';
+import { GlassScrollArea, GlassTabs } from '@/components/liquid-glass';
 import {
   GlassDialog,
   GlassDialogClose,
@@ -129,7 +129,13 @@ export function CommandPackPalette({
           <span className="palette-count" role="status">{results.length} 个卡包</span>
         </div>
 
-        <div className="palette-scroll vault-scroll min-h-0 flex-1" id="pack-options" role="listbox" aria-label="卡包列表">
+        <GlassScrollArea
+          className="palette-scroll-area min-h-0 flex-1"
+          viewportClassName="palette-scroll"
+          viewportProps={{ id: 'pack-options', role: 'listbox', 'aria-label': '卡包列表' }}
+          insetRight={2}
+          insetBlock={6}
+        >
           {results.map((pack, i) => {
             const isActive = pack.id === activePackId;
             const count = pack.cards.filter(card => owned.has(cardKey(card))).length;
@@ -195,7 +201,7 @@ export function CommandPackPalette({
               </button>
             </div>
           )}
-        </div>
+        </GlassScrollArea>
 
         <div className="palette-tip">
           <span>↑ ↓ 选择</span>

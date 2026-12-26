@@ -205,9 +205,6 @@
 
   .inspection-options {
     padding: 4px 22px 22px;
-    overflow: auto;
-    scrollbar-width: thin;
-    overscroll-behavior: contain;
     scroll-padding-block: 10px;
   }
   .inspection-options h4 {

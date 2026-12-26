@@ -2,7 +2,7 @@ import { FieldError } from '@ui-sdk/react/field'
 import { Input, InputGroup, createInputController } from '@ui-sdk/react/input'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 
-import { GlassLayer, type GlassMaterial, type GlassOptics } from './glass-layer'
+import { GlassLayer, lightGlass, type GlassMaterial, type GlassOptics } from './glass-layer'
 import { DEFAULT_SURFACE, useGlassSurface, type GlassSurface } from './glass-surface'
 
 export type GlassInputSize = 'sm' | 'md' | 'lg'
@@ -150,6 +150,8 @@ export function GlassInput({
   onValueChange,
   disabled,
   readOnly,
+  onFocus,
+  onBlur,
   ...rest
 }: GlassInputProps) {
   const s = sizes[size]
@@ -163,6 +165,7 @@ export function GlassInput({
   // Whether there is text: the value when it is yours, else what the field holds after each change
   // (read back from the field, so a change your `onValueChange` cancels changes nothing here).
   const [typed, setTyped] = useState(() => (defaultValue ?? '') !== '')
+  const [focused, setFocused] = useState(false)
   const filled = value !== undefined ? value !== '' : typed
   const out = clearable && filled && !disabled && !readOnly
 
@@ -216,23 +219,51 @@ export function GlassInput({
     <InputGroup
       ref={host}
       data-glass-host=""
+      data-glass-focused={focused ? '' : undefined}
       style={{ height: s.h, paddingLeft: s.pad, paddingRight: s.pad }}
       className={`group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback[material]} ${className}`}
     >
       {/* The glass layer must be the host's first child. Still under the pointer, as a field is. */}
-      <GlassLayer material={material} surface={made} tint={tint} blur={blur} swell={false} droplet={clearable ? (out ? 'apart' : 'merged') : 'none'} optics={glass} />
-      {start && <span className="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none">{start}</span>}
+      <GlassLayer material={material} surface={made} tint={tint} blur={blur} swell={false} flash={0.28} droplet={clearable ? (out ? 'apart' : 'merged') : 'none'} optics={glass} />
+      {/* Liquid glass focus rim: hugs only the main capsule body and glides smoothly as the clear droplet pinches off. */}
+      <span
+        aria-hidden
+        data-glass-focus-rim=""
+        style={{
+          top: material === 'clear' ? -1 : 0,
+          bottom: material === 'clear' ? -1 : 0,
+          left: material === 'clear' ? -1 : 0,
+          right: out ? s.h * APART - (material === 'clear' ? 1 : 0) : material === 'clear' ? -1 : 0,
+        }}
+        className={`glass-input-focus-rim pointer-events-none absolute rounded-full transition-[right,opacity] duration-300 ${ease} ${focused ? 'opacity-100' : 'opacity-0'}`}
+      />
+      {start && (
+        <span
+          className={`flex shrink-0 items-center whitespace-nowrap select-none transition-[opacity,color] duration-200 ${ease} ${focused ? 'text-[var(--sky-accent)] opacity-95' : 'opacity-60'}`}
+        >
+          {start}
+        </span>
+      )}
       <Input
         controller={field}
         value={value}
         defaultValue={defaultValue}
         disabled={disabled}
         readOnly={readOnly}
+        onFocus={(event) => {
+          setFocused(true)
+          if (host.current) lightGlass(host.current)
+          onFocus?.(event)
+        }}
+        onBlur={(event) => {
+          setFocused(false)
+          onBlur?.(event)
+        }}
         onValueChange={(next, details) => {
           onValueChange?.(next, details)
           queueMicrotask(() => setTyped(field.getValue() !== ''))
         }}
-        className={`h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/50 disabled:cursor-not-allowed ${inputClassName}`}
+        className={`h-full min-w-0 flex-1 bg-transparent font-medium caret-[var(--sky-accent)] outline-none placeholder:font-normal placeholder:text-current/50 disabled:cursor-not-allowed ${inputClassName}`}
         {...rest}
       />
       {end && <span className="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none">{end}</span>}

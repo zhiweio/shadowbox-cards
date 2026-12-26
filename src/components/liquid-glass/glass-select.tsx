@@ -115,7 +115,7 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
     else runs.push({ group: o.group, from: search ? i + 1 : i, options: [o] })
   })
   const list = (
-    <SelectList className={`max-h-72 overflow-y-auto rounded-[18px] outline-none${search ? ' overscroll-contain' : ''}`}>
+    <SelectList className={`glass-scroll max-h-72 overflow-y-auto rounded-[18px] outline-none${search ? ' overscroll-contain' : ''}`}>
       {runs.map(({ group, from, options }) =>
         group ? (
           <SelectGroup key={`${group} ${options[0].value}`}>
@@ -165,8 +165,8 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
           // One content for the glass to carry: the field and the list arrive and leave together.
           <div data-glass-list="">
             <div data-glass-item="" style={{ '--glass-i': 0 } as CSSProperties}>
-              <div className="flex h-10 items-center gap-2.5 px-3.5">
-                <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-4 shrink-0 opacity-60">
+              <div className="glass-select-search mx-1 mb-1 flex h-10 items-center gap-2.5 rounded-2xl px-2.5 transition-[background-color,box-shadow] duration-200">
+                <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="glass-select-search-icon size-4 shrink-0 opacity-60 transition-[opacity,color] duration-200">
                   <circle cx="11" cy="11" r="7" />
                   <path d="m20 20-4-4" />
                 </svg>
@@ -176,7 +176,7 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  className="h-full min-w-0 flex-1 bg-transparent font-medium text-[16px] outline-none placeholder:font-normal placeholder:text-current/60 sm:text-[15px]"
+                  className="h-full min-w-0 flex-1 bg-transparent font-medium text-[16px] caret-[var(--sky-accent)] outline-none placeholder:font-normal placeholder:text-current/60 sm:text-[15px]"
                 />
               </div>
               <div aria-hidden className="mx-3.5 mb-1.5 h-px bg-current/10" />

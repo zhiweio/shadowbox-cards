@@ -131,6 +131,30 @@
   --sky-pane: #1a3b70ec;
   --sky-wash: #0c1e43df;
   --glass-tint-dense: #142e58fa;
+  --glass-focus-wash: rgb(255 255 255 / 7%);
+  --glass-focus-rim:
+    inset 0 1px 0.75px rgb(255 255 255 / 58%),
+    inset 0 -0.5px 0.75px rgb(255 255 255 / 18%),
+    inset 0 0 0 1.25px color-mix(in srgb, var(--sky-accent) 52%, rgb(255 255 255 / 38%)),
+    0 0 0 3px color-mix(in srgb, var(--sky-accent) 18%, transparent),
+    0 4px 18px -4px color-mix(in srgb, var(--sky-accent) 26%, transparent);
+  --glass-scroll-thumb: rgb(218 236 255 / 26%);
+  --glass-scroll-thumb-hover: rgb(186 226 255 / 44%);
+  --glass-scroll-thumb-active: color-mix(in srgb, var(--sky-accent) 58%, rgb(255 255 255 / 28%));
+  --glass-scroll-track-hover: rgb(255 255 255 / 6%);
+  --glass-scroll-thumb-shadow:
+    inset 0.75px 0.75px 0.75px rgb(255 255 255 / 44%),
+    inset -0.5px -0.5px 0.75px rgb(0 0 0 / 32%),
+    inset 0 0 0 0.5px rgb(255 255 255 / 20%),
+    0 0 0 0.5px rgb(0 0 0 / 28%),
+    0 2px 8px rgb(0 0 0 / 24%);
+  --glass-scroll-thumb-shadow-hover:
+    inset 1px 1px 0.75px rgb(255 255 255 / 62%),
+    inset -0.5px -0.5px 0.75px rgb(0 0 0 / 24%),
+    inset 0 0 0 0.75px color-mix(in srgb, var(--sky-accent) 44%, rgb(255 255 255 / 34%)),
+    0 0 0 0.5px rgb(0 0 0 / 30%),
+    0 3px 12px color-mix(in srgb, var(--sky-accent) 24%, rgb(0 0 0 / 28%));
+  --glass-scroll-filter: blur(8px) saturate(165%) brightness(0.92);
   --map-ink: #78c6ff;
   --map-brass: #ffdc84;
   --sky-blue: #112e62;
@@ -173,6 +197,30 @@
   --sky-pane: #ffffffed;
   --sky-wash: #f6fbffdc;
   --glass-tint-dense: #fffffffa;
+  --glass-focus-wash: rgb(255 255 255 / 18%);
+  --glass-focus-rim:
+    inset 0 1px 0.75px rgb(255 255 255 / 95%),
+    inset 0 -0.5px 0.75px rgb(255 255 255 / 52%),
+    inset 0 0 0 1.25px color-mix(in srgb, var(--sky-accent) 38%, rgb(255 255 255 / 76%)),
+    0 0 0 3px color-mix(in srgb, var(--sky-accent) 13%, transparent),
+    0 4px 16px -4px color-mix(in srgb, var(--sky-accent) 18%, transparent);
+  --glass-scroll-thumb: rgb(26 52 96 / 20%);
+  --glass-scroll-thumb-hover: rgb(21 79 200 / 30%);
+  --glass-scroll-thumb-active: color-mix(in srgb, var(--sky-accent) 42%, rgb(255 255 255 / 32%));
+  --glass-scroll-track-hover: rgb(255 255 255 / 26%);
+  --glass-scroll-thumb-shadow:
+    inset 0.75px 0.75px 0.75px rgb(255 255 255 / 88%),
+    inset -0.5px -0.5px 0.75px rgb(18 41 79 / 14%),
+    inset 0 0 0 0.5px rgb(255 255 255 / 58%),
+    0 0 0 0.5px rgb(18 41 79 / 11%),
+    0 2px 8px rgb(18 41 79 / 10%);
+  --glass-scroll-thumb-shadow-hover:
+    inset 1px 1px 0.75px rgb(255 255 255 / 95%),
+    inset -0.5px -0.5px 0.75px rgb(21 79 200 / 16%),
+    inset 0 0 0 0.75px color-mix(in srgb, var(--sky-accent) 32%, rgb(255 255 255 / 72%)),
+    0 0 0 0.5px rgb(21 79 200 / 18%),
+    0 3px 12px rgb(21 79 200 / 16%);
+  --glass-scroll-filter: blur(8px) saturate(185%) brightness(1.06);
   --map-ink: #257ee2;
   --map-brass: #e9a224;
   --sky-blue: #d1e7ff;
@@ -244,6 +292,7 @@
     --sky-wash: var(--bg-page);
     --glass-tint-dense: var(--surface-solid);
     --glass-filter: none;
+    --glass-scroll-filter: none;
   }
 }
 @supports (corner-shape: superellipse(1.25)) {

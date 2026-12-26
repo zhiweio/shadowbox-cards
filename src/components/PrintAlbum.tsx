@@ -14,7 +14,7 @@ import {
   ToggleIcon,
   X,
 } from './Icons';
-import { GlassButton, GlassSurfaceProvider, GlassTabs } from '@/components/liquid-glass';
+import { GlassButton, GlassScrollArea, GlassSurfaceProvider, GlassTabs } from '@/components/liquid-glass';
 import {
   GlassDialog,
   GlassDialogClose,
@@ -270,7 +270,7 @@ export default function PrintAlbum() {
     <GlassSurfaceProvider surface="hybrid">
       <div className="sky-app print-app">
         <CelestialSky />
-        <div className="print-scroll" ref={scroll}>
+        <div className="print-scroll glass-scroll" ref={scroll}>
           <header className="print-bar">
             <GlassButton asChild size="lg" icon={<ArrowLeft />} iconPosition="start">
               <a href={'/?view=vault&theme=' + theme}>我的卡册</a>
@@ -447,7 +447,7 @@ export default function PrintAlbum() {
                 highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
               />
             </div>
-            <div className="print-results vault-scroll min-h-0 flex-1">
+            <GlassScrollArea className="print-results-area min-h-0 flex-1" viewportClassName="print-results" insetRight={2} insetBlock={6}>
               {result.map((e) => {
                 const match = matchingPrint(e, needle);
                 const detail =
@@ -478,7 +478,7 @@ export default function PrintAlbum() {
                   </button>
                 </p>
               )}
-            </div>
+            </GlassScrollArea>
           </GlassDialogContent>
         </GlassDialog>
 

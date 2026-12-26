@@ -5,7 +5,6 @@
     container: room / size;
     overflow: hidden auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
     color: var(--ink-primary);
     font-variant-numeric: tabular-nums;
   }

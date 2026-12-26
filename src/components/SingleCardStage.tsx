@@ -8,6 +8,7 @@ import {
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
+  GlassScrollArea,
   GlassTabs,
 } from '@/components/liquid-glass';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
@@ -380,7 +381,7 @@ export function SingleCardStage({
               <X />
             </GlassButton>
           </div>
-          <div className="inspection-options vault-scroll">
+          <GlassScrollArea className="inspection-options-area min-h-0 flex-1" viewportClassName="inspection-options" insetRight={4} insetBlock={8}>
             <GlassTabs<'front' | 'collector-back' | 'closeup'>
               aria-label="观赏面"
               size="sm"
@@ -476,7 +477,7 @@ export function SingleCardStage({
                 ))}
               </div>
             </div>
-          </div>
+          </GlassScrollArea>
         </aside>
       )}
     </section>

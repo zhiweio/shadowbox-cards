@@ -180,7 +180,7 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
     : record ? '刷新个人最佳成绩' : '点开任意卡牌，欣赏本局卡面';
 
   return (
-    <div className="match-room">
+    <div className="match-room glass-scroll">
       <section className="match-table" aria-label="翻牌挑战" data-done={done}
         style={{ '--rows': pairs / 2 } as CSSProperties}>
         <div className="match-panel">

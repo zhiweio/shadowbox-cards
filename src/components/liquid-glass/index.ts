@@ -24,4 +24,5 @@ export { setGlassTempo, glassTempo, QUICK, type GlassTempo } from './engine'
 export { GlassCounter, REEL, type GlassCounterProps } from './glass-counter'
 // Which glass everything is made of: the kit's own `liquid`, the milky `frosted` or `hybrid`, per component or for all inside a provider.
 export { GlassSurfaceProvider, useGlassSurface, type GlassSurface } from './glass-surface'
+export { GlassScrollArea, type GlassScrollAreaProps } from './glass-scroll-area'
 export { GlassLayer, GlassStyles, GlassSwap, GlassReveal, GLASS_REVEAL, followGlass, GLASS_CSS, useGlassTempo, type GlassLayerProps, type GlassMaterial, type GlassDroplet, type GlassOptics } from './glass-layer'

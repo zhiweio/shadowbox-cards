@@ -519,12 +519,19 @@ export function GlassSearch({
       <div
         ref={host}
         data-glass-host=""
+        data-glass-focused={focused ? '' : undefined}
         data-state={open ? 'open' : 'closed'}
         onPointerDown={onPointerDown}
         className={`group/glass absolute inset-x-0 top-0 h-12 cursor-text rounded-[24px] text-[16px] ${fallback[material]}`}
       >
         {/* The glass layer must be the host's first child. It is shaded for the field's height, however far it has opened. */}
-        <GlassLayer material={material} surface={made} tint={tint} blur={blur} swell={false} droplet={apart ? 'apart' : 'merged'} restHeight={HEIGHT} optics={glass} />
+        <GlassLayer material={material} surface={made} tint={tint} blur={blur} swell={false} flash={0.28} droplet={apart ? 'apart' : 'merged'} restHeight={HEIGHT} optics={glass} />
+        <span
+          aria-hidden
+          data-glass-focus-rim=""
+          style={{ right: apart ? room : 0 }}
+          className={`glass-input-focus-rim pointer-events-none absolute inset-y-0 left-0 rounded-[inherit] transition-[right,opacity] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${focused ? 'opacity-100' : 'opacity-0'}`}
+        />
         <div ref={clip} className="absolute inset-x-0 top-0 h-12 overflow-hidden rounded-[inherit]">
           <div className="flex h-12 items-center gap-2.5 pl-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ paddingRight: apart ? room + 8 : 14, transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }}>
             <Lens />
@@ -551,7 +558,7 @@ export function GlassSearch({
                 autoCorrect="off"
                 spellCheck={false}
                 enterKeyHint="search"
-                className="relative h-full w-full bg-transparent font-medium outline-none placeholder:text-transparent"
+                className="relative h-full w-full bg-transparent font-medium caret-[var(--sky-accent)] outline-none placeholder:text-transparent"
               />
               {/* The placeholder, drawn here: still while it fits, flowing without end (two copies, sliding by one) while it does not. */}
               {placeholder && (
@@ -608,7 +615,7 @@ export function GlassSearch({
                 ))}
               </div>
             )}
-            <CommandList className={`max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain outline-none ${open && rows.length ? 'p-1.5' : ''}`}>
+            <CommandList className={`glass-scroll max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain outline-none ${open && rows.length ? 'p-1.5' : ''}`}>
               {open &&
                 rows.map((row) => (
                   <CommandItem key={row.key} value={row.key} label={row.item.label} disabled={row.item.disabled} data-glass-item="" className={rowClass}>

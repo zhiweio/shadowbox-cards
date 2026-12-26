@@ -205,7 +205,7 @@ export function VaultArchiveView({
   }
 
   return (
-    <div className="album-scroll" ref={scroll}>
+    <div className="album-scroll glass-scroll" ref={scroll}>
       <section className="album" aria-label="我的卡册">
         <header className="album-header" ref={header}>
           <AlbumSeal count={obtained.length} />

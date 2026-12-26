@@ -161,14 +161,13 @@ button[aria-pressed=true] .kubai-icon-heart { --kl-fill: currentColor; }
 }
 
 /* Settings inside GlassDialog */
-.preferences-scroll {
+.preferences-scroll-area {
   margin-inline: -22px;
-  padding-inline: 22px;
-  padding-bottom: 14px;
-  overflow-x: hidden;
-  scrollbar-width: none;
 }
-.preferences-scroll::-webkit-scrollbar { display: none; }
+.preferences-scroll {
+  padding: 0 22px 14px;
+  overflow-x: hidden;
+}
 .preferences-list {
   border-radius: 22px;
   background: color-mix(in srgb, currentColor 5%, transparent);

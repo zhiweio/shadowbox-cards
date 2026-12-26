@@ -282,7 +282,7 @@
   .choose-edition-compact .mini-set { width: 28px; height: 24px; }
   .choose-edition-compact .mini-set img { width: 15px; }
 
-  .exhibition-scroll { overflow-y: auto; flex: 1; scroll-padding-block: 28px; scrollbar-width: thin; }
+  .exhibition-scroll { overflow-y: auto; flex: 1; scroll-padding-block: 28px; }
   .print-grid {
     width: min(1260px, 92vw - var(--safe-left) - var(--safe-right));
     margin: 0 auto;

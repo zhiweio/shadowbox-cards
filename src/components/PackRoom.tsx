@@ -198,7 +198,7 @@ export function PackRoom({
   });
 
   return (
-    <section className="pack-room" aria-label="拆包" data-clean={hideChrome}>
+    <section className="pack-room glass-scroll" aria-label="拆包" data-clean={hideChrome}>
       <div className="pack-table" data-demo={demoRunning} data-opening={!!draw} inert={dealt} hidden={dealt}>
         <div className="pack-theater">
           <div className="pack-window">

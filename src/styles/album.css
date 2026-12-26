@@ -10,7 +10,6 @@
     overflow-anchor: none;
     padding-inline: max(var(--album-gutter), var(--safe-left) + 12px) max(var(--album-gutter), var(--safe-right) + 12px);
     padding-bottom: calc(var(--album-bottom) + 24px);
-    scrollbar-width: thin;
   }
 
   .album {

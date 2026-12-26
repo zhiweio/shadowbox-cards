@@ -5,7 +5,7 @@
   }
   .print-scroll { position: relative; height: 100%; overflow: hidden auto; overscroll-behavior: contain; }
   .print-app :where(button, a) { cursor: pointer; color: inherit; text-decoration: none; }
-  .print-app :where(button, a, input):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+  .print-app :where(button, a, input):not([data-glass-host], [data-glass-host] *, [data-glass-popup], [data-glass-popup] *):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 
   .print-bar, .print-layout {
     width: min(1340px, 100% - 2 * var(--gutter));
@@ -138,11 +138,11 @@
 
   .print-plates-wrap { display: flex; max-width: 100%; }
 
-  .print-results {
-    overflow: auto;
+  .print-results-area {
     margin-inline: -8px;
-    padding-inline: 8px;
-    scrollbar-width: thin;
+  }
+  .print-results {
+    padding: 2px 16px 4px 8px;
   }
   .print-results > button {
     display: flex;

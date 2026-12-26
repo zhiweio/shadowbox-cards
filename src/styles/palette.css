@@ -12,12 +12,11 @@
     opacity: .62;
     white-space: nowrap;
   }
-  .palette-scroll {
-    overflow-y: auto;
+  .palette-scroll-area {
     margin-inline: -8px;
-    padding: 2px 8px 4px;
-    scrollbar-width: thin;
-    overscroll-behavior: contain;
+  }
+  .palette-scroll {
+    padding: 2px 16px 4px 8px;
   }
   .pack-result {
     display: flex;

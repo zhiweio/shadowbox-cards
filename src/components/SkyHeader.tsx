@@ -8,6 +8,7 @@ import {
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
+  GlassScrollArea,
   GlassTabs,
 } from '@/components/liquid-glass';
 import { GlassTabBar } from '@/components/liquid-glass/glass-tab-bar';
@@ -211,7 +212,7 @@ export function Preferences(props: SettingsProps) {
           </GlassDialogClose>
         </div>
 
-        <div className="preferences-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain vault-scroll">
+        <GlassScrollArea className="preferences-scroll-area min-h-0 flex-1" viewportClassName="preferences-scroll" insetRight={4} insetBlock={6}>
           <div className="preferences-list">
             {switches.map(([label, Icon, checked, toggle, key]) => {
               if (!key && !props.gyroSupported) return null;
@@ -271,7 +272,7 @@ export function Preferences(props: SettingsProps) {
               </GlassAccordionItem>
             </GlassAccordion>
           </div>
-        </div>
+        </GlassScrollArea>
       </GlassDialogContent>
     </GlassDialog>
   );
