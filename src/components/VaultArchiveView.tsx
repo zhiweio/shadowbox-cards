@@ -443,7 +443,7 @@ export function VaultArchiveView({
                   <button type="button" className="album-inspect" data-kubai-trigger onClick={() => onInspectCard(card, sourcePackId)}
                     aria-label={`查看 ${title}，${characterCn}，${card.rarity}，${card.code}，${hasCard ? '已获得' : '未获得'}`}>
                     <span className="album-art">
-                      <ProgressiveThumb src={card.coverImageSrc ?? ''} className="album-print" alt="" />
+                      <ProgressiveThumb observeVisibility src={card.coverImageSrc ?? ''} className="album-print" alt="" />
                       {hasCard && <span className="album-owned" aria-hidden="true"><Check size={15} strokeWidth={3} /></span>}
                     </span>
                     <span className="album-title">{title}</span>
