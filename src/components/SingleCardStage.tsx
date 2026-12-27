@@ -191,15 +191,16 @@ export function SingleCardStage({
   }
 
   function onKey(event: KeyboardEvent) {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
-      event.isComposing || (event.target as HTMLElement).matches('input, select, textarea, [contenteditable]')) return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     const key = event.key.toLowerCase();
+    const target = event.target as Element;
+    const dismissSlider = showDrawer && key === 'escape' && target.matches('.inspection-zoom-slider input[type="range"]');
+    if (!dismissSlider && target.matches('input, select, textarea, [contenteditable]')) return;
     if (['arrowleft', 'arrowright', 'home', 'end'].includes(key) &&
-      (event.target as Element).closest('[role="radiogroup"]')) return;
+      target.closest('[role="radiogroup"], [role="toolbar"]')) return;
     if (key === 'escape') {
-      if (showDrawer) dismissSettings();
-      else if (exit) exit();
-      else return;
+      if (!showDrawer && !exit) return;
+      if (!event.repeat) (showDrawer ? dismissSettings : exit)?.();
     } else if (key === 'arrowleft') select(current - 1);
     else if (key === 'arrowright') select(current + 1);
     else if (key === 'home') select(0);
