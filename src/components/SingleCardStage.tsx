@@ -194,6 +194,8 @@ export function SingleCardStage({
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
       event.isComposing || (event.target as HTMLElement).matches('input, select, textarea, [contenteditable]')) return;
     const key = event.key.toLowerCase();
+    if (['arrowleft', 'arrowright', 'home', 'end'].includes(key) &&
+      (event.target as Element).closest('[role="radiogroup"]')) return;
     if (key === 'escape') {
       if (showDrawer) dismissSettings();
       else if (exit) exit();
