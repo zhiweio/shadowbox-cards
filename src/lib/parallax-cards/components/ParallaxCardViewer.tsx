@@ -34,6 +34,8 @@ import type { ParallaxCardViewerProps } from '../types';
 import { createCardPreview } from './cardPreview';
 import './cardPreview.css';
 
+const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
@@ -208,7 +210,6 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       const context = createCardContext(canvas);
       if (!context) return;
       const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = MOTION_PHYSICS.toneMappingExposure;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -515,7 +516,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     const syncSize = () => {
       const w = Math.max(1, wrap.clientWidth);
       const h = Math.max(1, wrap.clientHeight);
-      if (!usePreview) gpu?.renderer.setSize(w, h, false);
+      if (gpu && !gpu.lost && !usePreview) gpu.renderer.setDrawingBufferSize(w, h, pixelRatio());
       camera.aspect = w / h;
       const fovRad = (camera.fov * Math.PI) / 180;
       const halfTan = Math.tan(fovRad * 0.5);
@@ -814,6 +815,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
 
     let flatReported = usePreview;
     const animate = (now: number) => {
+      if (gpu && !gpu.lost && !usePreview && pixelRatio() !== gpu.renderer.getPixelRatio()) syncSize();
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const elapsed = (now - startTime) / 1000;
