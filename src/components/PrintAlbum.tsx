@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, use, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import type { ParallaxCardViewer as Viewer } from '@/lib/parallax-cards/components/ParallaxCardViewer';
 import { createInputController } from '@ui-sdk/react/input';
 import {
   ArrowLeft,
@@ -71,12 +72,6 @@ import { CelestialSky } from './CelestialSky';
 import { InspectionStage } from './InspectionStage';
 import { SurfaceDialog } from './SurfaceDialog';
 import '../styles/prints.css';
-
-const ParallaxCardViewer = lazy(() =>
-  import('@/lib/parallax-cards/components/ParallaxCardViewer').then((m) => ({
-    default: m.ParallaxCardViewer,
-  })),
-);
 
 const miyabi = {
   id: 'miyabi',
@@ -240,6 +235,16 @@ function initialViewState(): { plate: Plate; holo3d: boolean } {
   return { plate: 'print', holo3d: params.get('mode') !== '2d' };
 }
 
+const loadViewer = () => import('@/lib/parallax-cards/components/ParallaxCardViewer').catch(() => null);
+const initialView = initialViewState();
+let viewerRequest = initialView.holo3d ? loadViewer() : undefined;
+const requestViewer = () => (viewerRequest ??= loadViewer());
+
+function AlbumViewer({ fallback, ...props }: ComponentProps<typeof Viewer> & { fallback: ReactNode }) {
+  const viewer = use(requestViewer());
+  return viewer ? <viewer.ParallaxCardViewer {...props} /> : fallback;
+}
+
 function initialQuery() {
   const params = new URLSearchParams(location.search);
   const pack = params.get('pack');
@@ -323,7 +328,6 @@ export default function PrintAlbum() {
     [prints],
   );
 
-  const initialView = useMemo(initialViewState, []);
   const [plate, setPlate] = useState<Plate>(initialView.plate);
   const [holo3d, setHolo3d] = useState(initialView.holo3d);
   const [flipped, setFlipped] = useState(false);
@@ -373,7 +377,21 @@ export default function PrintAlbum() {
     )
     .sort((a, b) => Number(exact(b)) - Number(exact(a)));
 
-  const is3D = plate === 'print' && holo3d;
+  const [viewerReady, setViewerReady] = useState<boolean>();
+  const unavailable = viewerReady === false;
+  const is3D = plate === 'print' && holo3d && !unavailable;
+
+  useEffect(() => {
+    if (!is3D || viewerReady) return;
+    requestViewer().then(module => {
+      setViewerReady(!!module);
+      if (!module) {
+        setFullscreen3d(false);
+        setFoilOpen(false);
+      }
+    });
+  }, [is3D, viewerReady]);
+
   const activeFoilId = foilOverride ?? activeCard.foilFinish ?? (activeCard.isChase ? 'chase-engraved' : 'enamel');
   const activeFoilLabel =
     FOIL_CRAFT_OPTIONS.find((item) => item.id === activeFoilId)?.label ?? '原卡工艺';
@@ -462,9 +480,16 @@ export default function PrintAlbum() {
   }
 
   function openFullscreen3D() {
+    // Start the shared stylesheet first so both views observe its load result.
+    void requestViewer();
     setFoilOpen(false);
     setFullscreen3d(true);
     if (!soundMuted) foley.playInspectPop();
+  }
+
+  function closeFullscreen3D() {
+    setFullscreen3d(false);
+    if (!soundMuted) foley.playDropBack();
   }
 
   function selectDeckCard(nextCard: ParallaxCardItem) {
@@ -503,7 +528,7 @@ export default function PrintAlbum() {
       const key = e.key.toLowerCase();
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') move(e.key === 'ArrowRight' ? 1 : -1);
       else if (key === '/' && !zoom.current?.open) setPickerOpen(true);
-      else if (key === '2' || key === '3') {
+      else if (!unavailable && (key === '2' || key === '3')) {
         if (zoom.current?.open) {
           zoom.current.close();
           setPlate('print');
@@ -522,7 +547,7 @@ export default function PrintAlbum() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pickerOpen, fullscreen3d, is3D, flipped, soundMuted]);
+  }, [pickerOpen, fullscreen3d, is3D, unavailable, flipped, soundMuted]);
 
   const prev = (
     <GlassButton size="md" className="w-10 !px-0" aria-label="上一张" onClick={() => move(-1)}>
@@ -549,6 +574,7 @@ export default function PrintAlbum() {
       : flatPreview
         ? '平面镀膜预览 · 拖动微倾，点击翻面'
         : '悬停全息视差 · 拖动 3D 旋转 · 轻点翻面'
+    : unavailable ? `当前为${activePlateLabel}图层 · 点击卡片查看大图`
     : `当前为${activePlateLabel}图层 · 点击上方「3D 闪卡」开启全息视差`;
 
   return (
@@ -588,8 +614,9 @@ export default function PrintAlbum() {
                 {is3D ? (
                   <div className="print-stage-3d" data-loupe={loupe} data-encased={encased}>
                     {!fullscreen3d ? (
-                      <Suspense fallback={<Print edition={edition} index={index} plate="print" />}>
-                        <ParallaxCardViewer
+                      <Suspense fallback={subject}>
+                        <AlbumViewer
+                          fallback={subject}
                           card={activeCard}
                           deckSize={prints.length}
                           studioTheme={theme}
@@ -662,17 +689,26 @@ export default function PrintAlbum() {
               </div>
 
               <div className="print-holo-bar">
-                <GlassTabs<'3d' | '2d'>
-                  aria-label="卡片预览模式"
-                  size="sm"
-                  value={is3D ? '3d' : '2d'}
-                  onValueChange={(mode) => {
-                    if (mode === '3d') enter3D();
-                    else enterFlat();
-                  }}
-                  options={previewModeOptions}
-                  highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
-                />
+                {unavailable ? (
+                  <div className="flex items-center gap-2 text-sm">
+                    <span role="alert">3D 暂不可用，已切换到平面</span>
+                    <button type="button" className="px-2 py-3 underline" onClick={() => window.location.reload()}>
+                      重新加载
+                    </button>
+                  </div>
+                ) : (
+                  <GlassTabs<'3d' | '2d'>
+                    aria-label="卡片预览模式"
+                    size="sm"
+                    value={is3D ? '3d' : '2d'}
+                    onValueChange={(mode) => {
+                      if (mode === '3d') enter3D();
+                      else enterFlat();
+                    }}
+                    options={previewModeOptions}
+                    highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+                  />
+                )}
 
                 {is3D && (
                   <div className="print-holo-actions">
@@ -1007,12 +1043,10 @@ export default function PrintAlbum() {
           <SurfaceDialog
             className="inspection-dialog"
             label={'精赏 ' + edition.name + ' · ' + edition.titles[index]}
-            onDismiss={() => {
-              setFullscreen3d(false);
-              if (!soundMuted) foley.playDropBack();
-            }}
+            onDismiss={closeFullscreen3D}
           >
             <InspectionStage
+              waitingForViewer={!viewerReady}
               card={activeCard}
               deck={currentDeck}
               studioTheme={theme}
@@ -1037,10 +1071,7 @@ export default function PrintAlbum() {
               onRenderModeChange={(mode: CardRenderMode) => setHolo3d(mode === '3d')}
               onTypographyChange={setShowTypography}
               onSelectCard={selectDeckCard}
-              onClose={() => {
-                setFullscreen3d(false);
-                if (!soundMuted) foley.playDropBack();
-              }}
+              onClose={closeFullscreen3D}
             />
           </SurfaceDialog>
         )}
@@ -1054,21 +1085,23 @@ export default function PrintAlbum() {
           }}
         >
           <div className="print-close-slot">
-            <GlassButton
-              size="md"
-              material="tinted"
-              className="bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
-              icon={<Sparkles />}
-              iconPosition="start"
-              onClick={() => {
-                zoom.current?.close();
-                setPlate('print');
-                setHolo3d(true);
-                openFullscreen3D();
-              }}
-            >
-              切换 3D 闪卡
-            </GlassButton>
+            {!unavailable && (
+              <GlassButton
+                size="md"
+                material="tinted"
+                className="bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
+                icon={<Sparkles />}
+                iconPosition="start"
+                onClick={() => {
+                  zoom.current?.close();
+                  setPlate('print');
+                  setHolo3d(true);
+                  openFullscreen3D();
+                }}
+              >
+                切换 3D 闪卡
+              </GlassButton>
+            )}
             <GlassButton
               size="md"
               className="w-10 !px-0"
