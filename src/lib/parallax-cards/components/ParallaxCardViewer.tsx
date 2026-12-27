@@ -356,6 +356,8 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       lastX: 0,
       lastY: 0,
       moved: false,
+      canTap: false,
+      lastMoveAt: 0,
       nx: 0,
       ny: 0,
       tx: 0,
@@ -548,8 +550,8 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     const ro = new ResizeObserver(syncSize);
     ro.observe(wrap);
 
-    const screenDeltaToWorld = (dxPx: number, dyPx: number) => {
-      const unitsPerPx = getBaseCamZ() / (pixelsPerUnit * state.zoom * 0.86);
+    const screenDeltaToWorld = (dxPx: number, dyPx: number, zoom = state.zoom) => {
+      const unitsPerPx = getBaseCamZ() / (pixelsPerUnit * zoom * 0.86);
       return { wx: dxPx * unitsPerPx, wy: dyPx * unitsPerPx };
     };
 
@@ -587,8 +589,26 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       return raycaster.intersectObject(flippedRef.current ? backMesh : frontMesh, false)[0]?.uv;
     };
 
+    function beginDrag(x: number, y: number, time: number, canTap: boolean, orbit: boolean) {
+      state.pointerDown = true;
+      state.moved = false;
+      state.canTap = canTap;
+      state.downX = state.lastX = x;
+      state.downY = state.lastY = y;
+      state.lastMoveAt = time;
+      state.panVelX = state.panVelY = 0;
+      state.dragMode = enableZoomRef.current && state.zoomHardTarget > 1.08 && !loupeRef.current && !orbit
+        ? 'pan'
+        : 'tilt';
+    }
+
     const onPointerDown = (e: PointerEvent) => {
-      if (!interactive || e.button !== 0 || activePointers.size >= 2) return;
+      if (!interactive || e.button !== 0) return;
+      if (activePointers.size >= (enableZoomRef.current ? 2 : 1)) {
+        state.canTap = false;
+        lastTapAt = 0;
+        return;
+      }
       if (pendingFlipTimer !== null) {
         clearTimeout(pendingFlipTimer);
         pendingFlipTimer = null;
@@ -614,27 +634,12 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
         return;
       }
 
-      state.pointerDown = true;
-      state.moved = false;
-      state.downX = e.clientX;
-      state.downY = e.clientY;
-      state.lastX = e.clientX;
-      state.lastY = e.clientY;
-      state.panVelX = 0;
-      state.panVelY = 0;
-
-      // When zoomed in (> 1.08×), primary drag smoothly pans across details; Shift+Drag orbits 3D
-      const wantsPan =
-        enableZoomRef.current &&
-        state.zoom > 1.08 &&
-        !loupeRef.current &&
-        !e.shiftKey;
-      state.dragMode = wantsPan ? 'pan' : 'tilt';
+      beginDrag(e.clientX, e.clientY, e.timeStamp, true, e.shiftKey);
       if (loupeRef.current) onPointerMove(e);
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!interactive) return;
+      if (!interactive || (activePointers.size && !activePointers.has(e.pointerId))) return;
       const r = wrap.getBoundingClientRect();
       state.pointerInside = true;
       state.nx = clamp(((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1, -1, 1);
@@ -687,14 +692,18 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
         state.lastY = e.clientY;
         if (Math.hypot(e.clientX - state.downX, e.clientY - state.downY) > 6) {
           state.moved = true;
+          lastTapAt = 0;
         }
 
         if (state.dragMode === 'pan') {
-          const { wx, wy } = screenDeltaToWorld(dx, dy);
+          const { wx, wy } = screenDeltaToWorld(dx, dy, state.zoomHardTarget);
           state.panTargetX -= wx;
           state.panTargetY += wy;
-          state.panVelX = -wx * 14;
-          state.panVelY = wy * 14;
+          const dt = e.timeStamp - state.lastMoveAt;
+          state.lastMoveAt = e.timeStamp;
+          const rate = dt > 0 ? 1 / Math.max(4, dt) : 0;
+          state.panVelX = -wx * rate;
+          state.panVelY = wy * rate;
           clampPanTargets(state.zoomHardTarget);
           // Preserve a subtle holographic light shimmer while gliding across zoomed foil!
           state.dragYawTarget = clamp(state.dragYawTarget + dx * 0.0014, -0.22, 0.22);
@@ -707,7 +716,10 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     };
 
     const onPointerUp = (e: PointerEvent) => {
+      if (e.type === 'lostpointercapture' && e.target !== wrap) return;
       if (!interactive || !activePointers.delete(e.pointerId)) return;
+      const released = e.type === 'pointerup';
+      if (!released) lastTapAt = 0;
 
       try {
         wrap.releasePointerCapture(e.pointerId);
@@ -716,23 +728,21 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       }
 
       if (state.dragMode === 'pinch') {
-        if (activePointers.size < 2) {
-          state.pointerDown = false;
-          state.dragMode = 'tilt';
-          // Snap any rubber-band zoom back cleanly into [minZoom, maxZoom]
-          state.zoomTarget = state.zoomHardTarget;
-        }
+        state.zoomTarget = state.zoomHardTarget;
+        const remaining = activePointers.values().next().value;
+        if (remaining) beginDrag(remaining.x, remaining.y, e.timeStamp, false, false);
+        else state.pointerDown = false;
         return;
       }
 
-      const wasTap = state.pointerDown && !state.moved && e.type === 'pointerup';
-      const wasPan = state.dragMode === 'pan' && state.moved;
+      const wasTap = released && state.pointerDown && state.canTap && !state.moved;
       state.pointerDown = false;
 
-      // Inertial velvet glide on pan release
-      if (wasPan && state.zoom > 1.05) {
-        state.panTargetX += clamp(state.panVelX * 0.085, -0.55, 0.55);
-        state.panTargetY += clamp(state.panVelY * 0.085, -0.55, 0.55);
+      if (released && state.dragMode === 'pan' && state.moved && state.zoom > 1.05) {
+        // Project 20 ms of motion at the sampled velocity, fading to rest after a pause.
+        const projection = 20 * clamp(1 - (e.timeStamp - state.lastMoveAt) / 100, 0, 1);
+        state.panTargetX += clamp(state.panVelX * projection, -0.55, 0.55);
+        state.panTargetY += clamp(state.panVelY * projection, -0.55, 0.55);
         clampPanTargets(state.zoomHardTarget);
       }
 
@@ -806,6 +816,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     wrap.addEventListener('pointermove', onPointerMove);
     wrap.addEventListener('pointerup', onPointerUp);
     wrap.addEventListener('pointercancel', onPointerUp);
+    wrap.addEventListener('lostpointercapture', onPointerUp);
     wrap.addEventListener('pointerleave', onPointerLeave);
 
     let rafId = 0;
@@ -1020,6 +1031,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       wrap.removeEventListener('pointermove', onPointerMove);
       wrap.removeEventListener('pointerup', onPointerUp);
       wrap.removeEventListener('pointercancel', onPointerUp);
+      wrap.removeEventListener('lostpointercapture', onPointerUp);
       wrap.removeEventListener('pointerleave', onPointerLeave);
 
       frontMat.dispose();
