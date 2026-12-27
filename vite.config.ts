@@ -1,4 +1,4 @@
-import { defineConfig, send, type Connect } from 'vite';
+import { defineConfig, normalizePath, send, type Connect } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { cloudflare } from '@cloudflare/vite-plugin';
@@ -55,6 +55,8 @@ function serveCardArt({ middlewares }: { middlewares: Connect.Server }) {
   });
 }
 
+const printIndexPath = normalizePath(path.resolve(__dirname, 'src/lib/printIndex.json'));
+
 export default defineConfig({
   server: {
     watch: { ignored: ['**/assets-local/**', '**/output/playwright/**', '**/production/**'] },
@@ -65,6 +67,18 @@ export default defineConfig({
       apply: 'serve',
       configureServer: serveCardArt,
       configurePreviewServer: serveCardArt,
+    },
+    {
+      name: 'worker-print-index',
+      apply: 'build',
+      applyToEnvironment: env => env.name === 'worker',
+      enforce: 'pre',
+      transform(json, id) {
+        if (id !== printIndexPath) return;
+        // The Worker routes active layers by slot. Only the client renders the catalogue.
+        const code = JSON.stringify(JSON.parse(json), ['editions', 'id', 'slots', 'version', 'versions']);
+        return { code, map: null };
+      },
     },
     react(),
     tailwindcss(),
