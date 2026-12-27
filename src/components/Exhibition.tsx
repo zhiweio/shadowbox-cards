@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
   ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Dot, Expand, GalleryHorizontalEnd,
   Heart, LayoutGrid, Package, Scan, Shuffle, Sparkle, ToggleIcon,
@@ -41,18 +42,6 @@ const formatIndex = (n: number) => String(n).padStart(2, '0');
 const wrap = (n: number, total: number) => ((n % total) + total) % total;
 const COMPACT_STAGE_QUERY = '(max-width: 800px), (max-height: 530px) and (orientation: landscape)';
 
-function useCompactStage() {
-  return useSyncExternalStore(
-    onStoreChange => {
-      const mql = matchMedia(COMPACT_STAGE_QUERY);
-      mql.addEventListener('change', onStoreChange);
-      return () => mql.removeEventListener('change', onStoreChange);
-    },
-    () => matchMedia(COMPACT_STAGE_QUERY).matches,
-    () => false,
-  );
-}
-
 type DragState = { start: number; y: number; id: number; time: number; moved: boolean };
 
 export function Exhibition({
@@ -71,7 +60,7 @@ export function Exhibition({
   const { favorites, owned, toggleFavorite, persistent } = useCollection();
   const wished = favorites.has(cardKey(card));
   const count = cards.filter(item => owned.has(cardKey(item))).length;
-  const compact = useCompactStage();
+  const compact = useMediaQuery(COMPACT_STAGE_QUERY);
   const row = useRef<HTMLDivElement>(null);
   const wall = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
