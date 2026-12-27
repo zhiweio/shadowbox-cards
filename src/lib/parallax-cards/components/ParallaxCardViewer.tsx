@@ -38,6 +38,14 @@ function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
+function waitForBackFonts(requests: Promise<FontFace[]>[], onReady?: () => void) {
+  void Promise.allSettled(requests).then(results => {
+    if (results.some(result => result.status === 'fulfilled' && result.value.length)) onReady?.();
+  });
+  // Font requests can outlive the viewer. Release its canvases even if the network stalls.
+  return () => { onReady = undefined; };
+}
+
 const DEFAULT_MIN_ZOOM = 0.55;
 const DEFAULT_MAX_ZOOM = 2.6;
 const SMART_ZOOM_LEVEL = 1.85;
@@ -271,6 +279,34 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       usePreview ||= missing(card.backgroundImageSrc) || missing(card.foregroundImageSrc);
       layersReady = true;
     });
+
+    let cancelFontRefresh: (() => void) | undefined;
+    let watchedVersion = -1;
+    const watchBackFonts = () => {
+      const version = bundle.backTex.version;
+      if (version === watchedVersion) return;
+      watchedVersion = version;
+      cancelFontRefresh?.();
+      cancelFontRefresh = undefined;
+      if (!bundle.pendingBackFonts.size) return;
+      const waits = Array.from(bundle.pendingBackFonts, ([font, text]) => document.fonts.load(font, text));
+      bundle.pendingBackFonts.clear();
+      let idle: number | undefined;
+      const refresh = () => {
+        if (version !== bundle.backTex.version) return;
+        bundle.updateBackEdition(bundle.backEdition, true);
+        backControlRef.current?.setBackEdition(bundle.backEdition);
+      };
+      const cancelWait = waitForBackFonts(waits, () => {
+        if (!layersReady || !window.requestIdleCallback) refresh();
+        else idle = window.requestIdleCallback(refresh, { timeout: 500 });
+      });
+      cancelFontRefresh = () => {
+        cancelWait();
+        if (idle !== undefined) window.cancelIdleCallback(idle);
+      };
+    };
+
     // The custom GLSL output is display-referred, so sample the artwork in its original sRGB values.
     for (const tex of [
       bundle.farTex,
@@ -323,8 +359,10 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
           Boolean(card.isChase),
         );
         edgeMat.color.setHex(nextEdition.shader.edgeHex);
+        watchBackFonts();
       },
     };
+    watchBackFonts();
 
     const assembly = new THREE.Group();
     const cardGroup = new THREE.Group();
@@ -1013,6 +1051,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       window.cancelAnimationFrame(rafId);
       if (pendingFlipTimer !== null) window.clearTimeout(pendingFlipTimer);
       zoomControlRef.current = null;
+      cancelFontRefresh?.();
       backControlRef.current = null;
       ro.disconnect();
       wrap.removeEventListener('wheel', onWheel);

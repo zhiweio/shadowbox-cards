@@ -30,8 +30,9 @@ export interface CardTextureBundle {
   backTex: THREE.CanvasTexture;
   backMaskTex: THREE.CanvasTexture;
   backEdition: CardBackEdition;
+  pendingBackFonts: Map<string, string>;
   /** Repaint the collector backplate & optical foil mask in-place without rebuilding front layers */
-  updateBackEdition: (edition: CardBackEdition) => void;
+  updateBackEdition: (edition: CardBackEdition, refresh?: boolean) => void;
   /** Async promise resolved when any external image layers finish loading */
   ready: Promise<void>;
   /** Resolved with ready. A missing subject or background requires the original cover. */
@@ -491,7 +492,8 @@ export function buildCardTextureBundle(
   const foreTex = configureTex(foreCanvas);
   const lineartTex = configureTex(lineartCanvas, true);
   const textTex = configureTex(textCanvas);
-  const backPair = createCollectorBackTexturePair(card, backEditionOverride);
+  const pendingBackFonts = new Map<string, string>();
+  const backPair = createCollectorBackTexturePair(card, backEditionOverride, pendingBackFonts);
   const backTex = backPair.albedoTex;
   const backMaskTex = backPair.maskTex;
 
@@ -593,13 +595,16 @@ export function buildCardTextureBundle(
     backTex,
     backMaskTex,
     backEdition: backPair.edition,
-    updateBackEdition: (nextEdition: CardBackEdition) => {
-      if (bundle.backEdition.id === nextEdition.id) return;
+    pendingBackFonts,
+    updateBackEdition: (nextEdition: CardBackEdition, refresh = false) => {
+      if (bundle.backEdition.id === nextEdition.id && !refresh) return;
+      pendingBackFonts.clear();
       paintCollectorBackCanvases(
         backTex.image as HTMLCanvasElement,
         backMaskTex.image as HTMLCanvasElement,
         card,
         nextEdition,
+        refresh ? undefined : pendingBackFonts,
       );
       backTex.needsUpdate = true;
       backMaskTex.needsUpdate = true;
