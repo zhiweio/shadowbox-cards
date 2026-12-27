@@ -43,6 +43,10 @@ const RENDER_MODE_OPTIONS = [
   { value: '3d' as CardRenderMode, label: '3D 闪卡', icon: <Sparkles /> },
   { value: '2d' as CardRenderMode, label: '2D', icon: <Layers /> },
 ];
+const PREVIEW_MODE_OPTIONS = [
+  { ...RENDER_MODE_OPTIONS[0], label: '镀膜预览' },
+  RENDER_MODE_OPTIONS[1],
+];
 
 function useCompactInspect() {
   return useSyncExternalStore(
@@ -121,6 +125,7 @@ export function SingleCardStage({
   const toolSize = compact ? 'sm' : 'lg';
   const iconSquare = compact ? 'w-10 !px-0' : 'w-12 !px-0';
   const is3D = renderMode === '3d';
+  const foilMode = flatPreview ? '平面镀膜预览' : '3D 闪卡';
   const activeFoilId = foilOverride ?? card.foilFinish ?? (card.isChase ? 'chase-engraved' : 'enamel');
   const activeFoilLabel = FOIL_CRAFT_OPTIONS.find(option => option.id === activeFoilId)?.label;
   const characterId = characterFor(card).id;
@@ -223,10 +228,13 @@ export function SingleCardStage({
     return () => target.removeEventListener('keydown', onKey);
   });
 
+  const flatHint = flatPreview
+    ? '当前为 2D 平面 · 切换到镀膜预览可微倾卡片'
+    : '当前为 2D 平面 · 点击下方「3D 闪卡」开启全息视差';
   const hint = loupeEnabled
     ? '移动 2.38× 放大镜细赏金线与微蚀刻'
     : zoomed ? '拖动平移，双击还原'
-      : !is3D ? '当前为 2D 平面 · 点击下方「3D 闪卡」开启全息视差'
+      : !is3D ? flatHint
         : flatPreview ? '平面镀膜预览 · 拖动微倾，轻点翻面，双击放大'
           : '悬停全息视差 · 拖动 3D 旋转 · 轻点翻面 · 双击放大';
 
@@ -341,11 +349,11 @@ export function SingleCardStage({
 
           {!compact && (
             <GlassTabs<CardRenderMode>
-              aria-label="切换 3D 全息闪卡或 2D 平面"
+              aria-label={flatPreview ? '切换平面镀膜预览或 2D 平面' : '切换 3D 全息闪卡或 2D 平面'}
               size={barSize}
               value={renderMode}
               onValueChange={changeRenderMode}
-              options={RENDER_MODE_OPTIONS}
+              options={flatPreview ? PREVIEW_MODE_OPTIONS : RENDER_MODE_OPTIONS}
               className="inspection-mode-tabs"
               highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
             />
@@ -406,12 +414,12 @@ export function SingleCardStage({
                 <GlassButtonGroupItem
                   onClick={() => changeRenderMode(is3D ? '2d' : '3d')}
                   aria-pressed={is3D}
-                  aria-label={is3D ? '3D 闪卡中，切换 2D 平面' : '2D 平面中，切换 3D 闪卡'}
-                  title={is3D ? '切换 2D 平面 (2)' : '切换 3D 闪卡 (2)'}
-                  className={`!px-2 !gap-1 ${is3D ? 'glass-pill-active' : ''}`}
+                  aria-label={is3D ? `${foilMode}中，切换 2D 平面` : `2D 平面中，切换 ${foilMode}`}
+                  title={is3D ? '切换 2D 平面 (2)' : `切换 ${foilMode} (2)`}
+                  className={`${is3D && flatPreview ? '!px-1' : '!px-2'} !gap-1 ${is3D ? 'glass-pill-active' : ''}`}
                 >
                   {is3D ? <Sparkles /> : <Layers />}
-                  <span className="text-[11px] font-bold">{is3D ? '3D' : '2D'}</span>
+                  <span className="text-[11px] font-bold">{is3D ? flatPreview ? '镀膜' : '3D' : '2D'}</span>
                 </GlassButtonGroupItem>
               )}
               <GlassButtonGroupItem
