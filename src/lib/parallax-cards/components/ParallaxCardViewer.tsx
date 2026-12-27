@@ -634,7 +634,9 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
         return;
       }
 
-      beginDrag(e.clientX, e.clientY, e.timeStamp, true, e.shiftKey);
+      const canTap = e.pointerType !== 'touch' || e.isPrimary;
+      if (!canTap) lastTapAt = 0;
+      beginDrag(e.clientX, e.clientY, e.timeStamp, canTap, e.shiftKey);
       if (loupeRef.current) onPointerMove(e);
     };
 
