@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import { Component, lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Eye, LoaderCircle } from '@/components/Icons';
 import { GlassButton, GlassSurfaceProvider } from '@/components/liquid-glass';
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast';
@@ -19,6 +19,38 @@ const PackRoom = lazy(() => import('@/components/PackRoom').then(m => ({ default
 const VaultArchiveView = lazy(() => import('@/components/VaultArchiveView').then(m => ({ default: m.VaultArchiveView })));
 const MatchRoom = lazy(() => import('@/components/MatchRoom').then(m => ({ default: m.MatchRoom })));
 const CraftAtelierView = lazy(() => import('@/components/CraftAtelierView').then(m => ({ default: m.CraftAtelierView })));
+
+class LazyPage extends Component<{ children: ReactNode; onBack: () => void }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <div className="sky-loading justify-items-center gap-3 px-5 text-center">
+          <p role="alert" className="text-lg font-semibold text-[var(--ink-primary)]">暂时无法打开此页</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button type="button" className="glass-cta-primary rounded-full px-5 py-3" onClick={this.props.onBack}>
+              返回展厅
+            </button>
+            <button type="button" className="px-4 py-3 underline" onClick={() => window.location.reload()}>
+              重新加载页面
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <Suspense fallback={<div className="sky-loading" role="status"><LoaderCircle size={28}/>载入中</div>}>
+        {this.props.children}
+      </Suspense>
+    );
+  }
+}
 
 function saved(key: string) {
   try { return localStorage.getItem('shadowbox.' + key); } catch { return null; }
@@ -237,20 +269,20 @@ export default function App() {
             : <SkyHeader page={page} viewKey={[page, layout, pack].join('/')} muted={soundMuted} dark={dark} onPage={openPage}
                 onSound={toggleSound} onTheme={toggleTheme} onSearch={() => setPanel('search')} onSettings={() => setPanel('settings')}/>}
           <main>
-            <Suspense fallback={<div className="sky-loading" role="status"><LoaderCircle size={28}/>载入中</div>}>
-              {page === 'cards' && <Exhibition
-                key={pack} pack={edition} index={index} layout={layout}
-                stereo={renderMode === '3d'} printed={showTypography} gyro={gyroEnabled}
-                hidden={hideChrome} paused={covered}
-                onLayout={next => navigate({ layout: next }, true)}
-                onSelect={next => navigate({ index: next }, true)}
-                onInspect={next => {
-                  foley.playInspectPop();
-                  navigate({ index: next, inspecting: true });
-                }}
-                onUnpack={() => openPage('pack')} onChoosePack={choosePack}
-                onHide={() => setHideChrome(true)}
-              />}
+            {page === 'cards' && <Exhibition
+              key={pack} pack={edition} index={index} layout={layout}
+              stereo={renderMode === '3d'} printed={showTypography} gyro={gyroEnabled}
+              hidden={hideChrome} paused={covered}
+              onLayout={next => navigate({ layout: next }, true)}
+              onSelect={next => navigate({ index: next }, true)}
+              onInspect={next => {
+                foley.playInspectPop();
+                navigate({ index: next, inspecting: true });
+              }}
+              onUnpack={() => openPage('pack')} onChoosePack={choosePack}
+              onHide={() => setHideChrome(true)}
+            />}
+            <LazyPage key={page} onBack={() => openPage('cards')}>
               {page === 'pack' && <PackRoom
                 key={pack} {...optical} packId={pack} cards={edition.cards} packTheme={edition.theme}
                 initialBeat={initialBeat()} ripVfx={ripVfx} onRipVfxChange={setRipVfx}
@@ -273,7 +305,7 @@ export default function App() {
                 key={pack} {...optical} pack={edition} index={index} soundEnabled={!soundMuted}
                 onChoosePack={choosePack} onSelect={next => navigate({ index: next }, true)} onSound={toggleSound}
               />}
-            </Suspense>
+            </LazyPage>
           </main>
         </div>
         {inspection && <CardInspectionModal
