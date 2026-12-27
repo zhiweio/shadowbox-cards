@@ -75,7 +75,7 @@
   font-style: normal;
   font-weight: 400 800;
   font-display: swap;
-  src: url('/fonts/cormorant-italic-latin.woff2') format('woff2');
+  src: url('/fonts/cormorant-italic-latin.32be802d88.woff2') format('woff2');
   size-adjust: 110%;
   ascent-override: 90%;
   descent-override: 22%;
@@ -133,7 +133,7 @@
   font-style: normal;
   font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/inter-latin.woff2') format('woff2');
+  src: url('/fonts/inter-latin.ffb57c29b9.woff2') format('woff2');
   size-adjust: 98%;
   ascent-override: 94%;
   descent-override: 23%;
