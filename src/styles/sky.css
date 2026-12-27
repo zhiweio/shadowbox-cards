@@ -40,6 +40,7 @@ button[aria-pressed=true] .kubai-icon-heart { --kl-fill: currentColor; }
 
 /* Floating borderless Apple Liquid Glass header over full-bleed celestial sky */
 .sky-header {
+  container: sky-header / inline-size;
   position: absolute;
   inset: 0 0 auto;
   z-index: 35;
@@ -123,7 +124,24 @@ button[aria-pressed=true] .kubai-icon-heart { --kl-fill: currentColor; }
   .sky-header { grid-template-columns: auto 1fr auto; gap: 8px; }
   .brand { font-size: 19px; }
 }
-@media (max-height: 530px) and (max-width: 740px) and (orientation: landscape) {
+/* The header's content box excludes the notch and both gutters. */
+@container sky-header (width < 896px) {
+  .brand:has(+ .primary-nav-glass) { min-width: 44px; justify-content: center; }
+  .brand:has(+ .primary-nav-glass) span { display: none; }
+}
+@container sky-header (width < 780px) {
+  .primary-nav-glass [role='radio'] { padding-inline: 5px; }
+}
+@container sky-header (width < 690px) {
+  .primary-nav-glass [role='radio'] > span:has(svg) { display: none; }
+}
+@container sky-header (width < 584px) {
+  .primary-nav-glass [role='radio'] { width: 40px; }
+  .primary-nav-glass [role='radio'] > span:has(svg) { display: flex; }
+  .primary-nav-glass [role='radio'] > span:last-child { display: none; }
+}
+@container sky-header (width < 340px) {
+  .brand { min-width: 44px; justify-content: center; }
   .brand span { display: none; }
 }
 
