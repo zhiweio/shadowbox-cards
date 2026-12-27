@@ -277,10 +277,16 @@
   .edition-thumbs[data-swim=true] { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .edition-thumbs[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .edition-thumbs[data-swim=true] span { font-size: clamp(11px, .86vw, 14px); }
-  .edition-thumbs button:hover img { transform: translateY(-2px); }
-  .edition-thumbs button[aria-pressed=true] img, .edition-thumbs button:hover img {
+  .edition-thumbs button[aria-pressed=true] img {
     outline: 2px solid var(--sky-accent);
     outline-offset: 3px;
+  }
+  @media (any-hover: hover) {
+    .edition-thumbs button:hover img {
+      transform: translateY(-2px);
+      outline: 2px solid var(--sky-accent);
+      outline-offset: 3px;
+    }
   }
   .edition-thumbs button[aria-pressed=true] { font-weight: 700; color: var(--sky-accent); }
 
