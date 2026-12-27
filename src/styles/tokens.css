@@ -36,7 +36,6 @@
 
   /* Comfortable Reading Measure (web-typography + typography-audit) */
   --measure-prose: 34em;
-  --measure-compact: 26em;
 
   /* Kinetic Typography Motion Tokens */
   --ease-kinetic: cubic-bezier(0.16, 1, 0.3, 1);
