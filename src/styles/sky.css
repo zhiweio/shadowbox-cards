@@ -140,6 +140,16 @@ button[aria-pressed=true] .kubai-icon-heart { --kl-fill: currentColor; }
   .primary-nav-glass [role='radio'] > span:has(svg) { display: flex; }
   .primary-nav-glass [role='radio'] > span:last-child { display: none; }
 }
+@container sky-header (width < 480px) {
+  .primary-nav-glass + .sky-tools-glass button { padding-inline: 0; }
+  .primary-nav-glass { min-width: 0; width: min(100%, 224px); }
+  .primary-nav-glass [role='radiogroup'] { width: 100%; min-width: 0; gap: 2px; }
+  .primary-nav-glass [role='radio'] { flex: 1; min-width: 0; padding-inline: 0; }
+}
+@container sky-header (width < 380px) {
+  .brand:has(+ .primary-nav-glass) { display: none; }
+  .primary-nav-glass { grid-column: 1 / 3; }
+}
 @container sky-header (width < 340px) {
   .brand { min-width: 44px; justify-content: center; }
   .brand span { display: none; }
