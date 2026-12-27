@@ -38,9 +38,21 @@ function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
-function waitForBackFonts(requests: Promise<FontFace[]>[], onReady?: () => void) {
+function waitForBackFonts(labels: Map<string, string>, onReady?: () => void) {
+  const requests = Array.from(labels, async ([font, text]) => {
+    try {
+      return (await document.fonts.load(font, text)).length > 0;
+    } catch {
+      if (!onReady) return false;
+      // One failed unicode-range can reject a label while another face is still loading.
+      const glyphs = Array.from(new Set(text), glyph => document.fonts.load(font, glyph));
+      const faces = await Promise.allSettled(glyphs);
+      return faces.some(face => face.status === 'fulfilled' && face.value.length);
+    }
+  });
+  labels.clear();
   void Promise.allSettled(requests).then(results => {
-    if (results.some(result => result.status === 'fulfilled' && result.value.length)) onReady?.();
+    if (results.some(result => result.status === 'fulfilled' && result.value)) onReady?.();
   });
   // Font requests can outlive the viewer. Release its canvases even if the network stalls.
   return () => { onReady = undefined; };
@@ -289,15 +301,13 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       cancelFontRefresh?.();
       cancelFontRefresh = undefined;
       if (!bundle.pendingBackFonts.size) return;
-      const waits = Array.from(bundle.pendingBackFonts, ([font, text]) => document.fonts.load(font, text));
-      bundle.pendingBackFonts.clear();
       let idle: number | undefined;
       const refresh = () => {
         if (version !== bundle.backTex.version) return;
         bundle.updateBackEdition(bundle.backEdition, true);
         backControlRef.current?.setBackEdition(bundle.backEdition);
       };
-      const cancelWait = waitForBackFonts(waits, () => {
+      const cancelWait = waitForBackFonts(bundle.pendingBackFonts, () => {
         if (!layersReady || !window.requestIdleCallback) refresh();
         else idle = window.requestIdleCallback(refresh, { timeout: 500 });
       });
