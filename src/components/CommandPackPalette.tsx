@@ -37,19 +37,19 @@ export function CommandPackPalette({
 }: CommandPackPaletteProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<PackFilterKind>('all');
-  const [cursor, setCursor] = useState(0);
+  const [cursor, setCursor] = useState<number | null>(null);
   const [inputCtrl] = useState(() => createInputController());
   const activeRow = useRef<HTMLDivElement>(null);
   const { owned } = useCollection();
   const results = useMemo(() => searchPacks(query, filter, 'latest'), [query, filter]);
-  const current = results[cursor];
+  const current = cursor === null ? undefined : results[cursor];
   const destination = page === 'pack' ? '选择卡包' : page === 'library' ? '进入工艺坊' : '在展厅查看';
 
   useEffect(() => {
     if (!open) return;
     setQuery('');
     setFilter('all');
-    setCursor(0);
+    setCursor(null);
     if (focusSearch || matchMedia('(hover: hover)').matches) {
       const id = requestAnimationFrame(() => inputCtrl.focus());
       return () => cancelAnimationFrame(id);
@@ -58,7 +58,7 @@ export function CommandPackPalette({
 
   function changeQuery(value: string) {
     setQuery(value);
-    setCursor(0);
+    setCursor(value.trim() ? 0 : null);
   }
 
   function select(pack: EnrichedPackEntry) {
@@ -74,19 +74,22 @@ export function CommandPackPalette({
   }, [open, cursor, filter, query]);
 
   function handleKey(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing || !current) return;
+    if (event.nativeEvent.isComposing || !results.length) return;
     if (event.key === 'Enter') {
+      if (!current || event.repeat) return;
       if (event.shiftKey) onSelectAndUnpack(current.id);
       else select(current);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      setCursor((cursor + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
+      const down = event.key === 'ArrowDown';
+      const from = cursor ?? (down ? -1 : 0);
+      setCursor((from + (down ? 1 : -1) + results.length) % results.length);
     } else return;
     event.preventDefault();
   }
 
   return (
     <GlassDialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
-      <GlassDialogContent className="pack-palette-glass w-[min(35rem,calc(100%-1.5rem))] h-[min(45rem,calc(100dvh-2rem))] gap-3">
+      <GlassDialogContent tint={0.8} className="pack-palette-glass w-[min(35rem,calc(100%-1.5rem))] h-[min(45rem,calc(100dvh-2rem))] gap-3">
         <div className="glass-dialog-head">
           <GlassDialogTitle className="text-[19px] font-bold tracking-tight">选择卡包</GlassDialogTitle>
           <a className="print-link ml-auto" href={'/?view=prints' + (query.trim() ? '&q=' + encodeURIComponent(query) : '')}>人物图册 <ChevronRight size={16} /></a>
@@ -101,6 +104,7 @@ export function CommandPackPalette({
           aria-label="搜索卡包"
           aria-controls="pack-options"
           aria-expanded={open}
+          aria-autocomplete="list"
           aria-activedescendant={current ? 'result-' + current.id : undefined}
           role="combobox"
           autoComplete="off"
@@ -121,12 +125,12 @@ export function CommandPackPalette({
             value={filter}
             onValueChange={next => {
               setFilter(next);
-              setCursor(0);
+              setCursor(query.trim() ? 0 : null);
             }}
             options={filterOptions}
             highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
           />
-          <span className="palette-count" role="status">{results.length} 个卡包</span>
+          <span className="palette-count max-[421px]:sr-only" role="status">{results.length} 个卡包</span>
         </div>
 
         <GlassScrollArea
@@ -143,7 +147,7 @@ export function CommandPackPalette({
             return (
               <div
                 key={pack.id}
-                ref={i === cursor ? activeRow : undefined}
+                ref={i === (cursor ?? 0) ? activeRow : undefined}
                 className="pack-result"
                 id={'result-' + pack.id}
                 role="option"
@@ -163,7 +167,10 @@ export function CommandPackPalette({
                       {title}
                       {isActive && <Check title="当前卡包" size={16} strokeWidth={2.6} />}
                     </strong>
-                    <small>{pack.meta.collection}　已收集 {count} / {pack.cards.length}</small>
+                    <small>
+                      <span>{pack.meta.collection}</span>
+                      <span>已收集 {count} / {pack.cards.length}</span>
+                    </small>
                   </span>
                   {page === 'pack' && <ChevronRight size={18} className="opacity-60" />}
                 </button>
@@ -180,9 +187,9 @@ export function CommandPackPalette({
               </div>
             );
           })}
-          {!current && (
+          {!results.length && (
             <div className="palette-empty">
-              <p>没有匹配的卡包</p>
+              <p>没有找到匹配的卡包</p>
               <button
                 type="button"
                 className="palette-reset-btn"

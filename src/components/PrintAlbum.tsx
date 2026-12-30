@@ -37,6 +37,7 @@ import {
   GlassDialogTitle,
 } from '@/components/liquid-glass/glass-dialog';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { GlassSelect } from '@/components/liquid-glass/glass-select';
 import {
   GlassPopover,
   GlassPopoverClose,
@@ -402,7 +403,7 @@ export default function PrintAlbum() {
   const plateOptions = useMemo(() => plates.map(([id, label]) => ({ value: id as Plate, label })), []);
 
   const collectionOptions = useMemo(
-    () => [{ value: '__all__', label: '全部' }, ...collections.map((c) => ({ value: c, label: c }))],
+    () => [{ value: '__all__', label: '全部作品' }, ...collections.map((c) => ({ value: c, label: c }))],
     [],
   );
 
@@ -975,7 +976,7 @@ export default function PrintAlbum() {
         </div>
 
         <GlassDialog open={pickerOpen} onOpenChange={setPickerOpen}>
-          <GlassDialogContent className="print-lookup-glass w-[min(33rem,calc(100%-1.5rem))] h-[min(44rem,calc(100dvh-2rem))] gap-3">
+          <GlassDialogContent tint={0.8} className="print-lookup-glass w-[min(33rem,calc(100%-1.5rem))] h-[min(44rem,calc(100dvh-2rem))] gap-3">
             <div className="glass-dialog-head">
               <GlassDialogTitle className="text-[19px] font-bold">查找角色</GlassDialogTitle>
               <span className="mr-auto text-sm text-[var(--ink-secondary)]">
@@ -989,7 +990,8 @@ export default function PrintAlbum() {
               controller={inputCtrl}
               size="lg"
               type="search"
-              placeholder="角色、作品、卡名、画法或泳装"
+              placeholder="搜索角色、作品或卡名"
+              aria-description="也可以搜索画法或泳装"
               aria-label="搜索人物图册"
               clearLabel="清空搜索"
               start={<Search />}
@@ -1003,16 +1005,15 @@ export default function PrintAlbum() {
               }}
               className="w-full shrink-0"
             />
-            <div className="print-lookup-tabs overflow-x-auto no-scrollbar shrink-0">
-              <GlassTabs
-                aria-label="按作品筛选"
-                size="sm"
+            <div className="print-lookup-tabs flex shrink-0 items-center justify-between gap-2">
+              <GlassSelect
+                label="按作品筛选"
                 value={collection || '__all__'}
-                onValueChange={(val) => filter(val === '__all__' ? '' : val)}
+                onValueChange={(val) => filter(!val || val === '__all__' ? '' : val)}
                 options={collectionOptions}
-                className="w-full !gap-0 [&_button]:flex-auto [&_button]:!px-1"
-                highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
+                className="!w-40 gap-0 [&>:first-child]:sr-only"
               />
+              <span role="status" className="shrink-0 whitespace-nowrap text-sm text-[var(--ink-secondary)]">{result.length} 位角色</span>
             </div>
             <GlassScrollArea className="print-results-area min-h-0 flex-1" viewportClassName="print-results" insetRight={2} insetBlock={6}>
               {result.map((e) => {
