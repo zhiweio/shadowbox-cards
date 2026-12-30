@@ -60,6 +60,7 @@ function save(next: Collection) {
     persistent = false;
   }
   publish({ ...next, persistent });
+  return persistent;
 }
 
 function syncTab(event: StorageEvent) {
@@ -83,7 +84,7 @@ function toggleFavorite(card: ParallaxCardItem) {
   const key = cardKey(card);
   const favorites = new Set(collection.favorites);
   if (!favorites.delete(key)) favorites.add(key);
-  save({ ...collection, favorites });
+  return save({ ...collection, favorites });
 }
 
 function snapshot() {
