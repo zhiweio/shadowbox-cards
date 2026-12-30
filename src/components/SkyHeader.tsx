@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import {
   BookOpen, ChevronRight, Compass, EyeOff, GalleryHorizontal, Gamepad, Gem, Layers,
   Moon, Package, Search, Settings, Sun, ToggleIcon, Type, Volume2, VolumeX, X,
@@ -49,7 +49,7 @@ interface HeaderProps {
 
 const MOBILE_DOCK_QUERY = '(max-width: 800px) and (min-height: 531px), (max-width: 800px) and (orientation: portrait)';
 const COMPACT_HEADER_QUERY = '(max-width: 1120px), ((max-height: 530px) and (orientation: landscape))';
-const scrollAreas = '.album-scroll, .exhibition-scroll, .atelier-editor, .pack-room, .match-room';
+const scrollAreas = '.album-scroll, .exhibition-scroll, .atelier, .atelier-editor, .pack-room, .match-room';
 
 function useMedia(query: string) {
   return useSyncExternalStore(
@@ -64,11 +64,42 @@ function useMedia(query: string) {
 }
 
 function scrollCurrentTop() {
-  const area = document.querySelector(scrollAreas);
-  area?.scrollTo({
-    top: 0,
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-  });
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const area of document.querySelectorAll(scrollAreas)) {
+    if (area.scrollTop) area.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' });
+  }
+}
+
+function PageNav({ className, children }: { className: string; children: ReactNode }) {
+  const tap = useRef<{ id: number; x: number; y: number; item: Element } | null>(null);
+  const selected = '[role="radio"][aria-checked="true"], [role="tab"][aria-selected="true"]';
+  const cancel = () => { tap.current = null; };
+
+  return (
+    <nav className={className} aria-label="主导航"
+      onPointerDownCapture={event => {
+        const item = (event.target as Element).closest(selected);
+        tap.current = item && event.isPrimary && event.button === 0
+          ? { item, id: event.pointerId, x: event.clientX, y: event.clientY }
+          : null;
+      }}
+      onPointerMoveCapture={event => {
+        const start = tap.current;
+        if (start && start.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) cancel();
+      }}
+      onPointerCancelCapture={cancel}
+      onPointerLeave={event => { if (event.buttons) cancel(); }}
+      onClickCapture={event => {
+        // The glass controls synthesize clicks when dragging to a new item.
+        if (!event.isTrusted) return;
+        const item = (event.target as Element).closest(selected);
+        if (item && (event.detail === 0 || tap.current?.item === item)) scrollCurrentTop();
+        cancel();
+      }}
+    >
+      {children}
+    </nav>
+  );
 }
 
 export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSound, onSettings }: HeaderProps) {
@@ -120,7 +151,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
         </button>
 
         {!mobileDock && (
-          <nav className="primary-nav-glass" aria-label="主导航">
+          <PageNav className="primary-nav-glass">
             <GlassTabs<Page>
               aria-label="主导航"
               size={barSize}
@@ -129,7 +160,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
               options={navOptions}
               highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
             />
-          </nav>
+          </PageNav>
         )}
 
         <div className="sky-tools-glass">
@@ -160,7 +191,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
       </header>
 
       {mobileDock && (
-        <nav className="mobile-tab-dock" aria-label="主导航">
+        <PageNav className="mobile-tab-dock">
           <GlassTabBar<Page>
             aria-label="主导航"
             items={tabBarItems}
@@ -168,7 +199,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
             onValueChange={select}
             className="w-[min(460px,calc(100vw-24px))]"
           />
-        </nav>
+        </PageNav>
       )}
     </>
   );
