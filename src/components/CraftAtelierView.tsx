@@ -138,7 +138,13 @@ export function CraftAtelierView({
     editor.current?.scrollTo(0, 0);
   }, [panel]);
   useLayoutEffect(() => {
-    activeTile.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const list = editor.current;
+    const tile = activeTile.current;
+    if (!list || !tile) return;
+    const bounds = list.getBoundingClientRect();
+    const item = tile.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop += item.top - bounds.top;
+    else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
   }, [card, panel, foil]);
 
   const [flipped, setFlipped] = useState(false);
