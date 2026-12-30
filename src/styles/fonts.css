@@ -93,9 +93,9 @@
 @font-face {
   font-family: 'Shadowbox Display Fallback';
   src: local('Georgia'), local('Times New Roman');
-  size-adjust: 97%;
-  ascent-override: 94%;
-  descent-override: 24%;
+  size-adjust: 108%;
+  ascent-override: 89%;
+  descent-override: 22%;
   line-gap-override: 0%;
 }
 
@@ -148,14 +148,12 @@
     U+2212;
 }
 
-/* 2c. CLS-zero system fallback for Shadowbox Sans */
+/* Match the space and middle dot in the gallery until Instrument Sans arrives. */
 @font-face {
   font-family: 'Shadowbox Sans Fallback';
   src: local('Helvetica Neue'), local('Arial');
-  size-adjust: 99%;
-  ascent-override: 93%;
-  descent-override: 23%;
-  line-gap-override: 0%;
+  unicode-range: U+0020, U+00B7;
+  size-adjust: 70%;
 }
 
 /* ==========================================================================

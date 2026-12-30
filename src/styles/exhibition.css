@@ -1,4 +1,11 @@
 @layer shadowbox {
+  .exhibition, .sky-header {
+    --font-display: 'Shadowbox Display', 'Shadowbox Display Fallback', 'SB Song', 'Songti SC', 'Noto Serif SC', 'STSong', serif;
+  }
+  .exhibition-links, .choose-edition-meta {
+    font-family: 'Shadowbox Sans', 'Shadowbox Sans Fallback', 'PingFang SC', 'Microsoft YaHei', 'SB Hei', system-ui, sans-serif;
+  }
+
   .exhibition {
     height: 100%;
     padding-top: var(--header-height);
@@ -274,6 +281,7 @@
     flex: none;
   }
   .mini-set img {
+    aspect-ratio: auto 5 / 7;
     position: absolute;
     width: 21px;
     border-radius: var(--radius-xs);
