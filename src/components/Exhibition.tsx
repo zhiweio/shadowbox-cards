@@ -75,6 +75,7 @@ export function Exhibition({
   const row = useRef<HTMLDivElement>(null);
   const wall = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
+  const suppressClick = useRef(false);
   const [srNotice, setSrNotice] = useState('');
   const focusPending = useRef(false);
   const turn = useRef(0);
@@ -204,8 +205,10 @@ export function Exhibition({
     drag.current = null;
     e.currentTarget.style.removeProperty('--drag');
     delete e.currentTarget.dataset.drag;
-    if (e.type !== 'pointerup' || !d.moved) return;
+    if (e.type !== 'pointerup') return;
     const dx = e.clientX - d.start;
+    if (!d.moved && Math.abs(dx) < Math.max(7, Math.abs(e.clientY - d.y))) return;
+    suppressClick.current = true;
     const limit = Math.min(62, window.innerWidth * .11);
     if (Math.abs(dx) > limit || Math.abs(dx) > 17 && performance.now() - d.time < 230) step(-Math.sign(dx));
   }
@@ -250,7 +253,17 @@ export function Exhibition({
           </div>
         </div>
       ) : (
-        <div className="carousel-stage">
+        <div className="carousel-stage"
+          onPointerDownCapture={event => {
+            if (event.isPrimary && event.button === 0) suppressClick.current = false;
+          }}
+          onClickCapture={event => {
+            // Touch release can synthesize a click on a different card or a stage arrow.
+            if (!suppressClick.current || event.detail === 0) return;
+            suppressClick.current = false;
+            event.preventDefault();
+            event.stopPropagation();
+          }}>
           <div className="star-water" aria-hidden><i/><i/><i/><Spark/><Spark/></div>
           <div ref={row} className="fan" role="group" aria-roledescription="轮播" aria-label="当前卡包"
             onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish}
