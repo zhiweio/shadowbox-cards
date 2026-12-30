@@ -101,6 +101,7 @@
     justify-content: center;
   }
   .inspection-strip-shell {
+    min-width: 0;
     padding: 3px 6px;
     border-radius: 18px;
     background: color-mix(in srgb, var(--surface-solid) 62%, transparent);
@@ -308,6 +309,15 @@
   .inspection-foils button:active,
   .inspection-zoom-presets button:active { transform: scale(.96); }
 
+  @media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
+    .inspection-tools-group {
+      width: max-content;
+      max-width: calc(100% + 8px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .inspection-strip { max-width: 100%; }
+  }
   @media (max-width: 820px) and (min-height: 521px), (orientation: portrait) and (max-width: 820px) {
     .inspection {
       --pad: 12px;
@@ -319,7 +329,6 @@
     .inspection-head p { font-size: 12px; }
     .inspection-foot { flex-flow: column nowrap; gap: 10px; }
     .inspection-deck { width: min(100%, 440px); gap: 8px; }
-    .inspection-strip { max-width: calc(100vw - 136px); }
     .inspection[data-drawer='true'] {
       grid-template-areas: 'heading' 'art' 'panel';
       grid-template-columns: minmax(0, 1fr);
@@ -344,13 +353,16 @@
     .inspection-head p { font-size: 11px; }
     .inspection-foot { flex-flow: column nowrap; gap: 8px; align-self: center; }
     .inspection-deck { width: 100%; gap: 6px; }
-    .inspection-strip { max-width: calc(40vw - 110px); }
     .inspection-stage { margin: 0; }
     .inspection[data-drawer='true'] {
       grid-template-areas: 'art panel' 'art panel' 'art panel';
       grid-template-columns: minmax(0, 1fr) clamp(256px, 44vw, 340px);
     }
     .inspection[data-drawer='true'] .inspection-head { display: none; }
+  }
+  @media (max-height: 240px) and (orientation: landscape) {
+    .inspection-foot, .inspection-tools-group { row-gap: 4px; }
+    .inspection-strip button { height: 32px; padding: 3px 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .inspection button { transition: none; }

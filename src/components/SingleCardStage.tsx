@@ -133,8 +133,20 @@ export function SingleCardStage({
     const thumb = selectedThumb.current;
     const strip = thumb?.parentElement;
     if (!thumb || !strip || showDrawer) return;
-    strip.scrollLeft = thumb.offsetLeft - (strip.clientWidth - thumb.clientWidth) / 2;
+    let width = strip.clientWidth;
+    const center = () => { strip.scrollLeft = thumb.offsetLeft - (width - thumb.clientWidth) / 2; };
+    center();
     if (strip.contains(document.activeElement)) thumb.focus({ preventScroll: true });
+
+    const resize = new ResizeObserver(() => {
+      if (width === strip.clientWidth) return;
+      width = strip.clientWidth;
+      if (thumb.offsetLeft < strip.scrollLeft || thumb.offsetLeft + thumb.offsetWidth > strip.scrollLeft + width) {
+        center();
+      }
+    });
+    resize.observe(strip);
+    return () => resize.disconnect();
   }, [card.id, showDrawer, hideChrome]);
 
   const restoreFocus = useRef(false);
