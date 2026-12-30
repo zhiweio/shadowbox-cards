@@ -217,21 +217,23 @@ export function Preferences(props: SettingsProps) {
             {switches.map(([label, Icon, checked, toggle, key]) => {
               if (!key && !props.gyroSupported) return null;
               return (
-                <div key={label} className="preference-row">
-                  <div className="preference-lead">
-                    <span className="preference-icon" aria-hidden="true"><Icon size={18} /></span>
-                    <span className="preference-name">{label}</span>
-                    {key && <kbd className="preference-kbd">{key}</kbd>}
-                  </div>
-                  <Switch
-                    label=""
-                    size="sm"
-                    checked={checked}
-                    onChange={() => toggle()}
-                    color={switchColor}
-                    theme={props.dark ? 'dark' : 'light'}
-                  />
-                </div>
+                <Switch
+                  key={label}
+                  className="preference-row"
+                  labelSide="left"
+                  label={
+                    <span className="preference-lead">
+                      <span className="preference-icon" aria-hidden="true"><Icon size={18} /></span>
+                      <span className="preference-name">{label}</span>
+                      {key && <kbd className="preference-kbd" aria-hidden="true">{key}</kbd>}
+                    </span>
+                  }
+                  size="sm"
+                  checked={checked}
+                  onChange={toggle}
+                  color={switchColor}
+                  theme={props.dark ? 'dark' : 'light'}
+                />
               );
             })}
 
