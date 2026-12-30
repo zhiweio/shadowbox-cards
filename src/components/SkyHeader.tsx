@@ -204,7 +204,7 @@ export function Preferences(props: SettingsProps) {
 
   return (
     <GlassDialog open={props.open} onOpenChange={next => { if (!next) props.onClose(); }}>
-      <GlassDialogContent className="settings-glass-dialog w-[min(29rem,calc(100%-1.5rem))] gap-3">
+      <GlassDialogContent tint={0.8} className="settings-glass-dialog w-[min(29rem,calc(100%-1.5rem))] gap-3">
         <div className="glass-dialog-head">
           <GlassDialogTitle className="text-[19px] font-bold tracking-tight">设置与玩法</GlassDialogTitle>
           <GlassDialogClose aria-label="关闭设置" className="!h-9 !w-9 shrink-0 !p-0">
