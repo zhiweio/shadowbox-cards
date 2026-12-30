@@ -21,11 +21,10 @@
   }
 
   .album-grid button, .album-results button, .album-empty button {
-    scroll-margin-block: 116px calc(var(--album-bottom) + 12px);
+    scroll-margin-block: var(--album-toolbar-clearance, 72px) calc(var(--album-bottom) + 12px);
   }
 
-  .album-header,
-  .album-heading p,
+  .album-progress,
   .album-toolbar,
   .album-filters,
   .album-meta,
@@ -35,12 +34,23 @@
     align-items: center;
   }
 
+  .album-header, .album-toolbar {
+    margin-inline: -12px;
+    padding-inline: 12px;
+    overflow-x: clip;
+  }
+
   .album-header {
-    gap: 16px;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto auto;
+    grid-template-areas: 'seal title hint index open' 'seal progress hint index open';
+    align-items: center;
+    gap: 6px 16px;
     padding-block: clamp(16px, 3.4dvh, 36px) 18px;
   }
 
   .album-seal {
+    grid-area: seal;
     display: grid;
     place-items: center;
     flex: none;
@@ -50,26 +60,30 @@
   .album-seal svg { grid-area: 1 / 1; }
   .album-seal .kubai-icon { color: var(--print-paper); --kl-light: var(--print-brass); }
 
-  .album-heading { margin-right: auto; }
-  .album-heading h1 {
+  .album-header h1 {
+    grid-area: title;
     font: 700 clamp(26px, 2.6vw, 38px)/1.25 var(--font-display);
     letter-spacing: .04em;
   }
-  .album-heading p {
-    margin-top: 6px;
+  .album-progress {
+    grid-area: progress;
     color: var(--ink-secondary);
     font-size: 14px;
-    gap: 4px;
-    line-height: 1.25;
+    gap: 12px;
+    line-height: 1.4;
     white-space: nowrap;
   }
-  .album-heading b { color: var(--sky-accent); }
-  .album-heading > p > span {
-    margin-left: 8px;
+  .album-progress b { color: var(--sky-accent); }
+  @container album (width > 680px) {
+    .album-progress > span:first-child { min-width: 9.25em; }
+  }
+  .album-progress > span + span {
     padding-left: 12px;
     border-left: 1px solid var(--border-strong);
   }
-  .album-hint { font-size: 13.5px; color: var(--ink-secondary); }
+  .album-hint { grid-area: hint; font-size: 13.5px; color: var(--ink-secondary); }
+  .album-index { grid-area: index; min-height: 44px; }
+  .album-cta { grid-area: open; }
   .album-persist-warn {
     margin-bottom: 10px;
     font-size: 13px;
@@ -98,9 +112,21 @@
     opacity: .68;
   }
 
-  .album-filters {
-    gap: 10px;
-    flex-wrap: nowrap;
+  .album-filters, .album-extra { display: flex; gap: 10px; }
+  .album-filter-toggle { display: none; }
+  .album-extra [data-glass-popup] {
+    --list-room: calc(var(--available-height, 100dvh) - 12px);
+  }
+  .album-extra [role=listbox] {
+    max-height: min(18rem, var(--list-room));
+  }
+  .album-extra [data-glass-list] {
+    max-height: var(--list-room);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .album-extra [data-glass-list] [role=listbox] {
+    max-height: min(18rem, var(--list-room) - 51px);
   }
 
   .album-results {
@@ -114,6 +140,9 @@
 
   .album-grid {
     display: grid;
+    margin-inline: calc(-1 * var(--album-gutter));
+    padding-inline: var(--album-gutter);
+    overflow-x: clip;
     gap: 32px var(--album-gap);
     grid-template-columns: repeat(auto-fill, minmax(min(164px, 44%), 1fr));
     margin-top: 20px;
@@ -382,18 +411,27 @@
   }
 
   @container album (max-width: 980px) {
+    .album-grid, .album-results, .album-empty { --album-toolbar-clearance: 128px; }
     .album-toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
-    .album-tabs-wrap { overflow-x: auto; scrollbar-width: none; }
-    .album-filters { flex-wrap: wrap; }
+    .album-header {
+      grid-template-columns: auto 1fr auto auto;
+      grid-template-areas: 'seal title index open' 'seal progress index open';
+    }
+    .album-filters { min-width: 0; }
     .album-glass-search { flex: 1 1 180px; width: auto !important; }
     .album-hint { display: none; }
   }
 
   @container album (max-width: 680px) {
-    .album-header { gap: 12px; padding-block: 14px; }
+    .album-header { gap: 4px 12px; padding-block: 10px 12px; }
     .album-seal { width: 52px; }
-    .album-heading h1 { font-size: 24px; }
-    .album-heading p { margin-top: 4px; font-size: 12px; }
+    .album-header h1 { font-size: 24px; }
+    .album-progress { font-size: 13px; }
+    .album-cta { padding-inline: 16px; }
+    .album-tabs-wrap [role='radiogroup'] { display: flex; }
+    .album-tabs-wrap [role='radio'] { flex: 1; padding-inline: 0; }
+    .album-menu-trigger > span { width: 100%; }
+    .album-menu-trigger > span > svg:last-child { margin-inline-start: auto; }
     .album-grid { margin-top: 16px; row-gap: 20px; }
     .album-packs { row-gap: 24px; }
     .album-pack-stage { aspect-ratio: 1 / 1.24; }
@@ -403,15 +441,46 @@
     .album-title, .album-pack-title { font-size: 15px; }
     .album-print, .album-inspect, .album-preview { border-radius: var(--radius-sm); }
     .album-pack .album-open { position: relative; bottom: auto; right: auto; width: 100%; margin-top: 10px; }
-    .album-glass-select { width: 140px !important; }
+    .album-glass-select { width: 144px !important; min-width: 0; }
+  }
+
+  @container album (width < 480px) {
+    .album-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    .album-filter-toggle { display: inline-flex; padding-inline: 18px; }
+    .album-filter-toggle[aria-expanded=true] { color: var(--sky-accent); }
+    .album-glass-search { min-width: 0; }
+    .album-extra { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+    .album-extra[data-open=false]:not(:focus-within):not(:has([aria-expanded=true])) { display: none; }
+    .album-glass-select { width: auto !important; }
+    .album-toolbar:has(.album-extra[data-open=true]) ~ * { --album-toolbar-clearance: 184px; }
+  }
+
+  @container album (max-width: 510px) {
+    .album-header { grid-template-areas: 'seal title index open' 'seal progress progress progress'; gap: 2px 8px; }
+    .album-seal { width: 44px; }
+    .album-cta { height: 44px; padding-inline: 12px; font-size: 14px; gap: 6px; }
+    .album-progress { gap: 10px; }
+    .album-progress > span + span { padding-left: 10px; }
+    .album-tab-label { gap: 4px; }
   }
 
   @container album (max-width: 360px) {
-    .album-heading span { margin-left: 4px; padding-left: 8px; }
+    .album-header h1 { font-size: 22px; }
     .album-title { font-size: 14px; }
+    .album-progress { font-size: 12px; }
   }
   @container album (max-width: 330px) {
+    .album-header {
+      grid-template-columns: 1fr auto auto;
+      grid-template-areas: 'title index open' 'progress progress progress';
+    }
     .album-seal { display: none; }
+    .album-tab-label { gap: 3px; }
+    .album-menu-trigger { padding-inline: 10px; }
+  }
+  @media (max-height: 480px) {
+    .album-toolbar { position: static; }
+    .album-grid, .album-results, .album-empty { --album-toolbar-clearance: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .album *, .album *::after { transition: none !important; animation: none !important; }
