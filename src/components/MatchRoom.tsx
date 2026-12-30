@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { BookOpen, CalendarDays, Check, ChevronRight, Compass, Copy, Flame, Gift, RotateCcw, Sparkles, Trophy } from './Icons';
 import { GlassButton, GlassCard, GlassCounter, GlassTabs } from '@/components/liquid-glass';
-import { toast } from '@/components/liquid-glass/glass-toast';
 import { cardKey, collectCard, useCollection } from '@/lib/collection';
 import { dealRound, flipCard, localDay, pairCounts, personalBest, prizeFor, recordWin, type MatchMode } from '@/lib/match';
 import { defaultParallaxFoley as sound } from '@/lib/parallax-cards/audio/packFoleySynth';
@@ -36,7 +35,6 @@ function CopyResult({ day, moves, longest }: { day: string; moves: number; longe
     try {
       await navigator.clipboard.writeText(text);
       setState('copied');
-      toast.success('已复制成绩', { description: `${shortDate(day)} · ${moves} 步完成 6 对配对` });
     } catch {
       setState('manual');
     }
@@ -54,10 +52,10 @@ function CopyResult({ day, moves, longest }: { day: string; moves: number; longe
       size="sm"
       icon={state === 'copied' ? <Check hover /> : <Copy />}
       iconPosition="start"
-      className="ml-auto"
+      className="match-copy"
       onClick={copy}
     >
-      {state === 'copied' ? '已复制' : '复制成绩'}
+      <span aria-live="polite">{state === 'copied' ? '已复制' : '复制成绩'}</span>
     </GlassButton>
   );
 }
@@ -223,7 +221,7 @@ export function MatchRoom({ onInspectCard, onOpenAlbum, paused, soundEnabled }: 
 
           <div className="match-score">
             <span>已配对 <strong><GlassCounter value={matched.size} /></strong> / {pairs}</span>
-            <span>步数 <strong><GlassCounter value={moves} /></strong></span>
+            <span className="match-moves">步数 <strong><GlassCounter value={moves} /></strong></span>
             <span title={day ? '本日最佳步数' : '本难度最佳步数'}>
               <Trophy size={16} variant="solid-tint" trigger="parent" />最佳 <strong>{best ?? '—'}</strong>
             </span>
