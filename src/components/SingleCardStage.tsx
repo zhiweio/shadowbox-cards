@@ -301,6 +301,7 @@ export function SingleCardStage({
                 size={barSize}
                 className={iconSquare}
                 onClick={exit}
+                autoFocus={presentation === 'modal'}
                 aria-label={onClose ? '关闭单卡精赏' : '返回展墙总览'}
                 title="关闭 (Esc)"
               >
