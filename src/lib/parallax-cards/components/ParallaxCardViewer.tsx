@@ -313,8 +313,10 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       bundle.backEdition,
     );
 
+    let lastStillFrame: number[] | undefined;
     backControlRef.current = {
       setBackEdition: (nextEdition: CardBackEdition) => {
+        lastStillFrame = undefined;
         bundle.updateBackEdition(nextEdition);
         syncCollectorBackMaterial(
           collectorMat,
@@ -514,6 +516,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     };
 
     const syncSize = () => {
+      lastStillFrame = undefined;
       const w = Math.max(1, wrap.clientWidth);
       const h = Math.max(1, wrap.clientHeight);
       if (gpu && !gpu.lost && !usePreview) gpu.renderer.setDrawingBufferSize(w, h, pixelRatio());
@@ -967,9 +970,21 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
 
       if (gpu && layersReady && !usePreview && !gpu.lost) {
         try {
-          if (slab && !gpu.environment) gpu.environment = createStudioEnvironment(gpu.renderer);
-          scene.environment = gpu.environment ?? null;
-          gpu.renderer.render(scene, camera);
+          // Reduced motion freezes the shader clock. Compare against the last submitted
+          // pose so slow drags accumulate and settling springs still reach their targets.
+          const pose = reducedMotion ? [
+            state.panX, state.panY, effectiveCamZ, restLiftY, state.slabLerp, state.flipAngle,
+            assembly.rotation.x, assembly.rotation.y, assembly.rotation.z, sx, sy, state.hoverStrength,
+            state.loupeOpen, state.loupeUvX, state.loupeUvY, isFlat2D, activeFoilIdx,
+            frontMat.uniforms.uShowText.value, backMat.id, shadowMesh.position.x, shadowMat.uniforms.uOpacity.value,
+          ] : undefined;
+          const previous = lastStillFrame;
+          if (!pose || !previous || pose.some((value, i) => Math.abs(value - previous[i]) > 1e-8)) {
+            if (slab && !gpu.environment) gpu.environment = createStudioEnvironment(gpu.renderer);
+            scene.environment = gpu.environment ?? null;
+            gpu.renderer.render(scene, camera);
+            lastStillFrame = pose;
+          }
         } catch {
           gpu.lost = true;
         }
