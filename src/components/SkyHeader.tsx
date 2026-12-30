@@ -81,6 +81,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
       sections.map(([id, label, Icon]) => ({
         value: id as Page,
         label,
+        'aria-label': label,
         icon: <Icon variant="line-duo" strokeWidth={1.9} />,
       })),
     [],
