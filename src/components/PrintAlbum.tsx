@@ -517,9 +517,11 @@ export default function PrintAlbum() {
       theme,
     }).toString();
     if (swim) url.searchParams.set('series', 'swim');
+    if (plate !== 'print') url.searchParams.set('plate', plate);
+    else if (!holo3d) url.searchParams.set('mode', '2d');
     history.replaceState(history.state, '', url);
     document.title = edition.name + ' · ' + edition.titles[index] + ' | 人物图册 · Shadowbox';
-  }, [edition, index, theme, swim]);
+  }, [edition, index, theme, swim, plate, holo3d]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
