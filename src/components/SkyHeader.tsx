@@ -1,4 +1,5 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
   BookOpen, ChevronRight, Compass, EyeOff, GalleryHorizontal, Gamepad, Gem, Layers,
   Moon, Package, Search, Settings, Sun, ToggleIcon, Type, Volume2, VolumeX, X,
@@ -51,18 +52,6 @@ const MOBILE_DOCK_QUERY = '(max-width: 800px) and (min-height: 531px), (max-widt
 const COMPACT_HEADER_QUERY = '(max-width: 1120px), ((max-height: 530px) and (orientation: landscape))';
 const scrollAreas = '.album-scroll, .exhibition-scroll, .atelier-editor, .pack-room, .match-room';
 
-function useMedia(query: string) {
-  return useSyncExternalStore(
-    onStoreChange => {
-      const mql = matchMedia(query);
-      mql.addEventListener('change', onStoreChange);
-      return () => mql.removeEventListener('change', onStoreChange);
-    },
-    () => matchMedia(query).matches,
-    () => false,
-  );
-}
-
 function scrollCurrentTop() {
   const area = document.querySelector(scrollAreas);
   area?.scrollTo({
@@ -72,8 +61,8 @@ function scrollCurrentTop() {
 }
 
 export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSound, onSettings }: HeaderProps) {
-  const mobileDock = useMedia(MOBILE_DOCK_QUERY);
-  const compact = useMedia(COMPACT_HEADER_QUERY);
+  const mobileDock = useMediaQuery(MOBILE_DOCK_QUERY);
+  const compact = useMediaQuery(COMPACT_HEADER_QUERY);
   const barSize = mobileDock || compact ? 'md' : 'lg';
 
   const navOptions = useMemo(

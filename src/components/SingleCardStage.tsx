@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
   ChevronLeft, ChevronRight, Rotate3d, Heart, Layers, Minus, Plus, ScanSearch,
   ShieldCheck, Sliders, Sparkles, X,
@@ -43,18 +44,6 @@ const RENDER_MODE_OPTIONS = [
   { value: '3d' as CardRenderMode, label: '3D 闪卡', icon: <Sparkles /> },
   { value: '2d' as CardRenderMode, label: '2D', icon: <Layers /> },
 ];
-
-function useCompactInspect() {
-  return useSyncExternalStore(
-    onStoreChange => {
-      const mql = matchMedia(COMPACT_INSPECT_QUERY);
-      mql.addEventListener('change', onStoreChange);
-      return () => mql.removeEventListener('change', onStoreChange);
-    },
-    () => matchMedia(COMPACT_INSPECT_QUERY).matches,
-    () => false,
-  );
-}
 
 export interface SingleCardStageProps {
   card: ParallaxCardItem;
@@ -101,7 +90,7 @@ export function SingleCardStage({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [flatPreview, setFlatPreview] = useState(false);
-  const compact = useCompactInspect();
+  const compact = useMediaQuery(COMPACT_INSPECT_QUERY);
   const drawerId = useId();
   const root = useRef<HTMLElement>(null);
   const closeSettings = useRef<HTMLButtonElement>(null);
