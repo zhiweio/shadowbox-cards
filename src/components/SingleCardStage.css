@@ -46,6 +46,7 @@
   }
   .inspection-head p {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     font-size: 13px;
     font-weight: 550;
@@ -68,6 +69,11 @@
     background: currentColor;
     margin: 0 8px;
     opacity: .6;
+  }
+
+  @media (max-width: 820px), (max-height: 520px) and (orientation: landscape) {
+    .inspection-head p { column-gap: 6px; letter-spacing: normal; }
+    .inspection-head p > span::before { content: none; }
   }
 
   .inspection-stage {
