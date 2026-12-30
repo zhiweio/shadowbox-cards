@@ -4,11 +4,11 @@ import type { SingleCardStageProps } from './SingleCardStage';
 
 type Props = SingleCardStageProps & { onClose: () => void; waitingForViewer?: boolean };
 
-function Loading({ onClose }: Pick<Props, 'onClose'>) {
+function Loading({ onClose, autoFocus }: Pick<Props, 'onClose'> & { autoFocus: boolean }) {
   return (
     <div className="sky-loading justify-items-center gap-3">
       <p role="status"><LoaderCircle size={28}/>正在展开卡牌</p>
-      <button type="button" autoFocus className="px-4 py-3 underline" onClick={onClose}>关闭精赏</button>
+      <button type="button" autoFocus={autoFocus} className="px-4 py-3 underline" onClick={onClose}>关闭精赏</button>
     </div>
   );
 }
@@ -17,7 +17,7 @@ const Stage = lazy(async () => {
   const { SingleCardStage } = await import('./SingleCardStage');
   return {
     default: ({ waitingForViewer, ...stage }: Props) =>
-      waitingForViewer ? <Loading onClose={stage.onClose} /> : <SingleCardStage {...stage} />,
+      waitingForViewer ? <Loading onClose={stage.onClose} autoFocus /> : <SingleCardStage {...stage} />,
   };
 });
 
@@ -45,7 +45,7 @@ export class InspectionStage extends Component<Props, { failed: boolean }> {
     }
 
     return (
-      <Suspense fallback={<Loading onClose={this.props.onClose} />}>
+      <Suspense fallback={<Loading onClose={this.props.onClose} autoFocus={this.props.waitingForViewer !== undefined} />}>
         <Stage {...this.props} />
       </Suspense>
     );
