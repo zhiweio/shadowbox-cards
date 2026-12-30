@@ -303,8 +303,8 @@
     .fan { --face: min(34vw, 65cqh); }
     .fan .pos-1 { --dx: 64%; --size: .81; }
     .fan .pos-2 { --dx: 107%; --size: .62; }
-    .stage-arrow-slot.prev { left: 2vw; }
-    .stage-arrow-slot.next { right: 2vw; }
+    .stage-arrow-slot.prev { left: calc(2vw + var(--safe-left)); }
+    .stage-arrow-slot.next { right: calc(2vw + var(--safe-right)); }
   }
   @media (max-width: 800px) and (min-height: 531px), (max-width: 710px) and (orientation: portrait) {
     .exhibition { padding-bottom: var(--dock-clearance); }
@@ -348,6 +348,12 @@
     .stage-commands { gap: 8px; }
     .launch-pack { min-width: 142px; }
     .stage-controls { bottom: var(--dock-clearance); }
+    [data-layout=carousel] .stage-commands {
+      margin-inline: var(--safe-left) var(--safe-right);
+      /* Leave 56px on each side for the edge action, gutter and tap gap. */
+      width: min(238px, 100% - var(--safe-left) - var(--safe-right) - 112px);
+    }
+    [data-layout=carousel] .launch-pack { flex: 1; min-width: 0; padding-inline: 0; }
   }
   @media (max-width: 420px) {
     .edition-title { letter-spacing: .09em; padding-left: .09em; }
