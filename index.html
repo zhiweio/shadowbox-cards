@@ -43,9 +43,43 @@
       document.documentElement.style.backgroundColor = paper;
       document.querySelectorAll('meta[name="theme-color"]').forEach(tag => tag.content = paper);
     </script>
+    <style>
+      #root:not(:empty) + #boot, #boot[hidden] { display: none; }
+      #boot {
+        position: fixed;
+        inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        display: grid;
+        place-content: center;
+        text-align: center;
+        color: var(--ink-secondary, #324e78);
+        font: 500 15px/1.6 system-ui, sans-serif;
+      }
+      #boot button { position: absolute; top: calc(50% + 36px); justify-self: center; padding: 12px; color: inherit; text-decoration: underline; }
+      @media print { #boot { display: none; } }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot" hidden>
+      <span aria-hidden="true">✦</span>
+      <span role="status">正在载入星海闪卡馆…</span>
+      <button type="button" hidden>重新加载页面</button>
+    </div>
+    <noscript>请启用 JavaScript 后重新加载星海闪卡馆。</noscript>
+    <script>
+      setTimeout(() => {
+        const root = document.getElementById('root');
+        if (root.firstElementChild) return;
+        const boot = document.getElementById('boot');
+        boot.hidden = false;
+        setTimeout(() => {
+          if (root.firstElementChild) return;
+          const retry = boot.querySelector('button');
+          retry.hidden = false;
+          retry.addEventListener('click', () => location.reload());
+        }, 10000);
+      }, 700);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
