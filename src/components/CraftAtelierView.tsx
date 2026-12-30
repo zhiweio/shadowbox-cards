@@ -357,20 +357,16 @@ export function CraftAtelierView({
                   onChange={v => setShear(v / 100)}
                 />
               </div>
-              <div className="atelier-toggle-row">
-                <span className="inline-flex items-center gap-2 font-medium">
-                  <Type size={18} />
-                  显示卡面铭文
-                </span>
-                <Switch
-                  label=""
-                  size="sm"
-                  checked={showTypography}
-                  onChange={onTypographyChange}
-                  color={accentHex}
-                  theme={dark ? 'dark' : 'light'}
-                />
-              </div>
+              <Switch
+                className="atelier-toggle-row"
+                labelSide="left"
+                label={<span className="inline-flex items-center gap-2 font-medium"><Type size={18} />显示卡面铭文</span>}
+                size="sm"
+                checked={showTypography}
+                onChange={onTypographyChange}
+                color={accentHex}
+                theme={dark ? 'dark' : 'light'}
+              />
               <p className="atelier-note">轻点上方铭文重播切层入场动效</p>
             </div>
           )}
@@ -379,17 +375,16 @@ export function CraftAtelierView({
             <div className="atelier-panel-stack">
               <MotionPad gyro={gyroEnabled}/>
               <p className="atelier-note">在感应区滑动，实时查看卡片倾角变化</p>
-              <div className="atelier-toggle-row">
-                <span className="font-medium">立体视差（3D 景箱）</span>
-                <Switch
-                  label=""
-                  size="sm"
-                  checked={stereo}
-                  onChange={next => onRenderModeChange(next ? '3d' : '2d')}
-                  color={accentHex}
-                  theme={dark ? 'dark' : 'light'}
-                />
-              </div>
+              <Switch
+                className="atelier-toggle-row"
+                labelSide="left"
+                label={<span className="font-medium">立体视差（3D 景箱）</span>}
+                size="sm"
+                checked={stereo}
+                onChange={next => onRenderModeChange(next ? '3d' : '2d')}
+                color={accentHex}
+                theme={dark ? 'dark' : 'light'}
+              />
               <GlassTabs<'front' | 'collector-back' | 'closeup'>
                 aria-label="卡面视角"
                 size="md"

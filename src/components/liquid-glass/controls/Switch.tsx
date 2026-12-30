@@ -4,18 +4,19 @@
 // Needs @ui-sdk/core and @ui-sdk/react.
 
 import { Switch as SwitchControl } from '@ui-sdk/react/switch'
-import { useId, useRef, type PointerEvent } from 'react'
+import { useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
 import { drawTrack, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, saturate, sliderOptics, stepSpring, type Spring } from './glass/physics'
 import { glassTokens } from './glass/tokens'
 import { useGlassCanvas } from './glass/useGlassCanvas'
-import { focusRing, useSyncedState, type Theme } from './shared'
+import { focusRing, type Theme } from './shared'
 
 export type SwitchProps = {
   checked?: boolean
   onChange?: (checked: boolean) => void
-  label?: string
+  label?: ReactNode
+  className?: string
   description?: string
   theme?: Theme
   /** Colour of the track while on: a hex, rgb() or named colour, not a CSS variable. Defaults to the kit's blue. */
@@ -41,9 +42,10 @@ const heights = { sm: 22, md: 28, lg: 36 }
 const FLICK = { speed: 0.11, window: 80 }
 
 export function Switch({
-  checked = false,
+  checked,
   onChange,
   label = 'Notifications',
+  className,
   description,
   theme,
   color,
@@ -56,7 +58,13 @@ export function Switch({
   knobBounce = 0.3,
 }: SwitchProps) {
   const id = useId()
-  const [on, setOn] = useSyncedState(checked, onChange)
+  const [local, setLocal] = useState(false)
+  const on = checked ?? local
+  const setOn = (next: boolean) => {
+    if (disabled || next === on) return
+    if (checked === undefined) setLocal(next)
+    onChange?.(next)
+  }
   const unit = heights[size] / TRACK.h
   const w = TRACK.w * unit
   const h = TRACK.h * unit
@@ -68,11 +76,18 @@ export function Switch({
     pressed: false,
     dragPos: null as number | null,
   })
-  // One pointer at a time (a second finger changes nothing), and where it has been lately: a flick toggles whatever the knob's place.
-  const drag = useRef<{ id: number; startX: number; startPos: number; moved: boolean; trail: { x: number; t: number }[] } | null>(null)
-  const pointerToggled = useRef(false)
+  const drag = useRef<{
+    id: number
+    startX: number
+    startY: number
+    startPos: number
+    threshold: number
+    axis: 'x' | 'y' | null
+    trail: { x: number; t: number }[]
+  } | null>(null)
+  const suppressClick = useRef(false)
 
-  const { canvasRef, failed } = useGlassCanvas({
+  const { canvasRef, failed, invalidate } = useGlassCanvas({
     width: (TRACK.w + MARGIN.x * 2) * unit,
     height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
     unit,
@@ -81,9 +96,11 @@ export function Switch({
       const s = sim.current
       const target = s.dragPos ?? (on ? 1 : 0)
       if (reduced) {
+        const press = s.pressed ? 1 : 0
+        if (s.pos.x === target && s.press.x === press && !s.pos.v && !s.press.v) return false
         s.pos = { x: target, v: 0 }
-        s.press = { x: s.pressed ? 1 : 0, v: 0 }
-        return false
+        s.press = { x: press, v: 0 }
+        return true
       }
       // The knob swells into the clear lens while it crosses the track, then settles.
       const travelling = s.dragPos === null && Math.abs(s.pos.x - target) > 0.08
@@ -120,62 +137,73 @@ export function Switch({
     },
   })
 
-  const localX = (e: PointerEvent<HTMLButtonElement>) => e.clientX - e.currentTarget.getBoundingClientRect().left
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
-    if (disabled || e.button !== 0 || drag.current) return
+    if (disabled || !e.isPrimary || e.button !== 0 || drag.current) return
+    suppressClick.current = false
     e.currentTarget.setPointerCapture(e.pointerId)
     sim.current.pressed = true
-    drag.current = { id: e.pointerId, startX: localX(e), startPos: on ? 1 : 0, moved: false, trail: [{ x: localX(e), t: e.timeStamp }] }
+    drag.current = {
+      id: e.pointerId, startX: e.clientX, startY: e.clientY, startPos: on ? 1 : 0,
+      threshold: e.pointerType === 'touch' ? 6 : 3, axis: null, trail: [{ x: e.clientX, t: e.timeStamp }],
+    }
   }
   const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current
-    if (!d || e.pointerId !== d.id) return
-    d.trail.push({ x: localX(e), t: e.timeStamp })
+    if (!d || e.pointerId !== d.id || d.axis === 'y') return
+    const dx = e.clientX - d.startX
+    if (!d.axis) {
+      const dy = e.clientY - d.startY
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < d.threshold) return
+      d.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+      if (d.axis === 'y') {
+        sim.current.pressed = false
+        return
+      }
+    }
+    d.trail.push({ x: e.clientX, t: e.timeStamp })
     while (d.trail.length > 2 && e.timeStamp - d.trail[0].t > FLICK.window) d.trail.shift()
-    const dx = localX(e) - d.startX
-    if (!d.moved && Math.abs(dx) < 3) return
-    d.moved = true
     sim.current.dragPos = saturate(d.startPos + dx / (travel * unit))
   }
-  const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
+  const endPointer = (e: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current
-    if (d && e.pointerId !== d.id) return
+    if (!d || e.pointerId !== d.id) return
+    if (e.type === 'pointerup') onPointerMove(e)
     drag.current = null
-    const s = sim.current
-    s.pressed = false
-    if (!d) return
-    // A disabled switch or a gesture taken by the browser must not toggle.
-    if (disabled || e.type === 'pointercancel') {
-      s.dragPos = null
-      return
-    }
+    const position = sim.current.dragPos
+    sim.current.pressed = false
+    sim.current.dragPos = null
+    invalidate()
+
+    // Native clicks handle taps, labels and Space. Only drags commit here.
+    suppressClick.current = e.type !== 'pointerup' || d.axis !== null
+    if (e.type !== 'pointerup' || d.axis !== 'x' || position === null || position === d.startPos) return
+    if (Math.abs(e.clientX - d.startX) < d.threshold) return
     const first = d.trail[0]
     const span = e.timeStamp - first.t
-    const speed = span > 0 && span <= FLICK.window * 2 ? (localX(e) - first.x) / span : 0
-    const next = !d.moved ? !on : Math.abs(speed) >= FLICK.speed ? speed > 0 : (s.dragPos ?? 0) > 0.5
-    s.dragPos = null
-    pointerToggled.current = true
-    setOn(next)
+    const speed = span > 0 && span <= FLICK.window * 2 ? (e.clientX - first.x) / span : 0
+    setOn(Math.abs(speed) >= FLICK.speed ? speed > 0 : position > 0.5)
   }
 
   const control = (
     <SwitchControl
       id={id}
       checked={on}
-      // Pointer presses toggle on pointerup; keyboard and label clicks only arrive here.
       onCheckedChange={(next, details) => {
-        if (!pointerToggled.current) return setOn(next)
-        pointerToggled.current = false
-        details.cancel()
+        if (suppressClick.current && details.reason === 'press' && details.event?.detail) {
+          suppressClick.current = false
+          return details.cancel()
+        }
+        setOn(next)
       }}
       disabled={disabled}
       name={name}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      className={`relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
-      style={{ width: w, height: h }}
+      onPointerUp={endPointer}
+      onPointerCancel={endPointer}
+      onLostPointerCapture={endPointer}
+      className={`relative shrink-0 cursor-pointer rounded-full disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
+      style={{ width: w, height: h, touchAction: 'pan-y pinch-zoom' }}
     >
       <canvas
         ref={canvasRef}
@@ -205,12 +233,16 @@ export function Switch({
   if (!label) return <span data-theme={theme} className="inline-flex">{control}</span>
 
   return (
-    <div data-theme={theme} className={`inline-flex items-center gap-3 ${labelSide === 'left' ? 'flex-row-reverse' : ''}`}>
-      {control}
-      <label htmlFor={id} className="relative flex cursor-pointer flex-col select-none">
-        <span className="text-[13px] font-medium text-neutral-900 dark:text-white">{label}</span>
+    <div data-theme={theme} className={`relative ${className ?? 'inline-flex items-center gap-3'} ${labelSide === 'right' ? 'flex-row-reverse' : ''}`}>
+      <label
+        htmlFor={id}
+        onPointerDown={() => { suppressClick.current = false }}
+        className={`flex flex-col select-none after:absolute after:inset-0 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer active:opacity-70 motion-safe:transition-opacity'}`}
+      >
+        {className ? label : <span className="text-[13px] font-medium text-neutral-900 dark:text-white">{label}</span>}
         {description && <span className="text-[12px] text-neutral-500">{description}</span>}
       </label>
+      {control}
     </div>
   )
 }

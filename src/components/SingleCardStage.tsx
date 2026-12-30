@@ -548,28 +548,24 @@ export function SingleCardStage({
             />
 
             <div className="inspection-switches">
-              <div className="inspection-switch-row">
-                <span>评级壳</span>
-                <Switch label="" size="sm" checked={encased} onChange={toggleCase} color={accentHex} theme={dark ? 'dark' : 'light'} />
-              </div>
-              <div className="inspection-switch-row">
-                <span>放大镜</span>
-                <Switch label="" size="sm" checked={loupeEnabled} onChange={toggleLoupe} color={accentHex} theme={dark ? 'dark' : 'light'} />
-              </div>
-              <div className="inspection-switch-row">
-                <span>表层铭文</span>
-                <Switch
-                  label=""
-                  size="sm"
-                  checked={showTypography}
-                  onChange={next => {
-                    onTypographyChange(next);
-                    if (flipped) toggleFlip();
-                  }}
-                  color={accentHex}
-                  theme={dark ? 'dark' : 'light'}
-                />
-              </div>
+              <Switch
+                className="inspection-switch-row" labelSide="left" label="评级壳" size="sm"
+                checked={encased} onChange={toggleCase} color={accentHex} theme={dark ? 'dark' : 'light'}
+              />
+              <Switch
+                className="inspection-switch-row" labelSide="left" label="放大镜" size="sm"
+                checked={loupeEnabled} onChange={toggleLoupe} color={accentHex} theme={dark ? 'dark' : 'light'}
+              />
+              <Switch
+                className="inspection-switch-row" labelSide="left" label="表层铭文" size="sm"
+                checked={showTypography}
+                onChange={next => {
+                  onTypographyChange(next);
+                  if (flipped) toggleFlip();
+                }}
+                color={accentHex}
+                theme={dark ? 'dark' : 'light'}
+              />
             </div>
 
             <h4>光学缩放</h4>
