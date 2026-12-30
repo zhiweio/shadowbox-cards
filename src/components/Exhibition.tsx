@@ -125,6 +125,7 @@ export function Exhibition({
     function keydown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
       const key = event.key.toLowerCase();
+      if (event.repeat && !key.startsWith('arrow')) return;
       if (key === 'g') {
         focusPending.current = true;
         onLayout(grid ? 'carousel' : 'grid');
@@ -148,7 +149,7 @@ export function Exhibition({
         event.preventDefault();
         return;
       }
-      switch (event.key.toLowerCase()) {
+      switch (key) {
         case 'arrowleft': step(-1); break;
         case 'arrowright': step(1); break;
         case 'f': flip(); break;

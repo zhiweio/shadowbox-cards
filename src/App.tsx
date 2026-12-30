@@ -181,15 +181,18 @@ export default function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.altKey) return;
+      if (event.target instanceof Element && event.target.closest('[data-glass-popup], [aria-haspopup][aria-expanded=true]')) return;
       const key = event.key.toLowerCase();
       if (event.metaKey || event.ctrlKey) {
         if (key === 'k' && !inspection) {
           event.preventDefault();
+          if (event.repeat) return;
           setPanel(panel === 'search' ? null : 'search');
         }
         return;
       }
       if (panel || event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable]')) return;
+      if (event.repeat && key !== '[' && key !== ']') return;
       if (key === 'm') toggleSound();
       else if (key === 't') toggleTheme();
       else if (key === '2') changeMode(renderMode === '3d' ? '2d' : '3d');
