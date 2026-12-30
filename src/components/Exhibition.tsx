@@ -9,7 +9,6 @@ import {
   GlassButtonGroup,
   GlassButtonGroupItem,
 } from "@/components/liquid-glass";
-import { toast } from "@/components/liquid-glass/glass-toast";
 import { cardKey, useCollection } from "@/lib/collection";
 import { useCardBack } from "@/lib/cardBacks";
 import { characterFor, editionEnglish, editionName } from "@/lib/editions";
@@ -57,7 +56,7 @@ export function Exhibition({
   const album = '/?view=prints&pack=' + characterId + '&card=' + card.code + (pack.id === 'swim' ? '&series=swim' : '');
   const [back, setBack] = useState(false);
   const [gridBack, setGridBack] = useState<number | null>(null);
-  const { favorites, owned, toggleFavorite, persistent } = useCollection();
+  const { favorites, owned, toggleFavorite } = useCollection();
   const wished = favorites.has(cardKey(card));
   const count = cards.filter(item => owned.has(cardKey(item))).length;
   const compact = useMediaQuery(COMPACT_STAGE_QUERY);
@@ -97,19 +96,19 @@ export function Exhibition({
     foley.playInspectPop();
   }
 
+  useEffect(() => {
+    if (!srNotice) return;
+    const timeout = window.setTimeout(() => setSrNotice(''), 2800);
+    return () => window.clearTimeout(timeout);
+  }, [srNotice]);
+
   function wish() {
     const alreadyOwned = owned.has(cardKey(card));
-    toggleFavorite(card);
+    const saved = toggleFavorite(card);
     if (!wished) foley.playShimmer(false);
     else foley.playDropBack();
-    const title = wished ? '已移出心愿' : alreadyOwned ? '已加入心愿' : '已加入心愿清单';
-    const description = wished
-      ? `${characterFor(card).cn} · ${card.title.split('·')[0].trim()}`
-      : alreadyOwned
-        ? (persistent ? '可在「我的卡册」心愿页快速查看' : '仅本次浏览有效')
-        : `未获得的心愿卡抽取权重提升至 3 倍${!persistent ? '（仅本次有效）' : ''}`;
-    setSrNotice(`${title}，${description}`);
-    toast(title, { description, duration: 2800 });
+    const action = wished ? '已移出心愿' : alreadyOwned ? '已加入心愿' : '已加入心愿 · 抽取权重 3 倍';
+    setSrNotice(saved ? action : action + ' · 仅本次有效');
   }
 
   useEffect(() => {
@@ -227,7 +226,10 @@ export function Exhibition({
             <span className="heading-rule"><Spark/></span>
           </button>
         </h1>
-        <p lang="en">{editionEnglish(pack.id)}</p>
+        <p className="edition-subtitle">
+          <span lang="en">{editionEnglish(pack.id)}</span>
+          {srNotice && <span className="wish-note" key={srNotice} aria-hidden="true">{srNotice}</span>}
+        </p>
         <nav className="exhibition-links" aria-label="浏览所有卡牌">
           <a className="print-link" href="/?view=vault">全部 {UNIQUE_MASTER_CARDS.length} 张 <ChevronRight size={14}/></a>
           <a className="print-link" href={album}>人物图册 · {CHARACTER_PACKS.length} 人 <ChevronRight size={14}/></a>
@@ -299,8 +301,9 @@ export function Exhibition({
         </div>
       )}
       <div className="sr-only" aria-live="polite" aria-atomic>
-        {srNotice || `${characterFor(card).cn}，${card.title}，第 ${index + 1} 张，共 ${n} 张`}
+        {`${characterFor(card).cn}，${card.title}，第 ${index + 1} 张，共 ${n} 张`}
       </div>
+      <div className="sr-only" role="status">{srNotice}</div>
       {!hidden && <div className="stage-foot">
         {!grid && <div className="stage-status">
           <div className="star-pages" role="group" aria-label="选择卡牌">
