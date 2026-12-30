@@ -22,12 +22,12 @@ import {
   Type,
   X,
 } from './Icons';
+import { SkySurface } from './SkySurface';
 import {
   GlassButton,
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassScrollArea,
-  GlassSurfaceProvider,
   GlassTabs,
 } from '@/components/liquid-glass';
 import {
@@ -555,7 +555,7 @@ export default function PrintAlbum() {
     : `当前为${activePlateLabel}图层 · 点击上方「3D 闪卡」开启全息视差`;
 
   return (
-    <GlassSurfaceProvider surface="hybrid">
+    <SkySurface>
       <div className="sky-app print-app">
         <CelestialSky />
         <div className="print-scroll glass-scroll" ref={scroll}>
@@ -1091,6 +1091,6 @@ export default function PrintAlbum() {
           </div>
         </dialog>
       </div>
-    </GlassSurfaceProvider>
+    </SkySurface>
   );
 }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Eye, LoaderCircle } from '@/components/Icons';
-import { GlassButton, GlassSurfaceProvider } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass';
+import { SkySurface } from '@/components/SkySurface';
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast';
 import { defaultParallaxFoley as foley } from '@/lib/parallax-cards/audio/packFoleySynth';
 import { useParallaxTilt } from '@/lib/parallax-cards/physics/useParallaxTilt';
@@ -219,7 +220,7 @@ export default function App() {
   };
   const choosePack = () => setPanel('browse');
   return (
-    <GlassSurfaceProvider surface="hybrid">
+    <SkySurface>
       <div className="sky-app" data-page={page} data-quiet={hideChrome}>
         <CelestialSky/>
         <div className="stage-shell" inert={covered}>
@@ -309,6 +310,6 @@ export default function App() {
           offset={16}
         />
       </div>
-    </GlassSurfaceProvider>
+    </SkySurface>
   );
 }
