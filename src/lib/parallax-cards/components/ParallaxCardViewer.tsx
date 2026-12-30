@@ -34,8 +34,30 @@ import type { ParallaxCardViewerProps } from '../types';
 import { createCardPreview } from './cardPreview';
 import './cardPreview.css';
 
+const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
+}
+
+function waitForBackFonts(labels: Map<string, string>, onReady?: () => void) {
+  const requests = Array.from(labels, async ([font, text]) => {
+    try {
+      return (await document.fonts.load(font, text)).length > 0;
+    } catch {
+      if (!onReady) return false;
+      // One failed unicode-range can reject a label while another face is still loading.
+      const glyphs = Array.from(new Set(text), glyph => document.fonts.load(font, glyph));
+      const faces = await Promise.allSettled(glyphs);
+      return faces.some(face => face.status === 'fulfilled' && face.value.length);
+    }
+  });
+  labels.clear();
+  void Promise.allSettled(requests).then(results => {
+    if (results.some(result => result.status === 'fulfilled' && result.value)) onReady?.();
+  });
+  // Font requests can outlive the viewer. Release its canvases even if the network stalls.
+  return () => { onReady = undefined; };
 }
 
 const DEFAULT_MIN_ZOOM = 0.55;
@@ -208,7 +230,6 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       const context = createCardContext(canvas);
       if (!context) return;
       const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = MOTION_PHYSICS.toneMappingExposure;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -261,6 +282,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       },
       undefined,
       initialBackEdition,
+      'on-demand',
     );
     const drawPreview = createCardPreview(preview, card, bundle);
     let layersReady = false;
@@ -271,6 +293,32 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       usePreview ||= missing(card.backgroundImageSrc) || missing(card.foregroundImageSrc);
       layersReady = true;
     });
+
+    let cancelFontRefresh: (() => void) | undefined;
+    let watchedVersion = -1;
+    const watchBackFonts = () => {
+      const version = bundle.backTex.version;
+      if (version === watchedVersion) return;
+      watchedVersion = version;
+      cancelFontRefresh?.();
+      cancelFontRefresh = undefined;
+      if (!bundle.pendingBackFonts.size) return;
+      let idle: number | undefined;
+      const refresh = () => {
+        if (version !== bundle.backTex.version) return;
+        bundle.updateBackEdition(bundle.backEdition, true);
+        backControlRef.current?.setBackEdition(bundle.backEdition);
+      };
+      const cancelWait = waitForBackFonts(bundle.pendingBackFonts, () => {
+        if (!layersReady || !window.requestIdleCallback) refresh();
+        else idle = window.requestIdleCallback(refresh, { timeout: 500 });
+      });
+      cancelFontRefresh = () => {
+        cancelWait();
+        if (idle !== undefined) window.cancelIdleCallback(idle);
+      };
+    };
+
     // The custom GLSL output is display-referred, so sample the artwork in its original sRGB values.
     for (const tex of [
       bundle.farTex,
@@ -290,7 +338,16 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     const faceGeo = createCardFaceGeometry();
     const edgeMat = createCardEdgeMaterial(Boolean(card.isChase), bundle.backEdition.shader.edgeHex);
     const material = {
-      ...bundle,
+      farTex: bundle.farTex,
+      midTex: bundle.midTex,
+      nearTex: bundle.nearTex,
+      foreTex: bundle.foreTex,
+      lineartTex: bundle.lineartTex,
+      textTex: bundle.textTex,
+      hasNear: bundle.hasNear,
+      hasFore: bundle.hasFore,
+      hasLineart: bundle.hasLineart,
+      hasText: bundle.hasText,
       parallaxScale: card.parallaxDepth ?? 1.0,
       foilWeight: card.palette.foilWeight,
       foilTint: card.palette.foilTint,
@@ -312,8 +369,10 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       bundle.backEdition,
     );
 
+    let lastStillFrame: number[] | undefined;
     backControlRef.current = {
       setBackEdition: (nextEdition: CardBackEdition) => {
+        lastStillFrame = undefined;
         bundle.updateBackEdition(nextEdition);
         syncCollectorBackMaterial(
           collectorMat,
@@ -323,8 +382,10 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
           Boolean(card.isChase),
         );
         edgeMat.color.setHex(nextEdition.shader.edgeHex);
+        watchBackFonts();
       },
     };
+    watchBackFonts();
 
     const assembly = new THREE.Group();
     const cardGroup = new THREE.Group();
@@ -356,6 +417,8 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       lastX: 0,
       lastY: 0,
       moved: false,
+      canTap: false,
+      lastMoveAt: 0,
       nx: 0,
       ny: 0,
       tx: 0,
@@ -513,9 +576,10 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     };
 
     const syncSize = () => {
+      lastStillFrame = undefined;
       const w = Math.max(1, wrap.clientWidth);
       const h = Math.max(1, wrap.clientHeight);
-      if (!usePreview) gpu?.renderer.setSize(w, h, false);
+      if (gpu && !gpu.lost && !usePreview) gpu.renderer.setDrawingBufferSize(w, h, pixelRatio());
       camera.aspect = w / h;
       const fovRad = (camera.fov * Math.PI) / 180;
       const halfTan = Math.tan(fovRad * 0.5);
@@ -548,8 +612,8 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     const ro = new ResizeObserver(syncSize);
     ro.observe(wrap);
 
-    const screenDeltaToWorld = (dxPx: number, dyPx: number) => {
-      const unitsPerPx = getBaseCamZ() / (pixelsPerUnit * state.zoom * 0.86);
+    const screenDeltaToWorld = (dxPx: number, dyPx: number, zoom = state.zoom) => {
+      const unitsPerPx = getBaseCamZ() / (pixelsPerUnit * zoom * 0.86);
       return { wx: dxPx * unitsPerPx, wy: dyPx * unitsPerPx };
     };
 
@@ -587,8 +651,26 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       return raycaster.intersectObject(flippedRef.current ? backMesh : frontMesh, false)[0]?.uv;
     };
 
+    function beginDrag(x: number, y: number, time: number, canTap: boolean, orbit: boolean) {
+      state.pointerDown = true;
+      state.moved = false;
+      state.canTap = canTap;
+      state.downX = state.lastX = x;
+      state.downY = state.lastY = y;
+      state.lastMoveAt = time;
+      state.panVelX = state.panVelY = 0;
+      state.dragMode = enableZoomRef.current && state.zoomHardTarget > 1.08 && !loupeRef.current && !orbit
+        ? 'pan'
+        : 'tilt';
+    }
+
     const onPointerDown = (e: PointerEvent) => {
-      if (!interactive || e.button !== 0 || activePointers.size >= 2) return;
+      if (!interactive || e.button !== 0) return;
+      if (activePointers.size >= (enableZoomRef.current ? 2 : 1)) {
+        state.canTap = false;
+        lastTapAt = 0;
+        return;
+      }
       if (pendingFlipTimer !== null) {
         clearTimeout(pendingFlipTimer);
         pendingFlipTimer = null;
@@ -614,27 +696,14 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
         return;
       }
 
-      state.pointerDown = true;
-      state.moved = false;
-      state.downX = e.clientX;
-      state.downY = e.clientY;
-      state.lastX = e.clientX;
-      state.lastY = e.clientY;
-      state.panVelX = 0;
-      state.panVelY = 0;
-
-      // When zoomed in (> 1.08×), primary drag smoothly pans across details; Shift+Drag orbits 3D
-      const wantsPan =
-        enableZoomRef.current &&
-        state.zoom > 1.08 &&
-        !loupeRef.current &&
-        !e.shiftKey;
-      state.dragMode = wantsPan ? 'pan' : 'tilt';
+      const canTap = e.pointerType !== 'touch' || e.isPrimary;
+      if (!canTap) lastTapAt = 0;
+      beginDrag(e.clientX, e.clientY, e.timeStamp, canTap, e.shiftKey);
       if (loupeRef.current) onPointerMove(e);
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!interactive) return;
+      if (!interactive || (activePointers.size && !activePointers.has(e.pointerId))) return;
       const r = wrap.getBoundingClientRect();
       state.pointerInside = true;
       state.nx = clamp(((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1, -1, 1);
@@ -687,14 +756,18 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
         state.lastY = e.clientY;
         if (Math.hypot(e.clientX - state.downX, e.clientY - state.downY) > 6) {
           state.moved = true;
+          lastTapAt = 0;
         }
 
         if (state.dragMode === 'pan') {
-          const { wx, wy } = screenDeltaToWorld(dx, dy);
+          const { wx, wy } = screenDeltaToWorld(dx, dy, state.zoomHardTarget);
           state.panTargetX -= wx;
           state.panTargetY += wy;
-          state.panVelX = -wx * 14;
-          state.panVelY = wy * 14;
+          const dt = e.timeStamp - state.lastMoveAt;
+          state.lastMoveAt = e.timeStamp;
+          const rate = dt > 0 ? 1 / Math.max(4, dt) : 0;
+          state.panVelX = -wx * rate;
+          state.panVelY = wy * rate;
           clampPanTargets(state.zoomHardTarget);
           // Preserve a subtle holographic light shimmer while gliding across zoomed foil!
           state.dragYawTarget = clamp(state.dragYawTarget + dx * 0.0014, -0.22, 0.22);
@@ -707,7 +780,10 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     };
 
     const onPointerUp = (e: PointerEvent) => {
+      if (e.type === 'lostpointercapture' && e.target !== wrap) return;
       if (!interactive || !activePointers.delete(e.pointerId)) return;
+      const released = e.type === 'pointerup';
+      if (!released) lastTapAt = 0;
 
       try {
         wrap.releasePointerCapture(e.pointerId);
@@ -716,23 +792,21 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       }
 
       if (state.dragMode === 'pinch') {
-        if (activePointers.size < 2) {
-          state.pointerDown = false;
-          state.dragMode = 'tilt';
-          // Snap any rubber-band zoom back cleanly into [minZoom, maxZoom]
-          state.zoomTarget = state.zoomHardTarget;
-        }
+        state.zoomTarget = state.zoomHardTarget;
+        const remaining = activePointers.values().next().value;
+        if (remaining) beginDrag(remaining.x, remaining.y, e.timeStamp, false, false);
+        else state.pointerDown = false;
         return;
       }
 
-      const wasTap = state.pointerDown && !state.moved && e.type === 'pointerup';
-      const wasPan = state.dragMode === 'pan' && state.moved;
+      const wasTap = released && state.pointerDown && state.canTap && !state.moved;
       state.pointerDown = false;
 
-      // Inertial velvet glide on pan release
-      if (wasPan && state.zoom > 1.05) {
-        state.panTargetX += clamp(state.panVelX * 0.085, -0.55, 0.55);
-        state.panTargetY += clamp(state.panVelY * 0.085, -0.55, 0.55);
+      if (released && state.dragMode === 'pan' && state.moved && state.zoom > 1.05) {
+        // Project 20 ms of motion at the sampled velocity, fading to rest after a pause.
+        const projection = 20 * clamp(1 - (e.timeStamp - state.lastMoveAt) / 100, 0, 1);
+        state.panTargetX += clamp(state.panVelX * projection, -0.55, 0.55);
+        state.panTargetY += clamp(state.panVelY * projection, -0.55, 0.55);
         clampPanTargets(state.zoomHardTarget);
       }
 
@@ -806,6 +880,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     wrap.addEventListener('pointermove', onPointerMove);
     wrap.addEventListener('pointerup', onPointerUp);
     wrap.addEventListener('pointercancel', onPointerUp);
+    wrap.addEventListener('lostpointercapture', onPointerUp);
     wrap.addEventListener('pointerleave', onPointerLeave);
 
     let rafId = 0;
@@ -814,6 +889,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
 
     let flatReported = usePreview;
     const animate = (now: number) => {
+      if (gpu && !gpu.lost && !usePreview && pixelRatio() !== gpu.renderer.getPixelRatio()) syncSize();
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const elapsed = (now - startTime) / 1000;
@@ -965,9 +1041,21 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
 
       if (gpu && layersReady && !usePreview && !gpu.lost) {
         try {
-          if (slab && !gpu.environment) gpu.environment = createStudioEnvironment(gpu.renderer);
-          scene.environment = gpu.environment ?? null;
-          gpu.renderer.render(scene, camera);
+          // Reduced motion freezes the shader clock. Compare against the last submitted
+          // pose so slow drags accumulate and settling springs still reach their targets.
+          const pose = reducedMotion ? [
+            state.panX, state.panY, effectiveCamZ, restLiftY, state.slabLerp, state.flipAngle,
+            assembly.rotation.x, assembly.rotation.y, assembly.rotation.z, sx, sy, state.hoverStrength,
+            state.loupeOpen, state.loupeUvX, state.loupeUvY, isFlat2D, activeFoilIdx,
+            frontMat.uniforms.uShowText.value, backMat.id, shadowMesh.position.x, shadowMat.uniforms.uOpacity.value,
+          ] : undefined;
+          const previous = lastStillFrame;
+          if (!pose || !previous || pose.some((value, i) => Math.abs(value - previous[i]) > 1e-8)) {
+            if (slab && !gpu.environment) gpu.environment = createStudioEnvironment(gpu.renderer);
+            scene.environment = gpu.environment ?? null;
+            gpu.renderer.render(scene, camera);
+            lastStillFrame = pose;
+          }
         } catch {
           gpu.lost = true;
         }
@@ -1013,6 +1101,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       window.cancelAnimationFrame(rafId);
       if (pendingFlipTimer !== null) window.clearTimeout(pendingFlipTimer);
       zoomControlRef.current = null;
+      cancelFontRefresh?.();
       backControlRef.current = null;
       ro.disconnect();
       wrap.removeEventListener('wheel', onWheel);
@@ -1020,6 +1109,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       wrap.removeEventListener('pointermove', onPointerMove);
       wrap.removeEventListener('pointerup', onPointerUp);
       wrap.removeEventListener('pointercancel', onPointerUp);
+      wrap.removeEventListener('lostpointercapture', onPointerUp);
       wrap.removeEventListener('pointerleave', onPointerLeave);
 
       frontMat.dispose();

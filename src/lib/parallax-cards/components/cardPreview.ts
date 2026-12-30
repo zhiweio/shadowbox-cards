@@ -72,7 +72,7 @@ export function createCardPreview(
     const y = Math.round(height * (1 - pose.lensY));
     const r = Math.round(width * pose.lensRadius);
     const tile = !back && pose.foil ? foilTile(pose.foil) : null;
-    const key = [back, back && bundle.backEdition.id, pose.closeup, pose.typography, tile && pose.foil, r, r && x, r && y, loaded, imageReady].join(',');
+    const key = [back, back && bundle.backTex.version, pose.closeup, pose.typography, tile && pose.foil, r, r && x, r && y, loaded, imageReady].join(',');
     if (previous === key) return;
     previous = key;
 

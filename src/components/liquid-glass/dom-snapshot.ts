@@ -90,6 +90,8 @@ function isClean(source: Drawable, key = '') {
     const ctx = probe.getContext('2d', { willReadFrequently: true })
     if (ctx) {
       ctx.drawImage(source, 0, 0, 1, 1)
+      // Only readability matters. Clearing the pixels keeps the origin-clean flag.
+      ctx.clearRect(0, 0, 1, 1)
       ctx.getImageData(0, 0, 1, 1)
       ok = true
     }

@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
   ChevronLeft, ChevronRight, Rotate3d, Heart, Layers, Minus, Plus, ScanSearch,
   ShieldCheck, Sliders, Sparkles, X,
@@ -43,18 +44,10 @@ const RENDER_MODE_OPTIONS = [
   { value: '3d' as CardRenderMode, label: '3D 闪卡', icon: <Sparkles /> },
   { value: '2d' as CardRenderMode, label: '2D', icon: <Layers /> },
 ];
-
-function useCompactInspect() {
-  return useSyncExternalStore(
-    onStoreChange => {
-      const mql = matchMedia(COMPACT_INSPECT_QUERY);
-      mql.addEventListener('change', onStoreChange);
-      return () => mql.removeEventListener('change', onStoreChange);
-    },
-    () => matchMedia(COMPACT_INSPECT_QUERY).matches,
-    () => false,
-  );
-}
+const PREVIEW_MODE_OPTIONS = [
+  { ...RENDER_MODE_OPTIONS[0], label: '镀膜预览' },
+  RENDER_MODE_OPTIONS[1],
+];
 
 export interface SingleCardStageProps {
   card: ParallaxCardItem;
@@ -101,7 +94,7 @@ export function SingleCardStage({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [flatPreview, setFlatPreview] = useState(false);
-  const compact = useCompactInspect();
+  const compact = useMediaQuery(COMPACT_INSPECT_QUERY);
   const drawerId = useId();
   const root = useRef<HTMLElement>(null);
   const closeSettings = useRef<HTMLButtonElement>(null);
@@ -121,6 +114,7 @@ export function SingleCardStage({
   const toolSize = compact ? 'sm' : 'lg';
   const iconSquare = compact ? 'w-10 !px-0' : 'w-12 !px-0';
   const is3D = renderMode === '3d';
+  const foilMode = flatPreview ? '平面镀膜预览' : '3D 闪卡';
   const activeFoilId = foilOverride ?? card.foilFinish ?? (card.isChase ? 'chase-engraved' : 'enamel');
   const activeFoilLabel = FOIL_CRAFT_OPTIONS.find(option => option.id === activeFoilId)?.label;
   const characterId = characterFor(card).id;
@@ -133,8 +127,20 @@ export function SingleCardStage({
     const thumb = selectedThumb.current;
     const strip = thumb?.parentElement;
     if (!thumb || !strip || showDrawer) return;
-    strip.scrollLeft = thumb.offsetLeft - (strip.clientWidth - thumb.clientWidth) / 2;
+    let width = strip.clientWidth;
+    const center = () => { strip.scrollLeft = thumb.offsetLeft - (width - thumb.clientWidth) / 2; };
+    center();
     if (strip.contains(document.activeElement)) thumb.focus({ preventScroll: true });
+
+    const resize = new ResizeObserver(() => {
+      if (width === strip.clientWidth) return;
+      width = strip.clientWidth;
+      if (thumb.offsetLeft < strip.scrollLeft || thumb.offsetLeft + thumb.offsetWidth > strip.scrollLeft + width) {
+        center();
+      }
+    });
+    resize.observe(strip);
+    return () => resize.disconnect();
   }, [card.id, showDrawer, hideChrome]);
 
   const restoreFocus = useRef(false);
@@ -191,13 +197,16 @@ export function SingleCardStage({
   }
 
   function onKey(event: KeyboardEvent) {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
-      event.isComposing || (event.target as HTMLElement).matches('input, select, textarea, [contenteditable]')) return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     const key = event.key.toLowerCase();
+    const target = event.target as Element;
+    const dismissSlider = showDrawer && key === 'escape' && target.matches('.inspection-zoom-slider input[type="range"]');
+    if (!dismissSlider && target.matches('input, select, textarea, [contenteditable]')) return;
+    if (['arrowleft', 'arrowright', 'home', 'end'].includes(key) &&
+      target.closest('[role="radiogroup"], [role="toolbar"]')) return;
     if (key === 'escape') {
-      if (showDrawer) dismissSettings();
-      else if (exit) exit();
-      else return;
+      if (!showDrawer && !exit) return;
+      if (!event.repeat) (showDrawer ? dismissSettings : exit)?.();
     } else if (key === 'arrowleft') select(current - 1);
     else if (key === 'arrowright') select(current + 1);
     else if (key === 'home') select(0);
@@ -223,10 +232,13 @@ export function SingleCardStage({
     return () => target.removeEventListener('keydown', onKey);
   });
 
+  const flatHint = flatPreview
+    ? '当前为 2D 平面 · 切换到镀膜预览可微倾卡片'
+    : '当前为 2D 平面 · 点击下方「3D 闪卡」开启全息视差';
   const hint = loupeEnabled
     ? '移动 2.38× 放大镜细赏金线与微蚀刻'
     : zoomed ? '拖动平移，双击还原'
-      : !is3D ? '当前为 2D 平面 · 点击下方「3D 闪卡」开启全息视差'
+      : !is3D ? flatHint
         : flatPreview ? '平面镀膜预览 · 拖动微倾，轻点翻面，双击放大'
           : '悬停全息视差 · 拖动 3D 旋转 · 轻点翻面 · 双击放大';
 
@@ -289,6 +301,7 @@ export function SingleCardStage({
                 size={barSize}
                 className={iconSquare}
                 onClick={exit}
+                autoFocus={presentation === 'modal'}
                 aria-label={onClose ? '关闭单卡精赏' : '返回展墙总览'}
                 title="关闭 (Esc)"
               >
@@ -341,11 +354,11 @@ export function SingleCardStage({
 
           {!compact && (
             <GlassTabs<CardRenderMode>
-              aria-label="切换 3D 全息闪卡或 2D 平面"
+              aria-label={flatPreview ? '切换平面镀膜预览或 2D 平面' : '切换 3D 全息闪卡或 2D 平面'}
               size={barSize}
               value={renderMode}
               onValueChange={changeRenderMode}
-              options={RENDER_MODE_OPTIONS}
+              options={flatPreview ? PREVIEW_MODE_OPTIONS : RENDER_MODE_OPTIONS}
               className="inspection-mode-tabs"
               highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
             />
@@ -406,12 +419,12 @@ export function SingleCardStage({
                 <GlassButtonGroupItem
                   onClick={() => changeRenderMode(is3D ? '2d' : '3d')}
                   aria-pressed={is3D}
-                  aria-label={is3D ? '3D 闪卡中，切换 2D 平面' : '2D 平面中，切换 3D 闪卡'}
-                  title={is3D ? '切换 2D 平面 (2)' : '切换 3D 闪卡 (2)'}
-                  className={`!px-2 !gap-1 ${is3D ? 'glass-pill-active' : ''}`}
+                  aria-label={is3D ? `${foilMode}中，切换 2D 平面` : `2D 平面中，切换 ${foilMode}`}
+                  title={is3D ? '切换 2D 平面 (2)' : `切换 ${foilMode} (2)`}
+                  className={`${is3D && flatPreview ? '!px-1' : '!px-2'} !gap-1 ${is3D ? 'glass-pill-active' : ''}`}
                 >
                   {is3D ? <Sparkles /> : <Layers />}
-                  <span className="text-[11px] font-bold">{is3D ? '3D' : '2D'}</span>
+                  <span className="text-[11px] font-bold">{is3D ? flatPreview ? '镀膜' : '3D' : '2D'}</span>
                 </GlassButtonGroupItem>
               )}
               <GlassButtonGroupItem
@@ -535,28 +548,24 @@ export function SingleCardStage({
             />
 
             <div className="inspection-switches">
-              <div className="inspection-switch-row">
-                <span>评级壳</span>
-                <Switch label="" size="sm" checked={encased} onChange={toggleCase} color={accentHex} theme={dark ? 'dark' : 'light'} />
-              </div>
-              <div className="inspection-switch-row">
-                <span>放大镜</span>
-                <Switch label="" size="sm" checked={loupeEnabled} onChange={toggleLoupe} color={accentHex} theme={dark ? 'dark' : 'light'} />
-              </div>
-              <div className="inspection-switch-row">
-                <span>表层铭文</span>
-                <Switch
-                  label=""
-                  size="sm"
-                  checked={showTypography}
-                  onChange={next => {
-                    onTypographyChange(next);
-                    if (flipped) toggleFlip();
-                  }}
-                  color={accentHex}
-                  theme={dark ? 'dark' : 'light'}
-                />
-              </div>
+              <Switch
+                className="inspection-switch-row" labelSide="left" label="评级壳" size="sm"
+                checked={encased} onChange={toggleCase} color={accentHex} theme={dark ? 'dark' : 'light'}
+              />
+              <Switch
+                className="inspection-switch-row" labelSide="left" label="放大镜" size="sm"
+                checked={loupeEnabled} onChange={toggleLoupe} color={accentHex} theme={dark ? 'dark' : 'light'}
+              />
+              <Switch
+                className="inspection-switch-row" labelSide="left" label="表层铭文" size="sm"
+                checked={showTypography}
+                onChange={next => {
+                  onTypographyChange(next);
+                  if (flipped) toggleFlip();
+                }}
+                color={accentHex}
+                theme={dark ? 'dark' : 'light'}
+              />
             </div>
 
             <h4>光学缩放</h4>

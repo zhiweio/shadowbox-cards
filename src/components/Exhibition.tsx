@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
   ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Dot, Expand, GalleryHorizontalEnd,
   Heart, LayoutGrid, Package, Scan, Shuffle, Sparkle, ToggleIcon,
@@ -8,7 +9,6 @@ import {
   GlassButtonGroup,
   GlassButtonGroupItem,
 } from "@/components/liquid-glass";
-import { toast } from "@/components/liquid-glass/glass-toast";
 import { cardKey, useCollection } from "@/lib/collection";
 import { useCardBack } from "@/lib/cardBacks";
 import { characterFor, editionEnglish, editionName } from "@/lib/editions";
@@ -41,18 +41,6 @@ const formatIndex = (n: number) => String(n).padStart(2, '0');
 const wrap = (n: number, total: number) => ((n % total) + total) % total;
 const COMPACT_STAGE_QUERY = '(max-width: 800px), (max-height: 530px) and (orientation: landscape)';
 
-function useCompactStage() {
-  return useSyncExternalStore(
-    onStoreChange => {
-      const mql = matchMedia(COMPACT_STAGE_QUERY);
-      mql.addEventListener('change', onStoreChange);
-      return () => mql.removeEventListener('change', onStoreChange);
-    },
-    () => matchMedia(COMPACT_STAGE_QUERY).matches,
-    () => false,
-  );
-}
-
 type DragState = { start: number; y: number; id: number; time: number; moved: boolean };
 
 export function Exhibition({
@@ -68,13 +56,16 @@ export function Exhibition({
   const album = '/?view=prints&pack=' + characterId + '&card=' + card.code + (pack.id === 'swim' ? '&series=swim' : '');
   const [back, setBack] = useState(false);
   const [gridBack, setGridBack] = useState<number | null>(null);
-  const { favorites, owned, toggleFavorite, persistent } = useCollection();
+  const { favorites, owned, toggleFavorite } = useCollection();
   const wished = favorites.has(cardKey(card));
   const count = cards.filter(item => owned.has(cardKey(item))).length;
-  const compact = useCompactStage();
+  const compact = useMediaQuery(COMPACT_STAGE_QUERY);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const enableTilt = stereo && !paused && !reducedMotion;
   const row = useRef<HTMLDivElement>(null);
   const wall = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
+  const suppressClick = useRef(false);
   const [srNotice, setSrNotice] = useState('');
   const focusPending = useRef(false);
   const turn = useRef(0);
@@ -105,19 +96,19 @@ export function Exhibition({
     foley.playInspectPop();
   }
 
+  useEffect(() => {
+    if (!srNotice) return;
+    const timeout = window.setTimeout(() => setSrNotice(''), 2800);
+    return () => window.clearTimeout(timeout);
+  }, [srNotice]);
+
   function wish() {
     const alreadyOwned = owned.has(cardKey(card));
-    toggleFavorite(card);
+    const saved = toggleFavorite(card);
     if (!wished) foley.playShimmer(false);
     else foley.playDropBack();
-    const title = wished ? '已移出心愿' : alreadyOwned ? '已加入心愿' : '已加入心愿清单';
-    const description = wished
-      ? `${characterFor(card).cn} · ${card.title.split('·')[0].trim()}`
-      : alreadyOwned
-        ? (persistent ? '可在「我的卡册」心愿页快速查看' : '仅本次浏览有效')
-        : `未获得的心愿卡抽取权重提升至 3 倍${!persistent ? '（仅本次有效）' : ''}`;
-    setSrNotice(`${title}，${description}`);
-    toast(title, { description, duration: 2800 });
+    const action = wished ? '已移出心愿' : alreadyOwned ? '已加入心愿' : '已加入心愿 · 抽取权重 3 倍';
+    setSrNotice(saved ? action : action + ' · 仅本次有效');
   }
 
   useEffect(() => {
@@ -125,6 +116,7 @@ export function Exhibition({
     function keydown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
       const key = event.key.toLowerCase();
+      if (event.repeat && !key.startsWith('arrow')) return;
       if (key === 'g') {
         focusPending.current = true;
         onLayout(grid ? 'carousel' : 'grid');
@@ -148,7 +140,7 @@ export function Exhibition({
         event.preventDefault();
         return;
       }
-      switch (event.key.toLowerCase()) {
+      switch (key) {
         case 'arrowleft': step(-1); break;
         case 'arrowright': step(1); break;
         case 'f': flip(); break;
@@ -204,8 +196,10 @@ export function Exhibition({
     drag.current = null;
     e.currentTarget.style.removeProperty('--drag');
     delete e.currentTarget.dataset.drag;
-    if (e.type !== 'pointerup' || !d.moved) return;
+    if (e.type !== 'pointerup') return;
     const dx = e.clientX - d.start;
+    if (!d.moved && Math.abs(dx) < Math.max(7, Math.abs(e.clientY - d.y))) return;
+    suppressClick.current = true;
     const limit = Math.min(62, window.innerWidth * .11);
     if (Math.abs(dx) > limit || Math.abs(dx) > 17 && performance.now() - d.time < 230) step(-Math.sign(dx));
   }
@@ -232,7 +226,10 @@ export function Exhibition({
             <span className="heading-rule"><Spark/></span>
           </button>
         </h1>
-        <p lang="en">{editionEnglish(pack.id)}</p>
+        <p className="edition-subtitle">
+          <span lang="en">{editionEnglish(pack.id)}</span>
+          {srNotice && <span className="wish-note" key={srNotice} aria-hidden="true">{srNotice}</span>}
+        </p>
         <nav className="exhibition-links" aria-label="浏览所有卡牌">
           <a className="print-link" href="/?view=vault">全部 {UNIQUE_MASTER_CARDS.length} 张 <ChevronRight size={14}/></a>
           <a className="print-link" href={album}>人物图册 · {CHARACTER_PACKS.length} 人 <ChevronRight size={14}/></a>
@@ -244,13 +241,23 @@ export function Exhibition({
             {cards.map((value, i) => (
               <button key={value.id} className="print-slot" onClick={() => onInspect(i)}
                 aria-label={'放大查看 ' + characterFor(value).cn + ' ' + value.title}>
-                <FoilPrint card={value} printed={printed} center lazy stereo={stereo && !paused} flipped={gridBack === i} gyro={false}/>
+                <FoilPrint card={value} printed={printed} center lazy stereo={enableTilt} flipped={gridBack === i} gyro={false}/>
               </button>
             ))}
           </div>
         </div>
       ) : (
-        <div className="carousel-stage">
+        <div className="carousel-stage"
+          onPointerDownCapture={event => {
+            if (event.isPrimary && event.button === 0) suppressClick.current = false;
+          }}
+          onClickCapture={event => {
+            // Touch release can synthesize a click on a different card or a stage arrow.
+            if (!suppressClick.current || event.detail === 0) return;
+            suppressClick.current = false;
+            event.preventDefault();
+            event.stopPropagation();
+          }}>
           <div className="star-water" aria-hidden><i/><i/><i/><Spark/><Spark/></div>
           <div ref={row} className="fan" role="group" aria-roledescription="轮播" aria-label="当前卡包"
             onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish}
@@ -272,7 +279,7 @@ export function Exhibition({
                   aria-current={center || undefined} aria-hidden={outside} tabIndex={center ? 0 : -1}
                   aria-label={center ? '放大查看 ' + name + ' ' + item.title : '切换到 ' + name + ' ' + item.title}
                   style={style} onClick={() => center ? onInspect(i) : step(offset)}>
-                  <FoilPrint card={item} center={center} printed={printed} stereo={stereo && !paused}
+                  <FoilPrint card={item} center={center} printed={printed} stereo={enableTilt}
                     gyro={gyro} flipped={center && back}/>
                   {center && !paused && <><Spark className="star-tip"/><Spark className="star-tail"/></>}
                 </button>
@@ -294,8 +301,9 @@ export function Exhibition({
         </div>
       )}
       <div className="sr-only" aria-live="polite" aria-atomic>
-        {srNotice || `${characterFor(card).cn}，${card.title}，第 ${index + 1} 张，共 ${n} 张`}
+        {`${characterFor(card).cn}，${card.title}，第 ${index + 1} 张，共 ${n} 张`}
       </div>
+      <div className="sr-only" role="status">{srNotice}</div>
       {!hidden && <div className="stage-foot">
         {!grid && <div className="stage-status">
           <div className="star-pages" role="group" aria-label="选择卡牌">

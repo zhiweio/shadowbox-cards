@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Sparkle } from './Icons';
 import { useCardBack } from '@/lib/cardBacks';
 import { characterFor } from '@/lib/editions';
@@ -52,21 +52,8 @@ interface PrintProps {
 }
 
 export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }: PrintProps) {
-  const { cn, en } = characterFor(card);
   const finish = getFinish(card);
   const backEdition = useCardBack(card);
-  const backArtUrl = center ? getCardBackSvgUrl(backEdition.id) : '';
-  const backIsRare = backEdition.tier === 'collector-rare';
-  const backVars = {
-    '--reverse-bg': backEdition.palette.stock,
-    '--reverse-plate': backEdition.palette.plateBg,
-    '--reverse-ink': backEdition.palette.plateInk,
-    '--reverse-sub': backEdition.palette.plateSub,
-    '--reverse-foil': backEdition.palette.foil,
-    '--reverse-bright': backEdition.palette.foilBright,
-    '--reverse-gem': backEdition.palette.gem,
-    '--reverse-art': backArtUrl ? `url("${backArtUrl}")` : undefined,
-  } as CSSProperties;
   const plate = useRef<HTMLSpanElement>(null);
   const [failed, setFailed] = useState(false);
   const [tilting, setTilting] = useState(false);
@@ -77,11 +64,9 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
     if (!interactive) return;
     const node = plate.current!;
     const target = node.parentElement!;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let origin: { beta: number; gamma: number } | undefined;
     let frame = 0;
     function tilt(x: number, y: number) {
-      if (motion.matches) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         node.style.setProperty('--tilt-x', String(Math.max(-1, Math.min(1, x))));
@@ -89,7 +74,7 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
       });
     }
     function point(e: PointerEvent) {
-      if (motion.matches || e.pointerType === 'touch' || e.buttons) return;
+      if (e.pointerType === 'touch' || e.buttons) return;
       const rect = target.getBoundingClientRect();
       setTilting(true);
       tilt((e.clientX - rect.left) / rect.width * 2 - 1, (e.clientY - rect.top) / rect.height * 2 - 1);
@@ -99,7 +84,7 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
       tilt(0, 0);
     }
     function orient(e: DeviceOrientationEvent) {
-      if (motion.matches || e.beta == null || e.gamma == null) return;
+      if (e.beta == null || e.gamma == null) return;
       origin ??= { beta: e.beta, gamma: e.gamma };
       const angle = (screen.orientation?.angle ?? 0) * Math.PI / 180;
       const x = (e.gamma - origin.gamma) / 30;
@@ -133,55 +118,72 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
     };
   }, [interactive, gyro]);
 
-  return (
-    <span className="foil-object" ref={plate} data-tilting={tilting} data-reverse={flipped}
-      data-rarity={card.rarity} aria-hidden>
-      <span className="foil-body">
-        <span className="foil-side foil-front">
-          <span className="foil-picture">
-            {!ready && <span className="foil-placeholder"><Spark/>{failed ? '图片暂不可用' : cn}</span>}
-            <img className="foil-cover" src={card.coverImageSrc} alt="" draggable={false}
-              loading={lazy ? 'lazy' : 'eager'} fetchPriority={center && !lazy ? 'high' : 'auto'}
-              decoding="async" onLoad={() => setReady(true)} onError={() => setFailed(true)}/>
-            {interactive && tilting && <DepthPlanes key={card.id} card={card}/>}
-            <span className="foil-sheen" style={finish ? { background: foilSamples[finish] } : undefined}/>
-          </span>
-          {printed && <>
-            <Filigree/>
-            <span className="foil-stamp" lang="en">{card.rarity}</span>
-            <span className="foil-name">
-              <span><Spark/>{cn}<Spark/></span>
-              <small lang="en">{en}</small>
+  const showPlanes = interactive && tilting;
+  return useMemo(() => {
+    const { cn, en } = characterFor(card);
+    const backArtUrl = center ? getCardBackSvgUrl(backEdition.id) : '';
+    const backIsRare = backEdition.tier === 'collector-rare';
+    const backVars = {
+      '--reverse-bg': backEdition.palette.stock,
+      '--reverse-plate': backEdition.palette.plateBg,
+      '--reverse-ink': backEdition.palette.plateInk,
+      '--reverse-sub': backEdition.palette.plateSub,
+      '--reverse-foil': backEdition.palette.foil,
+      '--reverse-bright': backEdition.palette.foilBright,
+      '--reverse-gem': backEdition.palette.gem,
+      '--reverse-art': backArtUrl ? `url("${backArtUrl}")` : undefined,
+    } as CSSProperties;
+
+    return (
+      <span className="foil-object" ref={plate} data-tilting={tilting} data-reverse={flipped}
+        data-rarity={card.rarity} aria-hidden>
+        <span className="foil-body">
+          <span className="foil-side foil-front">
+            <span className="foil-picture">
+              {!ready && <span className="foil-placeholder"><Spark/>{failed ? '图片暂不可用' : cn}</span>}
+              <img className="foil-cover" src={card.coverImageSrc} alt="" draggable={false}
+                loading={lazy ? 'lazy' : 'eager'} fetchPriority={center && !lazy ? 'high' : 'auto'}
+                decoding="async" onLoad={() => setReady(true)} onError={() => setFailed(true)}/>
+              {showPlanes && <DepthPlanes key={card.id} card={card}/>}
+              <span className="foil-sheen" style={finish ? { background: foilSamples[finish] } : undefined}/>
             </span>
-          </>}
+            {printed && <>
+              <Filigree/>
+              <span className="foil-stamp" lang="en">{card.rarity}</span>
+              <span className="foil-name">
+                <span><Spark/>{cn}<Spark/></span>
+                <small lang="en">{en}</small>
+              </span>
+            </>}
+          </span>
+          {center && (
+            <span
+              className="foil-side foil-reverse"
+              data-back-tier={backEdition.tier}
+              data-back-id={backEdition.id}
+              style={backVars}
+            >
+              <span className="reverse-sheen" aria-hidden="true" />
+              {backIsRare && backEdition.rareBadge ? (
+                <span className="reverse-rare-crest">
+                  <Spark />
+                  <span>{backEdition.rareBadge}</span>
+                  <small>{backEdition.labelCn}</small>
+                </span>
+              ) : (
+                <span className="reverse-brand">
+                  <span lang="en">Shadowbox</span>
+                  <small>{backEdition.labelCn}</small>
+                </span>
+              )}
+              <span className="reverse-imprint">
+                <span className="reverse-title">{splitCardTitle(card.title).primary}</span>
+                <span className="reverse-code">{card.code}　{card.rarity}</span>
+              </span>
+            </span>
+          )}
         </span>
-        {center && (
-          <span
-            className="foil-side foil-reverse"
-            data-back-tier={backEdition.tier}
-            data-back-id={backEdition.id}
-            style={backVars}
-          >
-            <span className="reverse-sheen" aria-hidden="true" />
-            {backIsRare && backEdition.rareBadge ? (
-              <span className="reverse-rare-crest">
-                <Spark />
-                <span>{backEdition.rareBadge}</span>
-                <small>{backEdition.labelCn}</small>
-              </span>
-            ) : (
-              <span className="reverse-brand">
-                <span lang="en">Shadowbox</span>
-                <small>{backEdition.labelCn}</small>
-              </span>
-            )}
-            <span className="reverse-imprint">
-              <span className="reverse-title">{splitCardTitle(card.title).primary}</span>
-              <span className="reverse-code">{card.code}　{card.rarity}</span>
-            </span>
-          </span>
-        )}
       </span>
-    </span>
-  );
+    );
+  }, [card, center, printed, flipped, lazy, showPlanes, tilting, ready, failed, finish, backEdition]);
 }

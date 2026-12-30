@@ -1,4 +1,5 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import {
   BookOpen, ChevronRight, Compass, EyeOff, GalleryHorizontal, Gamepad, Gem, Layers,
   Moon, Package, Search, Settings, Sun, ToggleIcon, Type, Volume2, VolumeX, X,
@@ -49,31 +50,50 @@ interface HeaderProps {
 
 const MOBILE_DOCK_QUERY = '(max-width: 800px) and (min-height: 531px), (max-width: 800px) and (orientation: portrait)';
 const COMPACT_HEADER_QUERY = '(max-width: 1120px), ((max-height: 530px) and (orientation: landscape))';
-const scrollAreas = '.album-scroll, .exhibition-scroll, .atelier-editor, .pack-room, .match-room';
+const scrollAreas = '.album-scroll, .exhibition-scroll, .atelier, .atelier-editor, .pack-room, .match-room';
 
-function useMedia(query: string) {
-  return useSyncExternalStore(
-    onStoreChange => {
-      const mql = matchMedia(query);
-      mql.addEventListener('change', onStoreChange);
-      return () => mql.removeEventListener('change', onStoreChange);
-    },
-    () => matchMedia(query).matches,
-    () => false,
+function scrollCurrentTop() {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const area of document.querySelectorAll(scrollAreas)) {
+    if (area.scrollTop) area.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' });
+  }
+}
+
+function PageNav({ className, children }: { className: string; children: ReactNode }) {
+  const tap = useRef<{ id: number; x: number; y: number; item: Element } | null>(null);
+  const selected = '[role="radio"][aria-checked="true"], [role="tab"][aria-selected="true"]';
+  const cancel = () => { tap.current = null; };
+
+  return (
+    <nav className={className} aria-label="主导航"
+      onPointerDownCapture={event => {
+        const item = (event.target as Element).closest(selected);
+        tap.current = item && event.isPrimary && event.button === 0
+          ? { item, id: event.pointerId, x: event.clientX, y: event.clientY }
+          : null;
+      }}
+      onPointerMoveCapture={event => {
+        const start = tap.current;
+        if (start && start.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) cancel();
+      }}
+      onPointerCancelCapture={cancel}
+      onPointerLeave={event => { if (event.buttons) cancel(); }}
+      onClickCapture={event => {
+        // The glass controls synthesize clicks when dragging to a new item.
+        if (!event.isTrusted) return;
+        const item = (event.target as Element).closest(selected);
+        if (item && (event.detail === 0 || tap.current?.item === item)) scrollCurrentTop();
+        cancel();
+      }}
+    >
+      {children}
+    </nav>
   );
 }
 
-function scrollCurrentTop() {
-  const area = document.querySelector(scrollAreas);
-  area?.scrollTo({
-    top: 0,
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-  });
-}
-
 export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSound, onSettings }: HeaderProps) {
-  const mobileDock = useMedia(MOBILE_DOCK_QUERY);
-  const compact = useMedia(COMPACT_HEADER_QUERY);
+  const mobileDock = useMediaQuery(MOBILE_DOCK_QUERY);
+  const compact = useMediaQuery(COMPACT_HEADER_QUERY);
   const barSize = mobileDock || compact ? 'md' : 'lg';
 
   const navOptions = useMemo(
@@ -81,7 +101,8 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
       sections.map(([id, label, Icon]) => ({
         value: id as Page,
         label,
-        icon: <Icon variant="line-duo" strokeWidth={1.9} />,
+        'aria-label': label,
+        icon: <Icon variant="line-duo" trigger="none" />,
       })),
     [],
   );
@@ -93,7 +114,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
         label,
         icon: (
           <span className="grid size-full place-items-center">
-            <Icon size={21} variant="line-duo" strokeWidth={1.9} />
+            <Icon size={21} variant="line-duo" trigger="none" />
           </span>
         ),
       })),
@@ -120,7 +141,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
         </button>
 
         {!mobileDock && (
-          <nav className="primary-nav-glass" aria-label="主导航">
+          <PageNav className="primary-nav-glass">
             <GlassTabs<Page>
               aria-label="主导航"
               size={barSize}
@@ -129,7 +150,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
               options={navOptions}
               highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
             />
-          </nav>
+          </PageNav>
         )}
 
         <div className="sky-tools-glass">
@@ -160,7 +181,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
       </header>
 
       {mobileDock && (
-        <nav className="mobile-tab-dock" aria-label="主导航">
+        <PageNav className="mobile-tab-dock">
           <GlassTabBar<Page>
             aria-label="主导航"
             items={tabBarItems}
@@ -168,7 +189,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
             onValueChange={select}
             className="w-[min(460px,calc(100vw-24px))]"
           />
-        </nav>
+        </PageNav>
       )}
     </>
   );
@@ -204,7 +225,7 @@ export function Preferences(props: SettingsProps) {
 
   return (
     <GlassDialog open={props.open} onOpenChange={next => { if (!next) props.onClose(); }}>
-      <GlassDialogContent className="settings-glass-dialog w-[min(29rem,calc(100%-1.5rem))] gap-3">
+      <GlassDialogContent tint={0.8} className="settings-glass-dialog w-[min(29rem,calc(100%-1.5rem))] gap-3">
         <div className="glass-dialog-head">
           <GlassDialogTitle className="text-[19px] font-bold tracking-tight">设置与玩法</GlassDialogTitle>
           <GlassDialogClose aria-label="关闭设置" className="!h-9 !w-9 shrink-0 !p-0">
@@ -217,21 +238,23 @@ export function Preferences(props: SettingsProps) {
             {switches.map(([label, Icon, checked, toggle, key]) => {
               if (!key && !props.gyroSupported) return null;
               return (
-                <div key={label} className="preference-row">
-                  <div className="preference-lead">
-                    <span className="preference-icon" aria-hidden="true"><Icon size={18} /></span>
-                    <span className="preference-name">{label}</span>
-                    {key && <kbd className="preference-kbd">{key}</kbd>}
-                  </div>
-                  <Switch
-                    label=""
-                    size="sm"
-                    checked={checked}
-                    onChange={() => toggle()}
-                    color={switchColor}
-                    theme={props.dark ? 'dark' : 'light'}
-                  />
-                </div>
+                <Switch
+                  key={label}
+                  className="preference-row"
+                  labelSide="left"
+                  label={
+                    <span className="preference-lead">
+                      <span className="preference-icon" aria-hidden="true"><Icon size={18} /></span>
+                      <span className="preference-name">{label}</span>
+                      {key && <kbd className="preference-kbd" aria-hidden="true">{key}</kbd>}
+                    </span>
+                  }
+                  size="sm"
+                  checked={checked}
+                  onChange={toggle}
+                  color={switchColor}
+                  theme={props.dark ? 'dark' : 'light'}
+                />
               );
             })}
 

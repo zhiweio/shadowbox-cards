@@ -12,7 +12,6 @@ import {
 } from '@/components/liquid-glass';
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider';
 import { Switch } from '@/components/liquid-glass/controls/Switch';
-import { toast } from '@/components/liquid-glass/glass-toast';
 import {
   getCardBackOverride,
   resolveCardBack,
@@ -126,6 +125,7 @@ export function CraftAtelierView({
   const card = cards[index];
   const { primary, secondary } = splitCardTitle(card.title);
   const [panel, setPanel] = useState<AtelierPanel>('foil');
+  const [editingCard, setEditingCard] = useState(card.id);
   const [foil, setFoil] = useState(() => getFinish(card));
   const [savedFoil, setSavedFoil] = useState(() => getFinish(card));
   const [backId, setBackId] = useState<CardBackId | null>(() => getCardBackOverride(card));
@@ -138,7 +138,13 @@ export function CraftAtelierView({
     editor.current?.scrollTo(0, 0);
   }, [panel]);
   useLayoutEffect(() => {
-    activeTile.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const list = editor.current;
+    const tile = activeTile.current;
+    if (!list || !tile) return;
+    const bounds = list.getBoundingClientRect();
+    const item = tile.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop += item.top - bounds.top;
+    else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
   }, [card, panel, foil]);
 
   const [flipped, setFlipped] = useState(false);
@@ -171,11 +177,10 @@ export function CraftAtelierView({
     [],
   );
 
-  function step(delta: number) {
-    const next = (index + delta + cards.length) % cards.length;
-    const nextCard = cards[next];
-    const nextFinish = getFinish(nextCard);
-    const nextBack = getCardBackOverride(nextCard);
+  if (editingCard !== card.id) {
+    const nextFinish = getFinish(card);
+    const nextBack = getCardBackOverride(card);
+    setEditingCard(card.id);
     setZoom(1);
     setFoil(nextFinish);
     setSavedFoil(nextFinish);
@@ -185,7 +190,10 @@ export function CraftAtelierView({
     setDetail(false);
     setLens(false);
     setMessage('');
-    onSelect(next);
+  }
+
+  function step(delta: number) {
+    onSelect((index + delta + cards.length) % cards.length);
     if (soundEnabled) defaultParallaxFoley.playCardSwipe(.4, delta * .32);
   }
 
@@ -206,30 +214,18 @@ export function CraftAtelierView({
     if (soundEnabled) defaultParallaxFoley.playShimmer(edition.tier === 'collector-rare');
   }
 
-  async function applyFinish() {
-    await new Promise(resolve => window.setTimeout(resolve, 260));
+  function applyFinish() {
     const persisted = saveFinish(card, foil);
     setSavedFoil(foil);
-    const label = selected?.label ?? '原卡工艺';
-    setMessage(persisted ? '已保存，可在展厅查看' : '仅本次浏览有效，当前浏览器无法保存');
+    setMessage(persisted ? '镀膜已保存，可在展厅查看' : '镀膜已应用，仅本次浏览有效');
     if (soundEnabled) defaultParallaxFoley.playSlabLock();
-    toast.success('镀膜工艺已应用', {
-      description: persisted ? `${characterFor(card).cn} · ${label}` : `${label}（仅本次浏览有效）`,
-    });
   }
 
-  async function applyCardBack() {
-    await new Promise(resolve => window.setTimeout(resolve, 260));
+  function applyCardBack() {
     const persisted = saveCardBackOverride(card, backId);
     setSavedBackId(backId);
-    const label = backId
-      ? `${activeBack.rareBadge ? activeBack.rareBadge + ' · ' : ''}${activeBack.labelCn}`
-      : `随卡原配（${activeBack.labelCn}）`;
-    setMessage(persisted ? '已保存，可在展厅与拆包中查看' : '仅本次浏览有效，当前浏览器无法保存');
+    setMessage(persisted ? '卡背已保存，可在展厅与拆包中查看' : '卡背已应用，仅本次浏览有效');
     if (soundEnabled) defaultParallaxFoley.playSlabLock();
-    toast.success('卡背样式已应用', {
-      description: persisted ? `${characterFor(card).cn} · ${label}` : `${label}（仅本次浏览有效）`,
-    });
   }
 
   return (
@@ -361,20 +357,16 @@ export function CraftAtelierView({
                   onChange={v => setShear(v / 100)}
                 />
               </div>
-              <div className="atelier-toggle-row">
-                <span className="inline-flex items-center gap-2 font-medium">
-                  <Type size={18} />
-                  显示卡面铭文
-                </span>
-                <Switch
-                  label=""
-                  size="sm"
-                  checked={showTypography}
-                  onChange={onTypographyChange}
-                  color={accentHex}
-                  theme={dark ? 'dark' : 'light'}
-                />
-              </div>
+              <Switch
+                className="atelier-toggle-row"
+                labelSide="left"
+                label={<span className="inline-flex items-center gap-2 font-medium"><Type size={18} />显示卡面铭文</span>}
+                size="sm"
+                checked={showTypography}
+                onChange={onTypographyChange}
+                color={accentHex}
+                theme={dark ? 'dark' : 'light'}
+              />
               <p className="atelier-note">轻点上方铭文重播切层入场动效</p>
             </div>
           )}
@@ -383,17 +375,16 @@ export function CraftAtelierView({
             <div className="atelier-panel-stack">
               <MotionPad gyro={gyroEnabled}/>
               <p className="atelier-note">在感应区滑动，实时查看卡片倾角变化</p>
-              <div className="atelier-toggle-row">
-                <span className="font-medium">立体视差（3D 景箱）</span>
-                <Switch
-                  label=""
-                  size="sm"
-                  checked={stereo}
-                  onChange={next => onRenderModeChange(next ? '3d' : '2d')}
-                  color={accentHex}
-                  theme={dark ? 'dark' : 'light'}
-                />
-              </div>
+              <Switch
+                className="atelier-toggle-row"
+                labelSide="left"
+                label={<span className="font-medium">立体视差（3D 景箱）</span>}
+                size="sm"
+                checked={stereo}
+                onChange={next => onRenderModeChange(next ? '3d' : '2d')}
+                color={accentHex}
+                theme={dark ? 'dark' : 'light'}
+              />
               <GlassTabs<'front' | 'collector-back' | 'closeup'>
                 aria-label="卡面视角"
                 size="md"
@@ -458,6 +449,7 @@ export function CraftAtelierView({
                 resetKey={`${card.id}:${foil ?? 'original'}`}
                 pendingLabel="正在应用"
                 successLabel="已应用"
+                focusableWhenDisabled={!!message}
                 disabled={!changed}
                 onAction={applyFinish}
               >
@@ -488,6 +480,7 @@ export function CraftAtelierView({
                 resetKey={`${card.id}:back:${backId ?? 'auto'}`}
                 pendingLabel="正在应用"
                 successLabel="已应用"
+                focusableWhenDisabled={!!message}
                 disabled={!backChanged}
                 onAction={applyCardBack}
               >

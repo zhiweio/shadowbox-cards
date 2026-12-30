@@ -409,17 +409,6 @@
   }
 }
 
-@keyframes sb-item-rise {
-  0% {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .anim-popover-down {
   animation: sb-popover-down-in 320ms var(--ease-menu-bounce) both;
 }
@@ -434,10 +423,6 @@
 
 .anim-scrim-in {
   animation: sb-scrim-in 180ms var(--ease-out) both;
-}
-
-.anim-item-rise {
-  animation: sb-item-rise 280ms var(--ease-out-strong) both;
 }
 
 @keyframes sb-breathe {

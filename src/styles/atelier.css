@@ -43,6 +43,7 @@
 
   .atelier-stage {
     grid-area: stage;
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     justify-items: center;
@@ -139,6 +140,7 @@
 
   .atelier-apply { grid-area: apply; }
   .atelier-note { margin-bottom: 10px; font-size: 13.5px; line-height: 1.4; color: var(--ink-secondary); }
+  .atelier-apply .atelier-note { text-wrap: balance; }
   .atelier-save { display: flex; align-items: center; gap: 12px; }
 
   .atelier-panel-stack {
@@ -199,7 +201,7 @@
     color: var(--sky-accent);
     font-weight: 650;
   }
-  .sound-chips button:active { transform: scale(.95); }
+  .sound-chips button:enabled:active { transform: scale(.95); }
 
   .letter-sample, .motion-pad {
     position: relative;
@@ -235,7 +237,7 @@
 
   @media (hover: hover) {
     .foil-picker button[aria-pressed=false]:hover,
-    .sound-chips button:hover {
+    .sound-chips button:enabled:hover {
       background: color-mix(in srgb, currentColor 11%, transparent);
       color: var(--sky-accent);
     }
@@ -261,18 +263,61 @@
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas: 'title' 'stage' 'tabs' 'editor' 'apply';
       --picker-size: min(30cqh, 212px);
-      grid-template-rows: auto minmax(0, 1fr) auto var(--picker-size) auto;
+      grid-template-rows: auto minmax(118px, 1fr) auto minmax(94px, var(--picker-size)) var(--apply-size, auto);
       gap: 8px;
     }
+    .atelier:has(.atelier-panel-stack) { --apply-size: calc(3rem + 6px + 12.5px * 1.4); }
     .atelier-apply .atelier-note { text-align: center; }
     .letter-sample, .motion-pad { min-height: clamp(88px, 18cqh, 152px); }
+  }
+  @container workshop (width < 420px) and (height < 448px) {
+    .atelier {
+      grid-template-rows: auto minmax(118px, 1fr) auto max(94px, 100cqh - 316px) var(--apply-size, auto);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .atelier > :not(.atelier-editor) { overflow: clip; }
+    .atelier-editor { margin-inline: 0; padding-inline: 0; overscroll-behavior: auto; }
   }
   @container workshop (height < 470px) and (width >= 420px) {
     .atelier {
       grid-template-areas: 'title tabs' 'stage editor' 'stage apply';
-      grid-template-columns: minmax(0, .86fr) minmax(260px, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(260px, 1.16fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
       column-gap: 16px;
     }
+    .atelier-editor { margin-inline-start: -16px; padding-inline-start: 16px; }
+  }
+
+  @container workshop (420px <= width < 532px) and (height < 470px) {
+    .atelier-head { flex-direction: column-reverse; align-items: stretch; gap: 2px; }
+    .atelier-head button { padding-inline: 6px; }
+    .atelier-card-name { text-align: center; }
+    .atelier-tabs-wrap { align-self: center; }
+  }
+
+  .atelier-tabs-wrap, .atelier-stage, .atelier-apply, .atelier-editor { container-type: inline-size; }
+  @container (width < 416px) {
+    .atelier-tabs-wrap [role='radio'] { padding-inline: 0; }
+  }
+  @container (width < 392px) {
+    .atelier-editor .back-tile-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .atelier-editor .back-tile-rare .back-swatch { width: 36px; }
+    .atelier-editor .back-tile-meta small { white-space: normal; }
+  }
+  @container (width < 320px) {
+    .atelier-editor .foil-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .atelier-editor .back-grid-atelier { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .atelier-tabs-wrap [role='radio'] > span:has(> svg) { display: none; }
+    .atelier-save { gap: 6px; }
+    .atelier-save > button:first-child { padding-inline: 8px; }
+    .atelier-save > button:last-child { padding-left: 7px; }
+  }
+  @container (width < 268px) {
+    .atelier-quick-group button { padding-inline: 5px; }
+  }
+  @container (width < 218px) {
+    .atelier-nav { top: clamp(1.25rem, 100% - 3.25rem - 12px, 50%); }
+    .atelier-quick-group button > svg { display: none; }
   }
 }
