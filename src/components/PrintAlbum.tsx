@@ -1,4 +1,4 @@
-import { Suspense, use, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import type { ParallaxCardViewer as Viewer } from '@/lib/parallax-cards/components/ParallaxCardViewer';
 import { createInputController } from '@ui-sdk/react/input';
 import {
@@ -364,6 +364,9 @@ export default function PrintAlbum() {
   const { dark, theme, toggle } = usePrintTheme();
   const [inputCtrl] = useState(() => createInputController());
   const zoom = useRef<HTMLDialogElement>(null);
+  const zoomClose = useRef<HTMLButtonElement>(null);
+  const stageButton = useRef<HTMLButtonElement>(null);
+  const returnToStage = useRef(false);
   const scroll = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number; swiped: boolean } | null>(null);
   const needle = clean(query);
@@ -381,11 +384,24 @@ export default function PrintAlbum() {
   const unavailable = viewerReady === false;
   const is3D = plate === 'print' && holo3d && !unavailable;
 
+  // Switching between flat and 3D replaces the dialog's original trigger.
+  useLayoutEffect(() => {
+    if (fullscreen3d || !returnToStage.current) return;
+    returnToStage.current = false;
+    if (document.activeElement !== document.body) return;
+    const target = zoom.current?.open ? zoomClose.current : stageButton.current;
+    target?.focus({ preventScroll: true });
+  }, [fullscreen3d, unavailable]);
+
   useEffect(() => {
     if (!is3D || viewerReady) return;
     requestViewer().then(module => {
       setViewerReady(!!module);
       if (!module) {
+        const focused = document.activeElement;
+        if (focused?.matches(':focus-visible') && (
+          focused === stageButton.current || focused.closest('.print-holo-bar, .print-foil-popover, .print-zoom[open]')
+        )) returnToStage.current = true;
         setFullscreen3d(false);
         setFoilOpen(false);
       }
@@ -479,7 +495,13 @@ export default function PrintAlbum() {
     if (!soundMuted) foley.playInspectPop();
   }
 
-  function openFullscreen3D() {
+  function openFullscreen3D(keyboard: boolean) {
+    returnToStage.current = keyboard;
+    if (zoom.current?.open) {
+      zoom.current.close();
+      setPlate('print');
+      setHolo3d(true);
+    }
     // Start the shared stylesheet first so both views observe its load result.
     void requestViewer();
     setFoilOpen(false);
@@ -530,10 +552,7 @@ export default function PrintAlbum() {
       else if (key === '/' && !zoom.current?.open) setPickerOpen(true);
       else if (!unavailable && (key === '2' || key === '3')) {
         if (zoom.current?.open) {
-          zoom.current.close();
-          setPlate('print');
-          setHolo3d(true);
-          openFullscreen3D();
+          openFullscreen3D(true);
         } else if (is3D) {
           enterFlat();
         } else {
@@ -642,11 +661,12 @@ export default function PrintAlbum() {
                     )}
                     <div className="print-stage-overlay">
                       <GlassButton
+                        ref={stageButton}
                         size="sm"
                         className="print-expand-glass w-9 !px-0"
                         aria-label="全屏精赏 3D 闪卡"
                         title="全屏精赏（支持缩放、平移与镀膜工坊）"
-                        onClick={openFullscreen3D}
+                        onClick={e => openFullscreen3D(e.detail === 0)}
                       >
                         <Expand size={16} />
                       </GlassButton>
@@ -654,6 +674,7 @@ export default function PrintAlbum() {
                   </div>
                 ) : (
                   <button
+                    ref={stageButton}
                     type="button"
                     className="print-open"
                     aria-label="放大卡片"
@@ -1092,17 +1113,13 @@ export default function PrintAlbum() {
                 className="bg-[#2462eb] text-white dark:bg-[#ffcf58] dark:text-[#132d5a]"
                 icon={<Sparkles />}
                 iconPosition="start"
-                onClick={() => {
-                  zoom.current?.close();
-                  setPlate('print');
-                  setHolo3d(true);
-                  openFullscreen3D();
-                }}
+                onClick={e => openFullscreen3D(e.detail === 0)}
               >
                 切换 3D 闪卡
               </GlassButton>
             )}
             <GlassButton
+              ref={zoomClose}
               size="md"
               className="w-10 !px-0"
               aria-label="退出放大"
