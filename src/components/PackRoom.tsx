@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import {
   ArrowLeftRight, ArrowUpRight, ChevronLeft, ChevronRight, Heart, Package, Play, Sparkle, Stop, VfxIcon,
 } from './Icons';
@@ -96,7 +96,8 @@ export function PackRoom({
   const [demoBeat, setDemoBeat] = useState<PackBeat>(initialBeat);
   const demoRunning = autoplay || startingBeat !== 'sealed';
   const controls = useRef<{ open: () => void; reset: () => void } | null>(null);
-  const fallbackDrag = useRef<number | null>(null);
+  const fallbackDrag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const fallbackTap = useRef(false);
   const sealed = !draw && !replay && !openingRip;
   const collected = cards.filter(card => owned.has(cardKey(card))).length;
   const beforeDraw = collected - (draw?.newCards.length ?? 0);
@@ -142,6 +143,30 @@ export function PackRoom({
       setOpeningRip(true);
       controls.current.open();
     }
+  }
+
+  function startDrag(event: PointerEvent<HTMLButtonElement>) {
+    fallbackTap.current = false;
+    if (!event.isPrimary || event.button !== 0 || event.ctrlKey) {
+      fallbackDrag.current = null;
+      return;
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    fallbackDrag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+  }
+
+  function trackDrag(event: PointerEvent<HTMLButtonElement>) {
+    const drag = fallbackDrag.current;
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = Math.abs(event.clientX - drag.x);
+    const dy = Math.abs(event.clientY - drag.y);
+    if (Math.max(dx, dy) >= 7) drag.moved = true;
+    if (event.type === 'pointermove') return;
+    fallbackDrag.current = null;
+    if (event.type !== 'pointerup') return;
+    // A short drag can still synthesize a click. Only a tap may open through that click.
+    fallbackTap.current = !drag.moved;
+    if (dx > 48 && dx > dy) open();
   }
 
   function reset(reopen: boolean) {
@@ -210,15 +235,11 @@ export function PackRoom({
             {fallback ? (
               <button type="button" className="pack-flat" aria-label="点按或横划拆包" disabled={!sealed}
                 data-effect={effect} style={{ '--duration': effects[effect].ms + 'ms' } as CSSProperties}
-                onClick={open}
-                onPointerDown={event => {
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  fallbackDrag.current = event.clientX;
-                }}
-                onPointerCancel={() => { fallbackDrag.current = null; }}
-                onPointerUp={event => {
-                  if (fallbackDrag.current !== null && Math.abs(event.clientX - fallbackDrag.current) > 48) open();
-                  fallbackDrag.current = null;
+                onPointerDown={startDrag} onPointerMove={trackDrag} onPointerUp={trackDrag}
+                onPointerCancel={trackDrag} onLostPointerCapture={trackDrag}
+                onClick={event => {
+                  if (event.detail === 0 || fallbackTap.current) open();
+                  fallbackTap.current = false;
                 }}>
                 <BoosterPackObject pack={pack} size="hero" cardCount={Math.min(cards.length, 3)}
                   coverSrcOverride={cover.coverImageSrc} />
@@ -239,13 +260,13 @@ export function PackRoom({
               />
             )}
           </div>
-          {!hideChrome && !demoRunning && (
+          {!hideChrome && !demoRunning && editions.length > 1 && (
             <div className="pack-covers">
               <GlassButtonGroup aria-label="切换卡包封面" size="md">
                 <GlassButtonGroupItem
                   aria-label="上一款封面"
                   className="px-0"
-                  disabled={!sealed || editions.length < 2}
+                  disabled={!sealed}
                   onClick={() => cycleCover(-1)}
                 >
                   <ChevronLeft />
@@ -256,7 +277,7 @@ export function PackRoom({
                 <GlassButtonGroupItem
                   aria-label="下一款封面"
                   className="px-0"
-                  disabled={!sealed || editions.length < 2}
+                  disabled={!sealed}
                   onClick={() => cycleCover(1)}
                 >
                   <ChevronRight />
@@ -278,27 +299,32 @@ export function PackRoom({
               <div className="pack-label">
                 <h1>{title}</h1>
                 <GlassButton
-                  size="sm"
+                  size="md"
                   icon={<ArrowLeftRight />}
                   iconPosition="start"
                   disabled={!sealed}
                   onClick={onChoosePack}
+                  aria-haspopup="dialog"
                 >
                   换卡包
                 </GlassButton>
               </div>
-              <p>每包 {Math.min(cards.length, 3)} 张不重复{complete ? '，本套已集齐' : '，至少 1 张新卡'}</p>
+              <p>{Math.min(cards.length, 3)} 张不重复{!complete && '，至少 1 张新卡'}</p>
               <button type="button" className="pack-progress" onClick={onOpenAlbum} disabled={!sealed}
                 aria-label={`查看卡册，${title}已收集 ${beforeDraw} / ${cards.length} 张`}>
-                <span>{complete ? <Sparkle variant="fill" size={16} /> : null} 已收集
+                <span>{complete ? <><Sparkle variant="fill" size={16} />已集齐</> : '已收集'}
                   <b><GlassCounter value={beforeDraw} /></b> / {cards.length}<ArrowUpRight size={15} /></span>
-                <span className="pack-meter" aria-hidden="true">
-                  {cards.map((card, index) => <i key={card.id} data-lit={index < beforeDraw} />)}
-                </span>
+                {cards.length > 24 ? (
+                  <progress className="pack-meter" aria-label="收集进度" max={cards.length} value={beforeDraw} />
+                ) : (
+                  <span className="pack-meter" aria-hidden="true">
+                    {cards.map((card, index) => <i key={card.id} data-lit={index < beforeDraw} />)}
+                  </span>
+                )}
               </button>
             </header>
             <div className="pack-tools">
-              <div className={`pack-effects-wrap ${!sealed ? 'pointer-events-none opacity-55' : ''}`}>
+              <div className="pack-effects-wrap" inert={!sealed}>
                 <GlassTabs<RipVfxArchetype>
                   aria-label="拆包特效"
                   size="sm"
@@ -310,7 +336,7 @@ export function PackRoom({
                     if (soundEnabled && next !== effect) defaultParallaxFoley.playInspectPop();
                   }}
                   options={vfxOptions}
-                  className="pack-effects-tabs max-w-full overflow-x-auto no-scrollbar"
+                  className="pack-effects-tabs w-full"
                   highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
                 />
               </div>
@@ -340,8 +366,8 @@ export function PackRoom({
                 )}
               </div>
               <p className="pack-hint">
-                {wishing && sealed ? <><Heart size={15} variant="fill" trigger="parent" />横划封口撕开，按压包身或捏住边角旋转</>
-                  : fallback ? '横划或点按卡包拆开' : '横划封口撕开，按压包身或捏住边角旋转'}
+                {wishing && sealed && <Heart size={15} variant="fill" trigger="parent" />}
+                {fallback ? '横划或点按卡包拆开' : '横划封口撕开，按压包身或拖动边角旋转'}
               </p>
             </div>
           </div>
