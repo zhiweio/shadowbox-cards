@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { BookOpen, Check, ChevronDown, Heart, Layers, Package, Search, Sliders, Sparkle, X } from './Icons';
 import { GlassButton, GlassCounter, GlassTabs } from '@/components/liquid-glass';
 import { GlassInput } from '@/components/liquid-glass/glass-input';
@@ -199,6 +199,55 @@ function AlbumPack({ pack, current, count, preview, open }: {
     </article>
   );
 }
+
+type AlbumCardProps = Pick<VaultArchiveViewProps, 'onInspectCard' | 'onOpenPackToUnpack'> & {
+  card: ParallaxCardItem;
+  characterCn: string;
+  sourcePackId: ParallaxPackId;
+  hasCard: boolean;
+  liked: boolean;
+  favoritesMode: boolean;
+  toggleFavorite: (card: ParallaxCardItem) => void;
+};
+
+const AlbumCard = memo(function AlbumCard({
+  card, characterCn, sourcePackId, hasCard, liked, favoritesMode,
+  onInspectCard, onOpenPackToUnpack, toggleFavorite,
+}: AlbumCardProps) {
+  const title = splitCardTitle(card.title).primary;
+  return (
+    <article className="album-card">
+      <button type="button" className="album-inspect" data-kubai-trigger onClick={() => onInspectCard(card, sourcePackId)}
+        aria-label={`查看 ${title}，${characterCn}，${card.rarity}，${card.code}，${hasCard ? '已获得' : '未获得'}`}>
+        <span className="album-art">
+          <ProgressiveThumb observeVisibility src={card.coverImageSrc ?? ''} className="album-print" alt="" />
+          {hasCard && <span className="album-owned" aria-hidden="true"><Check size={15} strokeWidth={3} /></span>}
+        </span>
+        <span className="album-title">{title}</span>
+        <span className="album-meta">
+          {characterCn}<b data-rarity={card.rarity}>{card.rarity}</b>
+        </span>
+      </button>
+      <button type="button" className="album-heart" aria-pressed={liked}
+        aria-label={`${liked ? '移出心愿' : '加入心愿'} ${title}`}
+        title={liked ? '移出心愿' : '加入心愿，提高抽中机会'} onClick={() => toggleFavorite(card)}>
+        <Heart size={19} variant="solid-tint" />
+      </button>
+      {favoritesMode && !hasCard && (
+        <GlassButton
+          size="sm"
+          icon={<Package />}
+          iconPosition="start"
+          className="album-open mt-3"
+          onClick={() => onOpenPackToUnpack(sourcePackId)}
+          aria-label={`去拆 ${editionName(sourcePackId)}，抽取 ${title}`}
+        >
+          去拆包
+        </GlassButton>
+      )}
+    </article>
+  );
+});
 
 export function VaultArchiveView({
   activePackId,
@@ -435,40 +484,19 @@ export function VaultArchiveView({
           <div className="album-grid">
             {cards.map(({ card, characterCn, packId: sourcePackId }) => {
               const key = cardKey(card);
-              const hasCard = owned.has(key);
-              const liked = favorites.has(key);
-              const title = splitCardTitle(card.title).primary;
               return (
-                <article key={key} className="album-card">
-                  <button type="button" className="album-inspect" data-kubai-trigger onClick={() => onInspectCard(card, sourcePackId)}
-                    aria-label={`查看 ${title}，${characterCn}，${card.rarity}，${card.code}，${hasCard ? '已获得' : '未获得'}`}>
-                    <span className="album-art">
-                      <ProgressiveThumb observeVisibility src={card.coverImageSrc ?? ''} className="album-print" alt="" />
-                      {hasCard && <span className="album-owned" aria-hidden="true"><Check size={15} strokeWidth={3} /></span>}
-                    </span>
-                    <span className="album-title">{title}</span>
-                    <span className="album-meta">
-                      {characterCn}<b data-rarity={card.rarity}>{card.rarity}</b>
-                    </span>
-                  </button>
-                  <button type="button" className="album-heart" aria-pressed={liked}
-                    aria-label={`${liked ? '移出心愿' : '加入心愿'} ${title}`}
-                    title={liked ? '移出心愿' : '加入心愿，提高抽中机会'} onClick={() => toggleFavorite(card)}>
-                    <Heart size={19} variant="solid-tint" />
-                  </button>
-                  {mode === 'favorites' && !hasCard && (
-                    <GlassButton
-                      size="sm"
-                      icon={<Package />}
-                      iconPosition="start"
-                      className="album-open mt-3"
-                      onClick={() => onOpenPackToUnpack(sourcePackId)}
-                      aria-label={`去拆 ${editionName(sourcePackId)}，抽取 ${title}`}
-                    >
-                      去拆包
-                    </GlassButton>
-                  )}
-                </article>
+                <AlbumCard
+                  key={key}
+                  card={card}
+                  characterCn={characterCn}
+                  sourcePackId={sourcePackId}
+                  hasCard={owned.has(key)}
+                  liked={favorites.has(key)}
+                  favoritesMode={mode === 'favorites'}
+                  onInspectCard={onInspectCard}
+                  onOpenPackToUnpack={onOpenPackToUnpack}
+                  toggleFavorite={toggleFavorite}
+                />
               );
             })}
           </div>
