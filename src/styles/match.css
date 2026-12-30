@@ -47,22 +47,26 @@
     display: flex;
   }
   .match-size-wrap [role='radiogroup'] { width: 100%; }
-  .match-size-wrap [role='radio'] { flex: 1; }
+  .match-size-wrap [role='radio'] { flex: 1; padding-inline: 0; }
 
-  .match-actions, .match-score, .match-feedback, .match-score span, .match-prize {
+  .match-actions, .match-feedback, .match-score > span, .match-prize {
     display: flex;
     align-items: center;
   }
 
   .match-score {
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
     gap: 8px;
     padding-block: 14px;
     border-block: 1px solid var(--border-default);
     color: var(--ink-secondary);
     font-size: 14px;
   }
-  .match-score span { gap: 4px; white-space: nowrap; }
+  .match-score > span { gap: 4px; white-space: nowrap; }
+  .match-score > :last-child { justify-self: end; }
+  .match-moves strong { min-width: 3ch; }
   .match-score strong { font-size: 24px; line-height: 1.2; color: var(--ink-primary); }
   .match-score svg { color: var(--ink-primary); --kl-fill: var(--print-brass); }
   .match-feedback svg { color: var(--danger); }
@@ -80,6 +84,7 @@
     gap: 8px;
     white-space: nowrap;
   }
+  .match-copy { margin-left: auto; width: 104px; height: 40px; padding-inline: 8px; }
   .match-copy-manual { margin-left: auto; font-size: 13px; min-width: 0; max-width: 50%; }
   .match-copy-manual textarea {
     min-width: 0;
@@ -90,7 +95,7 @@
     background: var(--surface-solid);
     color: var(--ink-primary);
     border-radius: 10px;
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.3;
     user-select: all;
   }
@@ -245,6 +250,9 @@
     .match-score strong { font-size: 18px; }
     .match-feedback { font-size: 12px; }
     .match-actions { gap: 8px; }
+    .match-actions button { padding-inline: 14px; }
+    .match-size-wrap [role='radio'] { gap: 4px; }
+    .match-feedback { flex-wrap: wrap; }
     .match-table[data-done='true'] .match-size-wrap { display: none; }
     .match-tile { border-radius: var(--radius-xs); }
   }
