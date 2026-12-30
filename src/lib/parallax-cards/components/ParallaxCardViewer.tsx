@@ -262,6 +262,7 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
       },
       undefined,
       initialBackEdition,
+      'on-demand',
     );
     const drawPreview = createCardPreview(preview, card, bundle);
     let layersReady = false;
@@ -291,7 +292,16 @@ export const ParallaxCardViewer: React.FC<ViewerProps> = ({
     const faceGeo = createCardFaceGeometry();
     const edgeMat = createCardEdgeMaterial(Boolean(card.isChase), bundle.backEdition.shader.edgeHex);
     const material = {
-      ...bundle,
+      farTex: bundle.farTex,
+      midTex: bundle.midTex,
+      nearTex: bundle.nearTex,
+      foreTex: bundle.foreTex,
+      lineartTex: bundle.lineartTex,
+      textTex: bundle.textTex,
+      hasNear: bundle.hasNear,
+      hasFore: bundle.hasFore,
+      hasLineart: bundle.hasLineart,
+      hasText: bundle.hasText,
       parallaxScale: card.parallaxDepth ?? 1.0,
       foilWeight: card.palette.foilWeight,
       foilTint: card.palette.foilTint,

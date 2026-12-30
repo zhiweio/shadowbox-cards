@@ -429,6 +429,7 @@ export function buildCardTextureBundle(
   card: ParallaxCardItem,
   onAsyncUpdate?: () => void,
   backEditionOverride?: CardBackEdition,
+  coverMode: 'eager' | 'on-demand' = 'eager',
 ): CardTextureBundle {
   const farCanvas = document.createElement('canvas');
   farCanvas.width = ART_W;
@@ -469,8 +470,15 @@ export function buildCardTextureBundle(
   const coverCanvas = document.createElement('canvas');
   coverCanvas.width = ART_W;
   coverCanvas.height = ART_H;
-  const coverCtx = coverCanvas.getContext('2d')!;
-  drawCoverComposite(coverCtx, farCanvas, midCanvas, nearCanvas);
+  let coverCtx: CanvasRenderingContext2D | undefined;
+  const prepareCover = () => {
+    if (!coverCtx) {
+      coverCtx = coverCanvas.getContext('2d')!;
+      drawCoverComposite(coverCtx, farCanvas, midCanvas, nearCanvas);
+    }
+    return coverCanvas;
+  };
+  if (coverMode === 'eager' || card.coverImageSrc) prepareCover();
 
   const configureTex = (
     canvas: HTMLCanvasElement,
@@ -526,7 +534,7 @@ export function buildCardTextureBundle(
             ctx.drawImage(img, (ART_W - dw) * 0.5, (ART_H - dh) * 0.5, dw, dh);
           }
           if (targetTex) targetTex.needsUpdate = true;
-          if (updateComposite && !card.coverImageSrc) {
+          if (coverCtx && updateComposite && !card.coverImageSrc) {
             drawCoverComposite(coverCtx, farCanvas, midCanvas, nearCanvas);
           }
           onAsyncUpdate?.();
@@ -538,7 +546,7 @@ export function buildCardTextureBundle(
         if (fitMode === 'contain-figure') {
           drawProceduralNearSubject(nearCtx, card);
           if (targetTex) targetTex.needsUpdate = true;
-          if (updateComposite && !card.coverImageSrc) {
+          if (coverCtx && updateComposite && !card.coverImageSrc) {
             drawCoverComposite(coverCtx, farCanvas, midCanvas, nearCanvas);
           }
           onAsyncUpdate?.();
@@ -619,5 +627,8 @@ export function buildCardTextureBundle(
     },
   };
 
+  if (!coverCtx) {
+    Object.defineProperty(bundle, 'coverCanvas', { get: prepareCover });
+  }
   return bundle;
 }
