@@ -61,6 +61,8 @@ export function Exhibition({
   const wished = favorites.has(cardKey(card));
   const count = cards.filter(item => owned.has(cardKey(item))).length;
   const compact = useMediaQuery(COMPACT_STAGE_QUERY);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const enableTilt = stereo && !paused && !reducedMotion;
   const row = useRef<HTMLDivElement>(null);
   const wall = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
@@ -236,7 +238,7 @@ export function Exhibition({
             {cards.map((value, i) => (
               <button key={value.id} className="print-slot" onClick={() => onInspect(i)}
                 aria-label={'放大查看 ' + characterFor(value).cn + ' ' + value.title}>
-                <FoilPrint card={value} printed={printed} center lazy stereo={stereo && !paused} flipped={gridBack === i} gyro={false}/>
+                <FoilPrint card={value} printed={printed} center lazy stereo={enableTilt} flipped={gridBack === i} gyro={false}/>
               </button>
             ))}
           </div>
@@ -274,7 +276,7 @@ export function Exhibition({
                   aria-current={center || undefined} aria-hidden={outside} tabIndex={center ? 0 : -1}
                   aria-label={center ? '放大查看 ' + name + ' ' + item.title : '切换到 ' + name + ' ' + item.title}
                   style={style} onClick={() => center ? onInspect(i) : step(offset)}>
-                  <FoilPrint card={item} center={center} printed={printed} stereo={stereo && !paused}
+                  <FoilPrint card={item} center={center} printed={printed} stereo={enableTilt}
                     gyro={gyro} flipped={center && back}/>
                   {center && !paused && <><Spark className="star-tip"/><Spark className="star-tail"/></>}
                 </button>

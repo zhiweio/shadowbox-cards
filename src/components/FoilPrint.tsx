@@ -77,11 +77,9 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
     if (!interactive) return;
     const node = plate.current!;
     const target = node.parentElement!;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     let origin: { beta: number; gamma: number } | undefined;
     let frame = 0;
     function tilt(x: number, y: number) {
-      if (motion.matches) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         node.style.setProperty('--tilt-x', String(Math.max(-1, Math.min(1, x))));
@@ -89,7 +87,7 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
       });
     }
     function point(e: PointerEvent) {
-      if (motion.matches || e.pointerType === 'touch' || e.buttons) return;
+      if (e.pointerType === 'touch' || e.buttons) return;
       const rect = target.getBoundingClientRect();
       setTilting(true);
       tilt((e.clientX - rect.left) / rect.width * 2 - 1, (e.clientY - rect.top) / rect.height * 2 - 1);
@@ -99,7 +97,7 @@ export function FoilPrint({ card, center, printed, stereo, gyro, flipped, lazy }
       tilt(0, 0);
     }
     function orient(e: DeviceOrientationEvent) {
-      if (motion.matches || e.beta == null || e.gamma == null) return;
+      if (e.beta == null || e.gamma == null) return;
       origin ??= { beta: e.beta, gamma: e.gamma };
       const angle = (screen.orientation?.angle ?? 0) * Math.PI / 180;
       const x = (e.gamma - origin.gamma) / 30;
