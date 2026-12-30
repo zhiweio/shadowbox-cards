@@ -99,6 +99,7 @@ const miyabi = {
 };
 const editions = [...printEditions, miyabi];
 const printCount = editions.reduce((sum, edition) => sum + edition.slots.length, 0);
+const tapSlop = 7;
 type Edition = (typeof editions)[number];
 const slotCategory = (e: Edition, i: number) => {
   const categories = (e as { categories?: string[] }).categories;
@@ -364,7 +365,8 @@ export default function PrintAlbum() {
   const [inputCtrl] = useState(() => createInputController());
   const zoom = useRef<HTMLDialogElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
-  const touch = useRef<{ x: number; y: number; swiped: boolean } | null>(null);
+  const press = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const tapped = useRef(false);
   const needle = clean(query);
   const exact = (e: Edition) => [e.name, e.en, e.prefix, e.id].some((word) => clean(word) === needle);
   const result = editions
@@ -498,13 +500,14 @@ export default function PrintAlbum() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (pickerOpen || fullscreen3d || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey)
+      if (pickerOpen || foilOpen || fullscreen3d || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey)
         return;
       if (e.target instanceof HTMLElement && e.target.closest('input,textarea,select,[contenteditable]')) return;
-      if (e.target instanceof Element && e.target.closest('[role="radiogroup"]') && e.key.startsWith('Arrow'))
+      if (e.target instanceof Element && e.target.closest('[role="radiogroup"],[role="toolbar"]') && e.key.startsWith('Arrow'))
         return;
       const key = e.key.toLowerCase();
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') move(e.key === 'ArrowRight' ? 1 : -1);
+      else if (e.repeat) return;
       else if (key === '/' && !zoom.current?.open) setPickerOpen(true);
       else if (key === '2' || key === '3') {
         if (zoom.current?.open) {
@@ -517,15 +520,15 @@ export default function PrintAlbum() {
         } else {
           enter3D();
         }
-      } else if (is3D && !e.repeat && key === 'f') toggleFlip();
-      else if (is3D && !e.repeat && key === 'l') toggleLoupe();
-      else if (is3D && !e.repeat && key === 'x') toggleTypography();
+      } else if (is3D && key === 'f') toggleFlip();
+      else if (is3D && key === 'l') toggleLoupe();
+      else if (is3D && key === 'x') toggleTypography();
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pickerOpen, fullscreen3d, is3D, flipped, soundMuted]);
+  }, [pickerOpen, foilOpen, fullscreen3d, is3D, flipped, soundMuted]);
 
   const prev = (
     <GlassButton size="md" className="w-10 !px-0" aria-label="上一张" onClick={() => move(-1)}>
@@ -551,8 +554,8 @@ export default function PrintAlbum() {
       ? '移动 2.38× 放大镜细赏金线与微蚀刻'
       : flatPreview
         ? '平面镀膜预览 · 拖动微倾，点击翻面'
-        : '悬停全息视差 · 拖动 3D 旋转 · 轻点翻面'
-    : `当前为${activePlateLabel}图层 · 点击上方「3D 闪卡」开启全息视差`;
+        : <><span className="print-hover-hint">悬停感受视差 · </span>拖动旋转 · 轻点翻面</>
+    : `${activePlateLabel}图层 · 左右滑动切卡 · 轻点放大`;
 
   return (
     <GlassSurfaceProvider surface="hybrid">
@@ -633,27 +636,35 @@ export default function PrintAlbum() {
                     type="button"
                     className="print-open"
                     aria-label="放大卡片"
+                    aria-haspopup="dialog"
+                    aria-describedby="print-stage-hint"
                     onPointerDown={(e) => {
-                      touch.current =
-                        e.pointerType === 'touch' && e.isPrimary
-                          ? { x: e.clientX, y: e.clientY, swiped: false }
-                          : null;
-                    }}
-                    onPointerCancel={() => {
-                      touch.current = null;
-                    }}
-                    onPointerUp={(e) => {
-                      const start = touch.current;
-                      if (!start) return;
-                      const dx = e.clientX - start.x;
-                      if (Math.abs(dx) > Math.max(36, Math.abs(e.clientY - start.y) * 1.5)) {
-                        start.swiped = true;
-                        move(-Math.sign(dx));
+                      tapped.current = false;
+                      if (!e.isPrimary || e.button !== 0) {
+                        press.current = null;
+                        return;
                       }
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+                    }}
+                    onPointerMove={(e) => {
+                      const start = press.current;
+                      if (!start || start.id !== e.pointerId || start.moved) return;
+                      start.moved = Math.hypot(e.clientX - start.x, e.clientY - start.y) >= tapSlop;
+                    }}
+                    onPointerCancel={() => { press.current = null; }}
+                    onPointerUp={(e) => {
+                      const start = press.current;
+                      if (!start || start.id !== e.pointerId) return;
+                      press.current = null;
+                      const dx = e.clientX - start.x;
+                      const dy = e.clientY - start.y;
+                      tapped.current = !start.moved && Math.hypot(dx, dy) < tapSlop;
+                      if (Math.abs(dx) > Math.max(36, Math.abs(dy) * 1.5)) move(-Math.sign(dx));
                     }}
                     onClick={(e) => {
-                      if (e.detail === 0 || !touch.current?.swiped) zoom.current?.showModal();
-                      touch.current = null;
+                      if (e.detail === 0 || tapped.current) zoom.current?.showModal();
+                      tapped.current = false;
                     }}
                   >
                     {subject}
@@ -717,7 +728,7 @@ export default function PrintAlbum() {
                           </span>
                           <GlassPopoverClose
                             aria-label="关闭工艺面板"
-                            className="!h-7 !w-7 shrink-0 !p-0"
+                            className="!h-9 !w-9 shrink-0 !p-0"
                           >
                             <X size={14} />
                           </GlassPopoverClose>
@@ -832,7 +843,7 @@ export default function PrintAlbum() {
                 {caption}
                 {next}
               </div>
-              <p className="print-stage-hint">{stageHint}</p>
+              <p className="print-stage-hint" id="print-stage-hint">{stageHint}</p>
             </div>
 
             <section className="print-series" aria-label="人物图册">

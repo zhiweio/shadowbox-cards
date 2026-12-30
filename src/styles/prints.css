@@ -57,11 +57,13 @@
     aspect-ratio: 10 / 13.4;
   }
   .print-stage-3d {
+    display: flow-root;
     position: relative;
     width: 100%;
     height: 100%;
     isolation: isolate;
   }
+  .print-stage-3d .card-preview { transition-property: none; }
   .print-stage-3d > .print-sheet {
     width: 82%;
     margin: 5% auto 0;
@@ -82,6 +84,7 @@
     display: block;
     width: 100%;
     height: 100%;
+    border-radius: 4% / 2.86%;
     touch-action: pan-y pinch-zoom;
     cursor: zoom-in !important;
   }
@@ -98,6 +101,18 @@
     backdrop-filter: blur(12px);
     color: white;
     border: 1px solid #ffffff30;
+    transition: background-color .16s var(--ease-out), transform .18s var(--ease-out-strong);
+  }
+  .print-open:is(:focus-visible, :active) .print-expand-badge {
+    background: var(--print-sea);
+  }
+  .print-hover-hint { display: none; }
+  @media (hover: hover) {
+    .print-hover-hint { display: inline; }
+    .print-open:hover .print-expand-badge { background: var(--print-sea); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .print-open:active .print-expand-badge { transform: scale(.9); }
   }
   .print-sheet {
     display: block;
@@ -136,6 +151,7 @@
     position: relative;
     z-index: 6;
   }
+  .print-stage-frame[data-mode='flat'] + .print-holo-bar { margin-top: 8px; }
   .print-holo-actions {
     display: inline-flex;
     align-items: center;
@@ -183,6 +199,10 @@
     border-color: currentColor;
     font-weight: 680;
   }
+  .print-foil-grid button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
   .print-foil-grid i {
     width: 20px;
     height: 24px;
@@ -214,10 +234,27 @@
     gap: 10px;
     margin-top: 12px;
   }
-  .print-step small { font: 550 13.5px var(--font-sans); opacity: .76; margin-left: 8px; }
-  .print-step > span { min-width: 0; text-align: center; text-wrap: balance; }
+  .print-step small {
+    font: 550 13.5px 'Shadowbox Sans', 'Shadowbox Sans Fallback', 'PingFang SC', 'Microsoft YaHei', 'SB Hei', system-ui, sans-serif;
+    opacity: .76;
+    margin-left: 8px;
+  }
+  .print-step > span { flex: 1; min-width: 0; text-align: center; text-wrap: balance; }
+
+  @media (min-width: 901px) {
+    .print-focus .print-step > span {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0 10px;
+    }
+    .print-focus .print-step small { margin-left: 0; line-height: 1.4; }
+  }
 
   .print-stage-hint {
+    align-self: stretch;
+    font-family: 'PingFang SC', 'Microsoft YaHei', 'SB Hei', system-ui, sans-serif;
     margin: 6px 0 0;
     font-size: 12px;
     line-height: 1.35;
@@ -228,12 +265,24 @@
 
   .print-series { display: grid; min-width: 0; gap: clamp(12px, 1.8vh, 22px); max-width: 680px; }
   .print-series-tabs { display: flex; justify-self: start; }
-  .print-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .print-heading {
+    --font-display: 'Shadowbox Display', 'Shadowbox Display Fallback', 'SB Song', 'Songti SC', 'Noto Serif SC', 'STSong', serif;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
   .print-heading p { color: var(--ink-secondary); font-size: 14px; }
   .print-heading p, .print-heading h1 { margin: 0; }
-  .print-heading h1 { font: 670 clamp(31px, 3.1vw, 52px)/1.25 var(--font-display); }
+  .print-heading h1 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .23em; font: 670 clamp(31px, 3.1vw, 52px)/1.25 var(--font-display); }
   .print-heading h1 span { display: inline-block; font-weight: 500; font-size: .56em; color: var(--ink-secondary); }
-  .print-heading b { font: 700 16px var(--font-display); color: var(--sky-accent); letter-spacing: .04em; }
+  .print-heading b {
+    justify-self: stretch;
+    text-align: right;
+    font: 700 16px/1.2 var(--font-display);
+    color: var(--sky-accent);
+    letter-spacing: .04em;
+  }
   .print-heading-actions { display: grid; justify-items: end; flex: none; }
   .print-heading-links { display: flex; align-items: center; gap: 10px; }
 
@@ -302,7 +351,14 @@
     gap: 14px;
     transition: background-color .16s;
   }
-  .print-results > button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+  .print-results > button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    .print-results > button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+  }
+  .print-results > button:active { background: var(--surface-active); }
   .print-results img { width: 40px; border-radius: 6px; aspect-ratio: 5 / 7; object-fit: cover; }
   .print-results span { flex: 1; font-weight: 650; }
   .print-results small { display: block; font-size: 13px; font-weight: 400; opacity: .68; }
@@ -333,13 +389,25 @@
   }
   .print-zoom .print-sheet, .print-zoom .print-step { width: min(94vw, (100dvh - 110px) / 1.4); }
 
+  @media (pointer: coarse) {
+    .print-step > button { min-width: 44px; min-height: 44px; }
+    .print-holo-tools button { width: clamp(32px, 10vw, 40px); min-height: 36px; }
+    .print-foil-grid button { min-height: 44px; }
+  }
+
   @media (max-height: 700px) and (min-width: 901px) {
     .print-stage-hint { display: none; }
   }
 
   @media (max-width: 900px) {
-    .print-bar, .print-layout { width: min(96%, 680px); padding-inline: 10px; }
-    .print-bar { height: calc(64px + env(safe-area-inset-top)); }
+    .print-scroll { --print-inset: calc(2vw + 10px); }
+    .print-layout { width: min(96%, 680px); padding-inline: 10px; }
+    .print-bar {
+      width: min(100%, 680px + 4vw);
+      height: calc(64px + env(safe-area-inset-top));
+      padding-inline: var(--print-inset);
+      overflow-x: clip;
+    }
     .print-app .print-layout { display: flex; flex-direction: column; gap: 14px; justify-content: flex-start; padding-top: 0; }
     .print-series { display: contents; }
     .print-focus, .print-series > * { flex: none; }
@@ -350,11 +418,17 @@
     .print-stage-frame { width: min(86%, max(220px, 36dvh)); }
     .print-stage-frame[data-mode='3d'] { width: min(94%, max(260px, 41dvh)); }
     .print-stage-overlay { inset: 3% 4% auto auto; }
+    /* Leave the gutter for the glass shadows, clip only canvas overscan beyond it. */
+    .print-focus .print-step, .print-holo-bar, .print-plates-wrap {
+      width: calc(100% + 2 * var(--print-inset));
+      padding-inline: var(--print-inset);
+      overflow-x: clip;
+    }
     .print-holo-bar { margin-top: 2px; gap: 6px; }
     .print-holo-actions { gap: 6px; }
     .print-step { margin-top: 10px; width: min(100%, 420px); }
     .print-step small { display: block; margin: 2px 0 0; font-size: 12px; }
-    .print-focus .print-step { font-size: 16px; }
+    .print-focus .print-step { font-size: 16px; max-width: calc(420px + 2 * var(--print-inset)); }
     .print-stage-hint { font-size: 11.5px; margin-top: 4px; }
     .print-focus .print-expand-badge svg { width: 14px; }
     .edition-thumbs, .edition-thumbs[data-swim=true] { width: 100%; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); order: 2; }
@@ -362,7 +436,7 @@
     .print-series-tabs { order: 1; }
     .edition-thumbs img, .edition-thumbs[data-extended=true] img { width: 100%; }
     .edition-thumbs span { font-size: 11px; }
-    .print-plates-wrap { width: 100%; order: 0; }
+    .print-plates-wrap { max-width: none; order: 0; }
   }
   @media (max-width: 420px) {
     .print-bar, .print-bar-right { gap: 5px; }
