@@ -2731,7 +2731,7 @@ function paintRareAstralSovereign(b: DualBrush, cx: number, cy: number): void {
 }
 
 /** Paint Museum-Grade Typography, Series Header & Collector Hallmark on 3D Backplate */
-function paintCollectorTypography(b: DualBrush, card: ParallaxCardItem): void {
+function paintCollectorTypography(b: DualBrush, card: ParallaxCardItem, pending?: Map<string, string>): void {
   const { a, m, ed, w } = b;
   const p = ed.palette;
   const cx = w * 0.5;
@@ -2759,6 +2759,9 @@ function paintCollectorTypography(b: DualBrush, card: ParallaxCardItem): void {
     a.font = font;
     a.fillStyle = color;
     a.fillText(text, x, y, maxW);
+    if (pending && document.fonts?.status === 'loading' && !document.fonts.check(font, text)) {
+      pending.set(font, (pending.get(font) ?? '') + text);
+    }
     if (foil > 0.01 || relief > 0.01 || holo > 0.01) {
       m.font = font;
       m.fillStyle = maskColor(foil, relief, holo);
@@ -2951,6 +2954,7 @@ export function paintCollectorBackCanvases(
   maskCanvas: HTMLCanvasElement,
   card: ParallaxCardItem,
   edition: CardBackEdition,
+  pending?: Map<string, string>,
 ): void {
   albedoCanvas.width = CANVAS_W;
   albedoCanvas.height = CANVAS_H;
@@ -3005,7 +3009,7 @@ export function paintCollectorBackCanvases(
       break;
   }
 
-  paintCollectorTypography(brush, card);
+  paintCollectorTypography(brush, card, pending);
 }
 
 /**
@@ -3014,11 +3018,12 @@ export function paintCollectorBackCanvases(
 export function createCollectorBackTexturePair(
   card: ParallaxCardItem,
   editionOverride?: CardBackEdition,
+  pending?: Map<string, string>,
 ): CollectorBackTexturePair {
   const edition = editionOverride ?? resolveDefaultCardBack(card);
   const albedoCanvas = document.createElement('canvas');
   const maskCanvas = document.createElement('canvas');
-  paintCollectorBackCanvases(albedoCanvas, maskCanvas, card, edition);
+  paintCollectorBackCanvases(albedoCanvas, maskCanvas, card, edition, pending);
 
   const albedoTex = new THREE.CanvasTexture(albedoCanvas);
   albedoTex.colorSpace = THREE.NoColorSpace;
