@@ -3,12 +3,13 @@ import { sweepFrom, sweepPage } from '@/components/liquid-glass/glass-sweep';
 
 const THEME_TURN = {
   look: 'band' as const,
-  gather: 420,
+  gather: 110,
   hold: 1,
   strike: 1,
-  snap: 360,
-  release: 200,
-  run: 1450,
+  snap: 100,
+  rippleRun: 420,
+  release: 130,
+  run: 560,
   tight: 26,
   curve: 0.14,
   alpha: 1.05,
