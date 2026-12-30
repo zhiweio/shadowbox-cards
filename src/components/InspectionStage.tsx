@@ -1,0 +1,38 @@
+import { Component, lazy, Suspense } from 'react';
+import { LoaderCircle } from './Icons';
+import type { SingleCardStageProps } from './SingleCardStage';
+
+const SingleCardStage = lazy(() => import('./SingleCardStage').then(m => ({ default: m.SingleCardStage })));
+
+type Props = SingleCardStageProps & { onClose: () => void };
+
+export class InspectionStage extends Component<Props, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <div className="sky-loading justify-items-center gap-4 px-6 text-center">
+          <p role="alert" className="text-lg font-semibold text-[var(--ink-primary)]">暂时无法打开精赏</p>
+          <p>可以先关闭精赏。重新加载页面会中断当前操作。</p>
+          <button type="button" autoFocus className="glass-cta-primary rounded-full px-6 py-3" onClick={this.props.onClose}>
+            关闭精赏
+          </button>
+          <button type="button" className="px-4 py-3 underline" onClick={() => window.location.reload()}>
+            重新加载页面
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <Suspense fallback={<div className="sky-loading" role="status"><LoaderCircle size={28}/>正在展开卡牌</div>}>
+        <SingleCardStage {...this.props} />
+      </Suspense>
+    );
+  }
+}

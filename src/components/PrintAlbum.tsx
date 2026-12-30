@@ -10,7 +10,6 @@ import {
   Compass,
   Expand,
   Layers,
-  LoaderCircle,
   Moon,
   Rotate3d,
   ScanSearch,
@@ -69,6 +68,7 @@ import {
 import { editions as printEditions } from '../lib/printIndex.json';
 import { CardBackPicker } from './CardBackPicker';
 import { CelestialSky } from './CelestialSky';
+import { InspectionStage } from './InspectionStage';
 import { SurfaceDialog } from './SurfaceDialog';
 import '../styles/prints.css';
 
@@ -76,9 +76,6 @@ const ParallaxCardViewer = lazy(() =>
   import('@/lib/parallax-cards/components/ParallaxCardViewer').then((m) => ({
     default: m.ParallaxCardViewer,
   })),
-);
-const SingleCardStage = lazy(() =>
-  import('./SingleCardStage').then((m) => ({ default: m.SingleCardStage })),
 );
 
 const miyabi = {
@@ -1015,38 +1012,36 @@ export default function PrintAlbum() {
               if (!soundMuted) foley.playDropBack();
             }}
           >
-            <Suspense fallback={<div className="sky-loading" role="status"><LoaderCircle size={28} />正在展开 3D 闪卡</div>}>
-              <SingleCardStage
-                card={activeCard}
-                deck={currentDeck}
-                studioTheme={theme}
-                renderMode={holo3d ? '3d' : '2d'}
-                showTypography={showTypography}
-                soundMuted={soundMuted}
-                gyroEnabled={gyroEnabled}
-                encased={encased}
-                flipped={flipped}
-                loupeEnabled={loupe}
-                foilOverride={foilOverride}
-                backOverride={backOverride}
-                backMode={backMode}
-                presentation="modal"
-                showLayersLink={false}
-                onEncasedChange={setEncased}
-                onFlippedChange={setFlipped}
-                onLoupeChange={setLoupe}
-                onFoilChange={setFoilOverride}
-                onBackOverrideChange={setBackOverride}
-                onBackModeChange={setBackMode}
-                onRenderModeChange={(mode: CardRenderMode) => setHolo3d(mode === '3d')}
-                onTypographyChange={setShowTypography}
-                onSelectCard={selectDeckCard}
-                onClose={() => {
-                  setFullscreen3d(false);
-                  if (!soundMuted) foley.playDropBack();
-                }}
-              />
-            </Suspense>
+            <InspectionStage
+              card={activeCard}
+              deck={currentDeck}
+              studioTheme={theme}
+              renderMode={holo3d ? '3d' : '2d'}
+              showTypography={showTypography}
+              soundMuted={soundMuted}
+              gyroEnabled={gyroEnabled}
+              encased={encased}
+              flipped={flipped}
+              loupeEnabled={loupe}
+              foilOverride={foilOverride}
+              backOverride={backOverride}
+              backMode={backMode}
+              presentation="modal"
+              showLayersLink={false}
+              onEncasedChange={setEncased}
+              onFlippedChange={setFlipped}
+              onLoupeChange={setLoupe}
+              onFoilChange={setFoilOverride}
+              onBackOverrideChange={setBackOverride}
+              onBackModeChange={setBackMode}
+              onRenderModeChange={(mode: CardRenderMode) => setHolo3d(mode === '3d')}
+              onTypographyChange={setShowTypography}
+              onSelectCard={selectDeckCard}
+              onClose={() => {
+                setFullscreen3d(false);
+                if (!soundMuted) foley.playDropBack();
+              }}
+            />
           </SurfaceDialog>
         )}
 
