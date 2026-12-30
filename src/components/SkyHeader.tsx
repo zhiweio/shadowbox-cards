@@ -71,7 +71,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
         value: id as Page,
         label,
         'aria-label': label,
-        icon: <Icon variant="line-duo" strokeWidth={1.9} />,
+        icon: <Icon variant="line-duo" trigger="none" />,
       })),
     [],
   );
@@ -83,7 +83,7 @@ export function SkyHeader({ page, dark, muted, onPage, onSearch, onTheme, onSoun
         label,
         icon: (
           <span className="grid size-full place-items-center">
-            <Icon size={21} variant="line-duo" strokeWidth={1.9} />
+            <Icon size={21} variant="line-duo" trigger="none" />
           </span>
         ),
       })),

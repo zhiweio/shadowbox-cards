@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { ReducedMotion } from './SkySurface';
 import type { KubaiIconComponent, KubaiIconProps } from 'kubai-icons-react';
 import KubaiArrowLeft from 'kubai-icons-react/line/icons/arrow-left';
 import KubaiArrowLeftRight from 'kubai-icons-react/line/icons/arrow-left-right';
@@ -66,13 +67,19 @@ import DuoVault from 'kubai-icons-react/duotone/icons/library';
 import type { RipVfxArchetype } from '@/lib/parallax-cards/types';
 
 type IconProps = Pick<KubaiIconProps, 'size' | 'className' | 'strokeWidth' | 'variant' | 'hover' | 'title'> & {
-  trigger?: 'auto' | 'parent';
+  trigger?: 'auto' | 'parent' | 'none';
 };
 
 // Kubai's auto trigger skips dots, checks and chevrons. Bind those and field icons to their parent.
 function animated(Glyph: KubaiIconComponent, trigger: IconProps['trigger'] = 'auto') {
-  return function AnimatedIcon(props: IconProps) {
-    return <Glyph trigger={trigger} strokeWidth={1.8} {...props} />;
+  return function AnimatedIcon({ trigger: source = trigger, hover, ...props }: IconProps) {
+    const reduced = useContext(ReducedMotion);
+    return (
+      <Glyph strokeWidth={1.75} {...props}
+        trigger={reduced ? 'none' : source}
+        hover={reduced ? undefined : hover}
+      />
+    );
   };
 }
 

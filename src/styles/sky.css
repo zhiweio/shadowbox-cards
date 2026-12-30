@@ -74,6 +74,21 @@ button[aria-pressed=true] .kubai-icon-heart { --kl-fill: currentColor; }
   align-items: center;
 }
 
+.primary-nav-glass [role='radio']:not([aria-checked='true']),
+.sky-tools-glass button { color: var(--ink-primary); }
+.mobile-tab-dock [role='tab'] { font-size: 11px; }
+[data-glass-host][role='radiogroup']:not([data-glass-moving]) > [role='radio'][aria-checked='true'] {
+  color: var(--tab-bar-accent);
+}
+.mobile-tab-dock [data-glass-highlight] { background-color: rgb(255 255 255 / 90%); }
+:root[data-theme='obsidian'] :is(.mobile-tab-dock, [data-glass-host][role='radiogroup']) [data-glass-highlight] {
+  background-color: rgb(8 28 64 / 72%);
+}
+.sky-tools-glass button > svg { width: 18px; height: 18px; }
+@media (hover: hover) and (pointer: fine) {
+  .sky-tools-glass button:hover { color: var(--sky-accent); }
+}
+
 .sky-tools-glass {
   justify-self: end;
   display: flex;
@@ -117,8 +132,10 @@ button[aria-pressed=true] .kubai-icon-heart { --kl-fill: currentColor; }
 @media (max-width: 800px) {
   .sky-header { grid-template-columns: 1fr auto; }
 }
-@media (max-width: 380px) {
+@media (max-width: 400px) {
+  .sky-header { gap: 8px; }
   .brand { font-size: clamp(18px, 5.4vw, 21px); }
+  .sky-tools-glass button { padding-inline: 13px; }
 }
 @media (max-height: 530px) and (orientation: landscape) {
   .sky-header { grid-template-columns: auto 1fr auto; gap: 8px; }
