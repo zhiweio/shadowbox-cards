@@ -140,6 +140,7 @@
 
   .atelier-apply { grid-area: apply; }
   .atelier-note { margin-bottom: 10px; font-size: 13.5px; line-height: 1.4; color: var(--ink-secondary); }
+  .atelier-apply .atelier-note { text-wrap: balance; }
   .atelier-save { display: flex; align-items: center; gap: 12px; }
 
   .atelier-panel-stack {
@@ -200,7 +201,7 @@
     color: var(--sky-accent);
     font-weight: 650;
   }
-  .sound-chips button:active { transform: scale(.95); }
+  .sound-chips button:enabled:active { transform: scale(.95); }
 
   .letter-sample, .motion-pad {
     position: relative;
@@ -236,7 +237,7 @@
 
   @media (hover: hover) {
     .foil-picker button[aria-pressed=false]:hover,
-    .sound-chips button:hover {
+    .sound-chips button:enabled:hover {
       background: color-mix(in srgb, currentColor 11%, transparent);
       color: var(--sky-accent);
     }
