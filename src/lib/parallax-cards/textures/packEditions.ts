@@ -319,8 +319,6 @@ const PACK_EDITION_BY_ID: Partial<Record<ParallaxPackId, PackFoilEditionId>> = {
   'all-new-21': 'emerald-jade',
   // Row 7
   'all-new-chase': 'amber-solaris',
-  'latest-duo': 'ivory-atelier',
-  shizuka: 'pearl-sakura',
   nami: 'cobalt-celestial',
   // Row 8
   miyabi: 'obsidian-urushi',

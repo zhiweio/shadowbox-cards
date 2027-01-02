@@ -16,7 +16,7 @@ const channels = ['full', 'far', 'mid', 'near', 'fore', 'lineart', 'text']
 const read = (file) => readFileSync(file, 'utf8')
 const json = (path) => JSON.parse(read(path))
 const hash = (content) => createHash('sha256').update(content).digest('hex')
-const original = new Set(['nami', 'shizuka', 'yor', 'trigger', 'evelyn', 'janedoe', 'zhuyuan'])
+const original = new Set(['nami', 'yor', 'trigger', 'evelyn', 'janedoe', 'zhuyuan'])
 const item = (id) => {
   const c = edition.find((c) => c.id === id)
   if (!c) throw Error('Unknown subject ' + id)

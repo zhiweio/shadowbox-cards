@@ -62,8 +62,8 @@ test('every published plate has an approved source, framing and distinct origina
   for (const c of suspended) assert.throws(() => plan([c.id]), /Unknown or excluded/)
 })
 
-test('all 27 gallery packs use the seven reviewed layers and keep earlier collection identities', () => {
-  const reprints = ['nami', 'shizuka', 'yor', 'janedoe', 'evelyn', 'zhuyuan', 'trigger']
+test('all 26 gallery packs use the seven reviewed layers and keep earlier collection identities', () => {
+  const reprints = ['nami', 'yor', 'janedoe', 'evelyn', 'zhuyuan', 'trigger']
   const previousV2 = new Set([
     'yor/04',
     'yor/05',
@@ -102,7 +102,7 @@ test('all 27 gallery packs use the seven reviewed layers and keep earlier collec
       for (const [field, name] of Object.entries(channels)) {
         assert.equal(card[field + 'ImageSrc'], base + ver + '_' + name + '.webp')
       }
-      if (reprints.includes(c.id) && card.number <= (c.id === 'shizuka' ? 3 : 6)) {
+      if (reprints.includes(c.id) && card.number <= 6) {
         assert.equal(cardKey(card), base + (previousV2.has(c.id + '/' + slot) ? 'v2_' : '') + 'full.webp')
       }
     }
@@ -122,8 +122,9 @@ test('gallery, search, packs and vault have all active 3D interactive cards and 
   const expectedGenshin = edition
     .filter((c) => c.collection === '原神')
     .reduce((n, c) => n + spec(c).cards.length, 0)
-  assert.equal(CHARACTER_PACKS.length, 28)
+  assert.equal(CHARACTER_PACKS.length, 27)
   assert.equal(UNIQUE_MASTER_CARDS.length, expectedTotal)
+  assert.equal(expectedTotal, 545)
   assert.equal(new Set(UNIQUE_MASTER_CARDS.map(({ card }) => cardKey(card))).size, expectedTotal)
   assert.equal(catalog.yor.cards.length, 100)
   assert.equal(catalog.yor.cards.at(-1).number, 100)
@@ -131,8 +132,7 @@ test('gallery, search, packs and vault have all active 3D interactive cards and 
   assert.equal(filterMasterCards('原神', 'ALL').length, expectedGenshin)
   assert.equal(filterMasterCards('夜兰', 'ALL').length, 18)
   assert.equal(filterMasterCards('星见雅', 'ALL').length, 6)
-  assert.equal(filterMasterCards('静香', 'ALL').length, 13)
-  assert.equal(catalog.swim.cards.length, 26 * 6 + 1)
+  assert.equal(catalog.swim.cards.length, 26 * 6)
   assert.ok(catalog.swim.cards.every((card) => card.category === 'swim'))
   // Verify Yor 40-44 and all 25 other expanded characters' 14-18 are in the swim anthology
   const swimCodes = new Set(catalog.swim.cards.map((card) => card.code))
@@ -140,12 +140,14 @@ test('gallery, search, packs and vault have all active 3D interactive cards and 
     assert.ok(swimCodes.has('YC-' + String(n).padStart(2, '0') + '-EX'), 'Yor swim ' + n)
   }
   for (const c of edition) {
-    if (c.id === 'yor' || c.id === 'shizuka') continue
+    if (c.id === 'yor') continue
     for (const n of [13, 14, 15, 16, 17, 18]) {
       assert.ok(swimCodes.has(c.prefix + '-' + String(n).padStart(2, '0') + '-EX'), c.id + ' swim ' + n)
     }
   }
   assert.ok(!catalog.belle)
+  assert.ok(!catalog.shizuka)
+  assert.ok(!catalog['latest-duo'])
   for (const pack of Object.values(catalog)) for (const card of pack.cards) {
     assert.match(card.coverImageSrc, /(_r12b_full|_r13a_full|\/miyabi\/card_0[1-6](_v2)?_full)\.webp$/)
     assert.equal(card.parallaxDepth, 2.25, card.code)

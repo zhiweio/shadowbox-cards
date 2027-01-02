@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHash } from 'node:crypto'
-import { assertReadyToMerge, combine } from '../scripts/publish-prints.mjs'
+import { assertReadyToMerge, cardIdUnion, combine } from '../scripts/publish-prints.mjs'
 import { subjects, spec } from '../scripts/plan-prints.mjs'
 import worker from '../scripts/print-sync-worker.mjs'
 
@@ -118,7 +118,7 @@ test('incremental slot merge preserves old paths, refuses whole-pack re-versioni
   const allCards = spec(subject).cards
   const prevR12b = makeRows(allCards.slice(0, 13), 'r12b')
   const deltaR13a = makeRows(allCards.slice(13), 'r13a')
-  const previous = { nami: prevR12b, yor: ['Y'], miyabi: ['M'], belle: ['B'], other: ['O'] }
+  const previous = { nami: prevR12b, yor: ['Y'], miyabi: ['M'], belle: ['B'], shizuka: [{ slot: '01' }], other: ['O'] }
 
   // Incremental merge: preserve r12b slots 01..13 byte-for-byte while adding r13a slots 14..18
   const incMerged = combine(previous, { nami: deltaR13a }, 'r13a')
@@ -129,6 +129,12 @@ test('incremental slot merge preserves old paths, refuses whole-pack re-versioni
   assert.deepEqual(incMerged.other, ['O'])
   assert.deepEqual(incMerged.miyabi, ['M'])
   assert.ok(!('belle' in incMerged))
+  assert.ok(!('shizuka' in incMerged))
+  const union = cardIdUnion(previous, { nami: deltaR13a })
+  assert.ok(!union.has('belle:01'))
+  assert.ok(!union.has('shizuka:01'))
+  assert.ok(union.has('nami:01'))
+  assert.ok(union.has('nami:18'))
 
   // Idempotent re-merge of exact same delta succeeds
   assert.deepEqual(combine(incMerged, { nami: deltaR13a }, 'r13a'), incMerged)

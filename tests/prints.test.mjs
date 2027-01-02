@@ -23,7 +23,7 @@ import { cardKey } from '../src/lib/collection.ts'
 test('female roster has stable subjects, twelve distinct prints and no duplicate prompts or numbers', () => {
   assert.equal(subjects.filter((s) => s.collection === '原神').length, 26)
   assert.equal(subjects.filter((s) => s.collection === '绝区零').length, 15)
-  assert.equal(subjects.length, 44)
+  assert.equal(subjects.length, 43)
   const codes = new Set(),
     words = new Set(),
     titles = new Set(),
@@ -34,11 +34,9 @@ test('female roster has stable subjects, twelve distinct prints and no duplicate
     const size =
       subject.id === 'yor'
         ? 100
-        : subject.id === 'shizuka'
-          ? 13
-          : edition.includes(subject)
-            ? 18
-            : 12
+        : edition.includes(subject)
+          ? 18
+          : 12
     assert.equal(cards.length, size, subject.id)
     assert.equal(new Set(cards.map((card) => card.titleCn)).size, size)
     assert.equal(new Set(cards.map((card) => card.medium)).size, size)
@@ -51,12 +49,11 @@ test('female roster has stable subjects, twelve distinct prints and no duplicate
       const text = prompt(subject, c.slot)
       assert.ok(text.length > 1000)
       assert.doesNotMatch(text, /undefined|\[insert|<fill/i)
-      if (subject.id === 'shizuka') assert.match(text, /20|twenty/i)
       words.add(text)
     }
   }
   const totalDesigns = subjects.reduce((sum, s) => sum + designs(s).length, 0)
-  assert.equal(totalDesigns, subjects.length * styles.length + 33 + 206)
+  assert.equal(totalDesigns, subjects.length * styles.length + 32 + 206)
   assert.equal(codes.size, totalDesigns)
   assert.equal(words.size, totalDesigns)
   assert.equal(titles.size, totalDesigns)
@@ -64,7 +61,7 @@ test('female roster has stable subjects, twelve distinct prints and no duplicate
 })
 
 test('deferred and excluded names are registered only, never planned or staged', () => {
-  assert.equal(roster.length, 145)
+  assert.equal(roster.length, 144)
   assert.equal(deferred.filter((c) => c.collection === '原神').length, 48)
   assert.equal(deferred.filter((c) => c.collection === '绝区零').length, 37)
   assert.equal(roster.filter((c) => c.category === 'exclude').length, 16)
@@ -80,6 +77,7 @@ test('deferred and excluded names are registered only, never planned or staged',
     )
   }
   assert.ok(!catalog.belle)
+  assert.ok(!catalog.shizuka)
   for (const card of catalog.miyabi.cards) assert.doesNotMatch(card.coverImageSrc, /_r12/)
 })
 
@@ -125,11 +123,11 @@ test('a new edition retains the original collection identity and can be staged r
 })
 
 test('the cutoff keeps unstarted subjects out, preserves slot IDs and classifies swimsuits via explicit metadata', () => {
-  assert.equal(edition.length, 27)
+  assert.equal(edition.length, 26)
   assert.equal(edition.filter((c) => c.collection === '原神').length, 15)
   const cards = edition.flatMap((c) => spec(c).cards)
-  assert.equal(cards.length, 552)
-  assert.equal(cards.filter((c) => c.slot === '13').length, 27)
+  assert.equal(cards.length, 539)
+  assert.equal(cards.filter((c) => c.slot === '13').length, 26)
   for (const c of edition) {
     const pack = spec(c).cards
     const swimSlots = designs(c)
@@ -142,9 +140,6 @@ test('the cutoff keeps unstarted subjects out, preserves slot IDs and classifies
       assert.deepEqual(swimSlots, ['13', '40', '41', '42', '43', '44'])
       assert.equal(pack.at(-1)?.slot, '100')
       assert.equal(pack.at(-1)?.code, 'YC-100-EX')
-    } else if (c.id === 'shizuka') {
-      assert.equal(pack.length, 13)
-      assert.deepEqual(swimSlots, ['13'])
     } else {
       assert.deepEqual(swimSlots, ['13', '14', '15', '16', '17', '18'])
     }

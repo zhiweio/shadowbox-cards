@@ -11,7 +11,6 @@ const withheld = read('production/withheld.json')
 const classic = {
   nami: 'NM',
   yor: 'YC',
-  shizuka: 'SZ',
   miyabi: 'MY',
   zhuyuan: 'ZY',
   belle: 'BL',
@@ -31,7 +30,7 @@ const sets = [
 export const roster = sets.flatMap(([set, work, collection]) => {
   const ages =
     set === 'classics'
-      ? { nami: ['adult'], yor: ['adult'], shizuka: ['adult'] }
+      ? { nami: ['adult'], yor: ['adult'] }
       : read('production/rosters/age-' + set + '.json')
   const list = read('production/rosters/' + set + '.json').characters
   if (list.length !== Object.keys(ages).length) throw Error('Age review missing in ' + set)

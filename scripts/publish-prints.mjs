@@ -21,6 +21,7 @@ export function combine(previous, delta, version, { allowReversion = false } = {
     throw Error('Incomplete source manifest')
   const merged = { ...previous }
   delete merged.belle
+  delete merged.shizuka
   for (const [id, rows] of Object.entries(delta)) {
     const subject = edition.find((c) => c.id === id)
     if (!subject) throw Error('Unknown pack ' + id)
@@ -65,7 +66,7 @@ export function combine(previous, delta, version, { allowReversion = false } = {
 export function cardIdUnion(previous, delta) {
   const ids = new Set()
   for (const [packId, rows] of Object.entries(previous ?? {})) {
-    if (packId === 'belle' || !Array.isArray(rows)) continue
+    if (packId === 'belle' || packId === 'shizuka' || !Array.isArray(rows)) continue
     for (const row of rows) if (row?.slot) ids.add(packId + ':' + row.slot)
   }
   for (const [packId, rows] of Object.entries(delta ?? {})) {
@@ -217,7 +218,7 @@ async function verifyPreservedAndTargetCards(manifest, targetSlotsByPack = {}) {
   const checks = []
   const mustCheck = [
     ['yor', '01'],
-    ['shizuka', '13'],
+    ['nami', '13'],
     ['miyabi', '01'],
     ['miyabi', '04'],
   ]
@@ -258,7 +259,7 @@ async function probe(delta) {
     throw Error('Upload objects before probing live Worker accessibility')
 
   // Prove under the live Worker + static index that BOTH preserved old 7-layer paths
-  // (e.g. yor/01 r12b, shizuka/13, miyabi) AND new 7-layer paths (e.g. yor/40, yor/100 +
+  // (e.g. yor/01 r12b, nami/13, miyabi) AND new 7-layer paths (e.g. yor/40, yor/100 +
   // first new slot of every updated pack) return 200 image/webp BEFORE switching public manifest.
   const targets = {}
   for (const [packId, rows] of Object.entries(delta)) {
@@ -356,7 +357,7 @@ async function audit(delta) {
   checkEdition(manifest, delta)
   const direct = await (await send(site + '/assets/' + key)).json()
   if (!isDeepStrictEqual(manifest, direct)) throw Error('Manifest URLs disagree')
-  // Verify preserved old cards (incl. yor/01 all 7 r12b layers, shizuka/13, miyabi/01, miyabi/04)
+  // Verify preserved old cards (incl. yor/01 all 7 r12b layers, nami/13, miyabi/01, miyabi/04)
   const preserved = await verifyPreservedAndTargetCards(manifest)
   // Verify all 1,442 new WebPs
   const checked = await transfer(delta, async (path, data) => {

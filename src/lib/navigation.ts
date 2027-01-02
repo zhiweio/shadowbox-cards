@@ -16,8 +16,8 @@ export interface Route {
 const aliases: Record<string, ParallaxPackId> = {
   leg:'leg-couture', legs:'leg-couture', silk:'leg-couture', hosiery:'leg-couture', stockings:'leg-couture',
   '21':'all-new-21', new21:'all-new-21', 'all-new':'all-new-21', 'new-chase':'all-new-chase',
-  latest:'latest-duo', new:'latest-duo', duo:'latest-duo', 'nami-shizuka':'latest-duo',
-  onepiece:'nami', 'one-piece':'nami', doraemon:'shizuka', chase:'all-chase', noir:'all-noir', pure:'all-pure',
+  latest:'swim', new:'all-new-21',
+  onepiece:'nami', 'one-piece':'nami', chase:'all-chase', noir:'all-noir', pure:'all-pure',
   'zhu-yuan':'zhuyuan', jane:'janedoe', 'jane-doe':'janedoe', hoshimi:'miyabi', 'hoshimi-miyabi':'miyabi',
 };
 

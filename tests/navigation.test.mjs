@@ -80,6 +80,10 @@ test('new character and swimsuit links work across gallery, pack opening and cra
   assert.equal(visit('/?pack=zzz-rina&view=library').page, 'library');
   assert.equal(visit('/?pack=swim&view=pack').page, 'pack');
   assert.equal(visit('/?pack=belle').pack, 'celestial');
+  assert.equal(visit('/?pack=shizuka').pack, 'celestial');
+  assert.equal(visit('/?pack=doraemon').pack, 'celestial');
+  assert.equal(visit('/?pack=latest-duo').pack, 'celestial');
+  assert.equal(visit('/?pack=nami-shizuka').pack, 'celestial');
 
   // Swim anthology locates strictly by (role, slot) and supports 13, 40, 41 direct links & 40 <-> 41 adjacency
   const swim13 = visit('/?pack=swim&role=yor&card=13');

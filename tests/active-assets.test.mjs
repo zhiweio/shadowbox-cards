@@ -44,7 +44,8 @@ test('only published slots, exact print versions and the six Miyabi originals ar
 test('retired layers cannot hit the edge cache, R2 or the SPA fallback', async () => {
   for (const file of [
     'miyabi/card_04_full.webp', 'miyabi/card_07_full.webp', 'miyabi/card_03_far.png',
-    'belle/card_01_near.webp', 'yor/card_01_v2_fore.webp', 'yor/card_01_full.webp?rev=12',
+    'belle/card_01_near.webp', 'shizuka/card_01_r12b_full.webp', 'shizuka/card_13_r12b_full.webp',
+    'yor/card_01_v2_fore.webp', 'yor/card_01_full.webp?rev=12',
     'nami/card_01_r12a_text.webp', 'yor/pack_manifest.json', 'expansion_manifest.json',
     'yor/%63ard_01_full.webp', 'miyabi//card_03_full.webp',
   ]) {

@@ -122,7 +122,7 @@ const layerSources = {
   lineart: 'lineartImageSrc',
   text: 'typographyImageSrc',
 } as const;
-const swimPackOrder = ['yor', 'nami', 'shizuka', 'janedoe', 'trigger', 'zhuyuan', 'evelyn'];
+const swimPackOrder = ['yor', 'nami', 'janedoe', 'trigger', 'zhuyuan', 'evelyn'];
 const swimOrderedEditions = [
   ...swimPackOrder.map((id) => editions.find((e) => e.id === id)).filter((e): e is Edition => !!e),
   ...editions.filter((e) => !swimPackOrder.includes(e.id)),

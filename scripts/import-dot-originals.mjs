@@ -14,7 +14,7 @@ const cleanLabel = (text) => String(text).replace(/[\u200b\u200c\u200d\ufeff]/g,
 
 export function loadAndVerifyImport(sources = SOURCES) {
   const allowedRoles = new Set(edition.map((c) => c.id))
-  const frozenRoles = new Set(['shizuka', 'miyabi'])
+  const frozenRoles = new Set(['miyabi'])
   const merged = new Map()
 
   for (const sourcePath of sources) {
