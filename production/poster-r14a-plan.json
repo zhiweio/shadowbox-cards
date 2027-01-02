@@ -1,0 +1,379 @@
+[
+  {
+    "order": 1,
+    "packId": "gi-yelan",
+    "slot": "19",
+    "characterCn": "夜兰",
+    "characterEn": "Yelan",
+    "titleCn": "星轨手记",
+    "titleEn": "Celestial Diary",
+    "issueStamp": "OBSERVATION NO. 001",
+    "medium": "Editorial astronomical poster, silverpoint & cyan airbrush bars",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 8,
+    "foilFinish": "starlight",
+    "fxProfile": "star-prism",
+    "accent": "#357ed9",
+    "accentSecondary": "#5cd6f5",
+    "notionRef": "ref_celestial.png",
+    "promptFile": "production/prompts/gi-yelan/19.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 3.4,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "outer-corner 4-point cyan stars",
+        "folded paper airplane silhouette",
+        "drifting corner swallow"
+      ],
+      "notes": "Use fit=crop so the 2:3 full-width powder-blue/cyan/deep-ocean outer gradient bars and hairline orbital rings stay razor-sharp without fit=auto horizontal shrinkage or LaMa side-bleed distortion. Keep upper-left 'Celestial Diary / OBSERVATION NO. 001' outside heroMask; verify white fur collar and sheer cyan organza hems in QA and switch to heroMask=union + heroExclude if translucent silk drops out."
+    }
+  },
+  {
+    "order": 2,
+    "packId": "gi-lauma",
+    "slot": "19",
+    "characterCn": "菈乌玛",
+    "characterEn": "Lauma",
+    "titleCn": "植物档案",
+    "titleEn": "Botanical Archive",
+    "issueStamp": "SPECIMEN NO. 002",
+    "medium": "Editorial botanical herbarium plate, sage airbrush & gilt ink",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 6,
+    "foilFinish": "etch",
+    "fxProfile": "blossom-parade",
+    "accent": "#75b7ce",
+    "accentSecondary": "#84b68c",
+    "notionRef": "ref_botanical.png",
+    "promptFile": "production/prompts/gi-lauma/19.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 4.0,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "outer-corner dragonfly silhouette",
+        "drifting fern-frond tip",
+        "two outer ivory blossom buds"
+      ],
+      "notes": "Higher topCropDivisor (4.0) preserves extra upper headroom (~1.67% top trim on 2:3) for Lauma's tall branching frostmoon antlers and upper-right 'Botanical Archive / SPECIMEN NO. 002'. Inspect antler tips and sheer ivory-sage chiffon sleeves in preview; add heroInclude polygons on fine branching antler forks if Vision trims thin tips."
+    }
+  },
+  {
+    "order": 3,
+    "packId": "gi-raiden-shogun",
+    "slot": "19",
+    "characterCn": "雷电将军",
+    "characterEn": "Raiden Shogun",
+    "titleCn": "静默频率",
+    "titleEn": "Silent Frequency",
+    "issueStamp": "FREQUENCY NO. 003",
+    "medium": "Editorial acoustic monograph print, violet-indigo wave airbrush",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 10,
+    "foilFinish": "prism",
+    "fxProfile": "neon-sweep",
+    "accent": "#9369e0",
+    "accentSecondary": "#b8a8ff",
+    "notionRef": "ref_frequency.png",
+    "promptFile": "production/prompts/gi-raiden-shogun/19.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 3.4,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "two outer-corner monochrome violet butterflies",
+        "tiny drifting faceted violet crystal shards"
+      ],
+      "notes": "fit=crop keeps the pale-lavender to deep-indigo outer bars and concentric vinyl grooves mathematically intact without side bleed. Confirm the white cropped couture jacket and long interlocked indigo braid stay cleanly inside L3 while the cassette/tuning-fork sketches remain on L1/L2."
+    }
+  },
+  {
+    "order": 4,
+    "packId": "yor",
+    "slot": "101",
+    "characterCn": "约尔",
+    "characterEn": "Yor Forger",
+    "titleCn": "绯棘标本",
+    "titleEn": "Crimson Herbarium",
+    "issueStamp": "SPECIMEN NO. 004",
+    "medium": "Editorial crimson herbarium poster, carmine airbrush & gold ink",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 11,
+    "foilFinish": "chase-engraved",
+    "fxProfile": "blossom-parade",
+    "accent": "#cf344a",
+    "accentSecondary": "#f29cb0",
+    "notionRef": "ref_botanical.png",
+    "promptFile": "production/prompts/yor/101.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 3.4,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "drifting crimson rose petals near outer corners",
+        "fine outer-corner briar sprig"
+      ],
+      "notes": "Slot 101 continues Yor's 3-digit collector archive cleanly after slot 100. fit=crop protects the blush-carmine-burgundy outer gradient bars; check that Yor's slender gold rose-headband spikes remain intact via heroInclude if Vision softens hairline gold tips against porcelain paper."
+    }
+  },
+  {
+    "order": 5,
+    "packId": "nami",
+    "slot": "19",
+    "characterCn": "娜美",
+    "characterEn": "Nami",
+    "titleCn": "潮汐海图",
+    "titleEn": "Pelagic Atlas",
+    "issueStamp": "CHART NO. 005",
+    "medium": "Editorial pelagic chart poster, tangerine-cerulean airbrush bars",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 0,
+    "foilFinish": "enamel",
+    "fxProfile": "sky-motes",
+    "accent": "#ff862c",
+    "accentSecondary": "#3ba9dc",
+    "notionRef": "ref_celestial.png",
+    "promptFile": "production/prompts/nami/19.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 3.2,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "two gliding outer-corner seagulls",
+        "drifting white mandarin blossom",
+        "tiny 4-point cerulean compass stars"
+      ],
+      "notes": "fit=crop retains the apricot-tangerine-cerulean side gradient bars and full-bleed compass rose arcs. Warm copper-orange hair gives Apple Vision strong head separation; check sheer white halter folds and floating apricot organza ends in QA."
+    }
+  },
+  {
+    "order": 6,
+    "packId": "gi-yae-miko",
+    "slot": "19",
+    "characterCn": "八重神子",
+    "characterEn": "Yae Miko",
+    "titleCn": "绯樱志异",
+    "titleEn": "Sakura Monograph",
+    "issueStamp": "ARCHIVE NO. 006",
+    "medium": "Editorial shrine monograph plate, sakura-vermilion rice-paper print",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 9,
+    "foilFinish": "sparkle",
+    "fxProfile": "blossom-parade",
+    "accent": "#e5749f",
+    "accentSecondary": "#e85d52",
+    "notionRef": "ref_botanical.png",
+    "promptFile": "production/prompts/gi-yae-miko/19.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 3.4,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "individual drifting cherry blossom petals in outer corners",
+        "tiny corner folded paper talisman"
+      ],
+      "notes": "fit=crop preserves the sakura-coral-vermilion vertical bars and lunar-phase concentric rings over rice-paper ivory. Verify Yae Miko's hanging gold fox-ear ornaments stay attached to L3 and keep the background fox-mask sketch anchored cleanly on L1/L2."
+    }
+  },
+  {
+    "order": 7,
+    "packId": "gi-mavuika",
+    "slot": "19",
+    "characterCn": "玛薇卡",
+    "characterEn": "Mavuika",
+    "titleCn": "烈阳子午",
+    "titleEn": "Solar Meridian",
+    "issueStamp": "OBSERVATION NO. 007",
+    "medium": "Editorial solar meridian poster, amber-obsidian heliograph print",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 4,
+    "foilFinish": "brushed-gold",
+    "fxProfile": "golden-foil",
+    "accent": "#f76837",
+    "accentSecondary": "#f5c556",
+    "notionRef": "ref_celestial.png",
+    "promptFile": "production/prompts/gi-mavuika/19.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 3.4,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "two curved outer-corner phoenix feather tips",
+        "outer-corner 8-point gold solar stars"
+      ],
+      "notes": "fit=crop preserves the sunlit-gold to obsidian-charcoal side bars without stretching or mushy dark-edge LaMa artifacts. High chroma contrast between flame-red hair, matte obsidian silk, and alabaster paper yields ultra-clean heroMask segmentation."
+    }
+  },
+  {
+    "order": 8,
+    "packId": "gi-clorinde",
+    "slot": "19",
+    "characterCn": "克洛琳德",
+    "characterEn": "Clorinde",
+    "titleCn": "暮影时计",
+    "titleEn": "Chronicle of Dusk",
+    "issueStamp": "CHRONO NO. 008",
+    "medium": "Editorial horology chronicle print, lilac-navy technical ink",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 4,
+    "foilFinish": "etch",
+    "fxProfile": "glass-clock",
+    "accent": "#6b61bd",
+    "accentSecondary": "#b4a7e8",
+    "notionRef": "ref_frequency.png",
+    "promptFile": "production/prompts/gi-clorinde/19.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 3.8,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "two outer-corner dusk moths",
+        "tiny drifting silver horology gear rings"
+      ],
+      "notes": "topCropDivisor=3.8 safeguards Clorinde's feathered tricorn hat crown and upper-left 'Chronicle of Dusk / CHRONO NO. 008'. Keep background pocket-watch and rapier-guard monochrome sketches on L1/L2 via heroExclude if any fine ink touches her midnight-navy capelet."
+    }
+  },
+  {
+    "order": 9,
+    "packId": "evelyn",
+    "slot": "19",
+    "characterCn": "伊芙琳",
+    "characterEn": "Evelyn Chevalier",
+    "titleCn": "夜曲总谱",
+    "titleEn": "Nocturne Score",
+    "issueStamp": "FREQUENCY NO. 009",
+    "medium": "Editorial nocturne score poster, champagne-rose acoustic plate",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 1,
+    "foilFinish": "qcsr",
+    "fxProfile": "star-prism",
+    "accent": "#df624b",
+    "accentSecondary": "#e8cfa6",
+    "notionRef": "ref_frequency.png",
+    "promptFile": "production/prompts/evelyn/19.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 3.4,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "two outer-corner faceted chandelier crystal drops",
+        "drifting fine copper-gold wire curl"
+      ],
+      "notes": "fit=crop keeps the champagne-rose-charcoal outer gradient bars and circular musical score rings undistorted. Check the bright pearl-ivory collar and sheer champagne organza drape against pearl-white paper; use heroInclude or heroMask=union if pale silk edges erode."
+    }
+  },
+  {
+    "order": 10,
+    "packId": "janedoe",
+    "slot": "19",
+    "characterCn": "简·杜",
+    "characterEn": "Jane Doe",
+    "titleCn": "暗语密录",
+    "titleEn": "Velvet Cipher",
+    "issueStamp": "DOSSIER NO. 010",
+    "medium": "Editorial velvet cipher dossier, crimson-graphite technical print",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 2,
+    "foilFinish": "chase-engraved",
+    "fxProfile": "vault-sparks",
+    "accent": "#28afb4",
+    "accentSecondary": "#d44c63",
+    "notionRef": "ref_frequency.png",
+    "promptFile": "production/prompts/janedoe/19.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 3.4,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "outer-corner folded origami crane",
+        "drifting rose-gray ribbon end",
+        "tiny geometric crimson diamond sparks"
+      ],
+      "notes": "fit=crop preserves the rose-gray/crimson/graphite outer bars and circular cipher-wheel rings. Verify Jane Doe's single slender dark rat tail and hooked silver fitting stay intact in L3 via heroInclude if the narrow tail separates from the main connected component."
+    }
+  },
+  {
+    "order": 11,
+    "packId": "zhuyuan",
+    "slot": "19",
+    "characterCn": "朱鸢",
+    "characterEn": "Zhu Yuan",
+    "titleCn": "晴空测绘",
+    "titleEn": "Horizon Telemetry",
+    "issueStamp": "SURVEY NO. 011",
+    "medium": "Editorial horizon telemetry poster, ice-blue & vermilion survey plate",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 10,
+    "foilFinish": "prism",
+    "fxProfile": "sky-motes",
+    "accent": "#427edb",
+    "accentSecondary": "#f06e4d",
+    "notionRef": "ref_celestial.png",
+    "promptFile": "production/prompts/zhuyuan/19.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 3.8,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "two outer-corner soaring urban swallows",
+        "tiny refracting optical glass prism shard",
+        "4-point cobalt and vermilion survey stars"
+      ],
+      "notes": "topCropDivisor=3.8 protects Zhu Yuan's high fanned red-streaked ponytail and upper-left 'Horizon Telemetry / SURVEY NO. 011'. Keep sharp geometric triangulation lines cleanly on L1/L2 while verifying the sheer sky ice-blue capelet edges stay solid in L3."
+    }
+  },
+  {
+    "order": 12,
+    "packId": "zzz-yanagi",
+    "slot": "19",
+    "characterCn": "月城柳",
+    "characterEn": "Tsukishiro Yanagi",
+    "titleCn": "翠茗时录",
+    "titleEn": "Tea & Pendulum",
+    "issueStamp": "SPECIMEN NO. 012",
+    "medium": "Editorial tea-and-pendulum folio, celadon-pine botanical lithograph",
+    "category": "poster",
+    "rarity": "CHASE",
+    "styleIndex": 4,
+    "foilFinish": "brushed-gold",
+    "fxProfile": "glass-clock",
+    "accent": "#db82aa",
+    "accentSecondary": "#4ea898",
+    "notionRef": "ref_botanical.png",
+    "promptFile": "production/prompts/zzz-yanagi/19.txt",
+    "recommendedFraming": {
+      "fit": "crop",
+      "topCropDivisor": 3.4,
+      "heroMask": "balanced",
+      "replaceFore": true,
+      "foreTargets": [
+        "two drifting fresh celadon tea leaves",
+        "tiny outer-corner brass gear-and-droplet motif"
+      ],
+      "notes": "fit=crop keeps the mint-celadon-deep-pine outer bars and intertwined tea-leaf/clockwork circular diagrams crisp. Check clear spectacle rims and handmade-ivory blouse contours in QA so Vision preserves both hair strands and sheer celadon overskirt folds."
+    }
+  }
+]
