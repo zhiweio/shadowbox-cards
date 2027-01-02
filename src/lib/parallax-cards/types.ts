@@ -9,7 +9,7 @@ import type { CardBackId } from './textures/cardBackEditions';
 
 export type CardRarity = 'R' | 'SR' | 'SSR' | 'CHASE';
 
-export type CardCategory = 'base' | 'editorial' | 'swim';
+export type CardCategory = 'base' | 'editorial' | 'swim' | 'poster';
 
 export type StudioThemeMode = 'gallery' | 'obsidian';
 

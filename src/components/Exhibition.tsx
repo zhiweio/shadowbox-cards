@@ -53,7 +53,9 @@ export function Exhibition({
   const card = cards[index];
   const activeBack = useCardBack(card);
   const characterId = characterFor(card).id;
-  const album = '/?view=prints&pack=' + characterId + '&card=' + card.code + (pack.id === 'swim' ? '&series=swim' : '');
+  const packId: string = pack.id;
+  const seriesQuery = packId === 'swim' || packId === 'poster' ? '&series=' + packId : '';
+  const album = '/?view=prints&pack=' + characterId + '&card=' + card.code + seriesQuery;
   const [back, setBack] = useState(false);
   const [gridBack, setGridBack] = useState<number | null>(null);
   const { favorites, owned, toggleFavorite } = useCollection();

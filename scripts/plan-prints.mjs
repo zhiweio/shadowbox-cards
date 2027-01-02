@@ -87,12 +87,25 @@ export function buildDesigns(c, dir, extra = {}, hasPromptFile = (slot) => exist
     if (!rawEntry) throw Error('Incomplete design ' + c.id + '/' + slot)
 
     if (!isBase && !Array.isArray(rawEntry) && typeof rawEntry === 'object') {
-      const { titleCn, titleEn, medium, category, styleIndex, provenance } = rawEntry
-      if (!['editorial', 'swim'].includes(category))
+      const {
+        titleCn,
+        titleEn,
+        medium,
+        category,
+        styleIndex,
+        provenance,
+        foilFinish,
+        fxProfile,
+        accentSecondary,
+        typographyTheme,
+        parallaxDepth,
+      } = rawEntry
+      if (!['editorial', 'swim', 'poster'].includes(category))
         throw Error('Invalid category ' + c.id + '/' + slot + ': ' + category)
       if (!titleCn || !titleEn || !medium || !hasPromptFile(slot))
         throw Error('Incomplete design ' + c.id + '/' + slot)
       const isSwim = category === 'swim'
+      const isPoster = category === 'poster'
       const styleIdx =
         Number.isInteger(styleIndex)
           ? styleIndex
@@ -101,8 +114,10 @@ export function buildDesigns(c, dir, extra = {}, hasPromptFile = (slot) => exist
             : (slotNum - 14 + styles.length * 100) % styles.length
       const s = styles[styleIdx]
       if (!s) throw Error('Invalid styleIndex ' + c.id + '/' + slot)
-      const rarity = isSwim ? 'CHASE' : s.rarity
+      const rarity = isSwim || isPoster ? 'CHASE' : s.rarity
       const treatment = isSwim ? styles[SWIM_STYLE_INDICES[slotNum % SWIM_STYLE_INDICES.length]] : s
+      const resolvedTypographyTheme = typographyTheme ?? (isPoster ? 'editorial-light' : undefined)
+      const resolvedParallaxDepth = parallaxDepth ?? (isPoster ? 1.55 : undefined)
       return {
         slot,
         category,
@@ -112,10 +127,12 @@ export function buildDesigns(c, dir, extra = {}, hasPromptFile = (slot) => exist
         titleCn,
         titleEn,
         rarity,
-        fx: treatment.fx,
-        foil: isSwim ? 'chase-engraved' : treatment.foil,
-        accent: treatment.accent,
+        fx: fxProfile ?? treatment.fx,
+        foil: foilFinish ?? (isSwim ? 'chase-engraved' : treatment.foil),
+        accent: accentSecondary ?? treatment.accent,
         ...(provenance ? { provenance } : {}),
+        ...(resolvedTypographyTheme ? { typographyTheme: resolvedTypographyTheme } : {}),
+        ...(resolvedParallaxDepth !== undefined ? { parallaxDepth: resolvedParallaxDepth } : {}),
       }
     }
 
@@ -206,6 +223,8 @@ export function spec(c) {
         accentSecondary: s.accent,
         fxProfile: s.fx,
         foilFinish: s.foil,
+        ...(s.typographyTheme ? { typographyTheme: s.typographyTheme } : {}),
+        ...(s.parallaxDepth !== undefined ? { parallaxDepth: s.parallaxDepth } : {}),
         ...frames[s.slot],
       })),
   }

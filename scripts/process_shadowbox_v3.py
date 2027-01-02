@@ -503,8 +503,18 @@ def extract_face_protected_gold_lineart(
 
 
 def render_luxury_glass_typography(
-    code: str, title_cn: str, title_en: str, faction: str, rarity: str, accent_hex: str
+    code: str,
+    title_cn: str,
+    title_en: str,
+    faction: str,
+    rarity: str,
+    accent_hex: str,
+    typography_theme: str = "dark",
 ) -> Image.Image:
+    if typography_theme not in {"dark", "editorial-light"}:
+        raise ValueError(f"Unsupported typography_theme: {typography_theme!r}")
+    is_light = typography_theme == "editorial-light"
+
     sw, sh = TARGET_W * 2, TARGET_H * 2
     img = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
 
@@ -528,38 +538,57 @@ def render_luxury_glass_typography(
     is_chase = rarity == "CHASE"
 
     scrim = np.zeros((sh, sw, 4), dtype=np.uint8)
-    top_h = int(sh * 0.115)
-    bot_h = int(sh * 0.165)
-    for y in range(top_h):
-        scrim[y, :, 0:3] = (8, 12, 22)
-        scrim[y, :, 3] = int(round((1.0 - y / top_h) ** 1.7 * 135))
-    for i in range(bot_h):
-        y = sh - 1 - i
-        scrim[y, :, 0:3] = (8, 12, 22)
-        scrim[y, :, 3] = int(round((1.0 - i / bot_h) ** 1.55 * 178))
+    if is_light:
+        top_h = int(sh * 0.105)
+        bot_h = int(sh * 0.155)
+        for y in range(top_h):
+            scrim[y, :, 0:3] = (250, 248, 244)
+            scrim[y, :, 3] = int(round((1.0 - y / top_h) ** 1.7 * 132))
+        for i in range(bot_h):
+            y = sh - 1 - i
+            scrim[y, :, 0:3] = (250, 248, 244)
+            scrim[y, :, 3] = int(round((1.0 - i / bot_h) ** 1.55 * 188))
+    else:
+        top_h = int(sh * 0.115)
+        bot_h = int(sh * 0.165)
+        for y in range(top_h):
+            scrim[y, :, 0:3] = (8, 12, 22)
+            scrim[y, :, 3] = int(round((1.0 - y / top_h) ** 1.7 * 135))
+        for i in range(bot_h):
+            y = sh - 1 - i
+            scrim[y, :, 0:3] = (8, 12, 22)
+            scrim[y, :, 3] = int(round((1.0 - i / bot_h) ** 1.55 * 178))
     img = Image.alpha_composite(img, Image.fromarray(scrim))
     draw = ImageDraw.Draw(img)
 
     pad_x = 112
+    rule_line_fill = (178, 146, 86, 185) if is_light else gold_dim
+    rule_cap_fill = (166, 130, 68, 235) if is_light else gold
     for y_pos in (174, sh - 250):
-        draw.line([(pad_x + 18, y_pos), (sw - pad_x - 18, y_pos)], fill=gold_dim, width=2)
+        draw.line([(pad_x + 18, y_pos), (sw - pad_x - 18, y_pos)], fill=rule_line_fill, width=2)
         for dx in (pad_x + 6, sw - pad_x - 6):
             r = 6
-            draw.polygon([(dx, y_pos - r), (dx + r, y_pos), (dx, y_pos + r), (dx - r, y_pos)], fill=gold)
+            draw.polygon([(dx, y_pos - r), (dx + r, y_pos), (dx, y_pos + r), (dx - r, y_pos)], fill=rule_cap_fill)
 
     pill_txt = f"{rarity}  ·  {code}"
     f_badge = fitted_font(avenir_path, 2, pill_txt, 26, 22, 480)
     bbox = draw.textbbox((0, 0), pill_txt, font=f_badge)
     pw, ph = (bbox[2] - bbox[0]) + 34, 44
     px0, py0 = pad_x, 100
-    pill_fill = (acc_r, acc_g, acc_b, 230) if is_chase else (14, 20, 34, 195)
-    pill_outline = (255, 236, 178, 235) if is_chase else gold_dim
+    if is_light:
+        pill_fill = (acc_r, acc_g, acc_b, 238)
+        pill_outline = (255, 250, 240, 230)
+        pill_text_fill = (255, 255, 255, 255)
+    else:
+        pill_fill = (acc_r, acc_g, acc_b, 230) if is_chase else (14, 20, 34, 195)
+        pill_outline = (255, 236, 178, 235) if is_chase else gold_dim
+        pill_text_fill = (255, 255, 255, 255) if is_chase else gold
     draw.rounded_rectangle([px0, py0, px0 + pw, py0 + ph], radius=22, fill=pill_fill, outline=pill_outline, width=2)
     draw.text(
         (px0 + pw * 0.5, py0 + ph * 0.5),
         pill_txt,
         font=f_badge,
-        fill=(255, 255, 255, 255) if is_chase else gold,
+        fill=pill_text_fill,
         anchor="mm",
     )
 
@@ -568,10 +597,10 @@ def render_luxury_glass_typography(
         (sw - pad_x, py0 + ph * 0.5),
         faction,
         font=f_micro,
-        fill=gold,
+        fill=(28, 36, 54, 235) if is_light else gold,
         anchor="rm",
         stroke_width=2,
-        stroke_fill=(8, 12, 22, 180),
+        stroke_fill=(252, 250, 246, 210) if is_light else (8, 12, 22, 180),
     )
 
     spaced_cn = " ".join(title_cn)
@@ -581,10 +610,10 @@ def render_luxury_glass_typography(
         (sw * 0.5, sh - 178),
         spaced_cn,
         font=f_cn_fit,
-        fill=cream,
+        fill=(20, 26, 40, 250) if is_light else cream,
         anchor="mm",
-        stroke_width=5,
-        stroke_fill=(6, 10, 18, 232),
+        stroke_width=4 if is_light else 5,
+        stroke_fill=(252, 250, 246, 230) if is_light else (6, 10, 18, 232),
     )
 
     tracked_en = "  ".join(title_en.upper().split())
@@ -593,10 +622,10 @@ def render_luxury_glass_typography(
         (sw * 0.5, sh - 96),
         tracked_en,
         font=f_en,
-        fill=(255, 226, 146, 250) if is_chase else gold,
+        fill=(92, 74, 44, 242) if is_light else ((255, 226, 146, 250) if is_chase else gold),
         anchor="mm",
-        stroke_width=3,
-        stroke_fill=(6, 10, 18, 220),
+        stroke_width=2 if is_light else 3,
+        stroke_fill=(252, 250, 246, 220) if is_light else (6, 10, 18, 220),
     )
 
     return img.resize((TARGET_W, TARGET_H), Image.Resampling.LANCZOS)
@@ -670,14 +699,18 @@ def emit_ts_snippet(spec: dict[str, Any], entries: list[dict[str, Any]]) -> str:
         "",
         f"export const {pref}_ELEVEN_DECK: ParallaxCardItem[] = [",
     ]
+    card_by_slot = {card["slot"]: card for card in spec["cards"]}
     for m in entries:
         slot_id = m["slot"]
         slot_num = int(slot_id)
         is_chase = m["rarity"] == "CHASE"
+        card_spec = card_by_slot.get(slot_id, {})
+        parallax_depth = m.get("parallaxDepth", card_spec.get("parallaxDepth", spec.get("parallaxDepth", 2.25)))
+        typography_theme = m.get("typographyTheme", card_spec.get("typographyTheme", spec.get("typographyTheme", "dark")))
         sp = m["sampledPalette"]
         crop = m["closeupCrop"]
         tint = FOIL_TINT_BY_RARITY.get(m["rarity"], 1.5)
-        fw = FOIL_WEIGHT_BY_RARITY.get(m["rarity"], 0.85)
+        fw = 0.86 if typography_theme == "editorial-light" else FOIL_WEIGHT_BY_RARITY.get(m["rarity"], 0.85)
         series_lbl = f"SECRET CHASE · {slot_id}/{total:02d}" if is_chase else f"{spec['series']} · {slot_id}/{total:02d}"
         lines.extend([
             "  {",
@@ -699,7 +732,7 @@ def emit_ts_snippet(spec: dict[str, Any], entries: list[dict[str, Any]]) -> str:
             f"    extremeForegroundImageSrc: {json.dumps(m['foreSrc'])},",
             f"    lineartImageSrc: {json.dumps(m['lineartSrc'])},",
             f"    typographyImageSrc: {json.dumps(m['textSrc'])},",
-            "    parallaxDepth: 2.25,",
+            f"    parallaxDepth: {parallax_depth},",
             "    foregroundFit: 'exact',",
             f"    fxProfile: {json.dumps(m.get('fxProfile', 'ash-spire' if is_chase else 'sky-motes'))},",
             f"    foilFinish: {json.dumps(m.get('foilFinish', 'chase-engraved' if is_chase else 'starlight'))},",
@@ -818,6 +851,8 @@ def render_card(
     else:
         far_rgb = bg_clean
 
+    typography_theme = card.get("typographyTheme", spec.get("typographyTheme", "dark"))
+    parallax_depth = card.get("parallaxDepth", spec.get("parallaxDepth"))
     lineart_u8 = extract_face_protected_gold_lineart(rgb, hero_alpha, raw_cx, raw_cy)
     text_pil = render_luxury_glass_typography(
         code=card["code"],
@@ -826,6 +861,7 @@ def render_card(
         faction=spec["faction"],
         rarity=card["rarity"],
         accent_hex=card["accent"],
+        typography_theme=typography_theme,
     )
 
     def rgba(base: np.ndarray, alpha: np.ndarray) -> Image.Image:
@@ -861,7 +897,7 @@ def render_card(
     )
 
     base_url = f"/assets/v3-shadowbox/{pack_id}/{prefix}"
-    return {
+    row = {
         "packId": pack_id,
         "slot": slot,
         "code": card["code"],
@@ -885,6 +921,11 @@ def render_card(
         "coverage": {"hero": round(hero_cov, 4), "mid": round(mid_cov, 4), "fore": round(fore_cov, 4)},
         "sampledPalette": extract_palette_from_far(far_rgb),
     }
+    if parallax_depth is not None:
+        row["parallaxDepth"] = float(parallax_depth)
+    if typography_theme != "dark":
+        row["typographyTheme"] = typography_theme
+    return row
 
 
 def write_atomic(path: Path, content: str) -> None:
@@ -958,6 +999,12 @@ def validate_spec(spec: dict, only: set[str]) -> None:
             raise ValueError(f"{pack_id}/{slot}: invalid heroMask")
         if not 0 < options.get("heroBottom", 1.0) <= 1:
             raise ValueError(f"{pack_id}/{slot}: heroBottom must be in (0, 1]")
+        if options.get("typographyTheme", "dark") not in {"dark", "editorial-light"}:
+            raise ValueError(f"{pack_id}/{slot}: invalid typographyTheme")
+        if "parallaxDepth" in options:
+            depth = options["parallaxDepth"]
+            if type(depth) not in (int, float) or not 0.5 <= float(depth) <= 4.0:
+                raise ValueError(f"{pack_id}/{slot}: parallaxDepth must be in [0.5, 4.0]")
         if "edgeSpread" in options:
             margins = options["edgeSpread"]
             if (options.get("fit", "crop") == "crop" or not isinstance(margins, dict) or not margins

@@ -55,6 +55,7 @@ const createPrintPack = (edition: (typeof printEditions)[number]): ParallaxBoost
     const rarity = rarities[i] as CardRarity;
     const category: CardCategory = categories?.[i] ?? (slot === '13' ? 'swim' : Number(slot) <= 12 ? 'base' : 'editorial');
     const isChase = rarity === 'CHASE';
+    const isPoster = category === 'poster';
     const slotVersion = versions?.[i] ?? version;
     const file = `/assets/v3-shadowbox/${id}/card_${slot}_${slotVersion}_`;
     const slotNum = Number(slot);
@@ -78,7 +79,7 @@ const createPrintPack = (edition: (typeof printEditions)[number]): ParallaxBoost
       extremeForegroundImageSrc: file + 'fore.webp',
       lineartImageSrc: file + 'lineart.webp',
       typographyImageSrc: file + 'text.webp',
-      parallaxDepth: 2.25,
+      parallaxDepth: isPoster ? 1.55 : 2.25,
       foregroundFit: 'exact',
       fxProfile: row.fx,
       foilFinish: row.foil,
@@ -91,7 +92,7 @@ const createPrintPack = (edition: (typeof printEditions)[number]): ParallaxBoost
         accentSecondary,
         ink,
         foilTint: FOIL_TINT_BY_RARITY[rarity],
-        foilWeight: FOIL_WEIGHT_BY_RARITY[rarity],
+        foilWeight: isPoster ? 0.86 : FOIL_WEIGHT_BY_RARITY[rarity],
       },
     };
   });

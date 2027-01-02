@@ -224,3 +224,56 @@ test('slot mapping uses stable numeric slot keys across 13, 40, 99, 100, middle 
   assert.match(replaced, /number: 1,\n    collectionKey: "\/assets\/v3-shadowbox\/yor\/card_01_full\.webp",/)
   assert.match(replaced, /number: 100,/)
 })
+
+test('poster category defaults to CHASE, editorial-light typography, 1.55 depth, and supports per-entry overrides', () => {
+  const yelan = edition.find((c) => c.id === 'gi-yelan')
+  const baseDir = Object.fromEntries(
+    Array.from({ length: 12 }, (_, idx) => {
+      const s = String(idx + 1).padStart(2, '0')
+      return [s, ['基础标题' + s, 'Base Title ' + s, String(idx + 1).padStart(2, '0'), 'A'.repeat(110)]]
+    }),
+  )
+  const extra = {
+    19: {
+      titleCn: '星轨手记',
+      titleEn: 'Celestial Diary',
+      medium: 'Editorial astronomical poster',
+      category: 'poster',
+      styleIndex: 8,
+      foilFinish: 'starlight',
+      fxProfile: 'star-prism',
+      accentSecondary: '#5cd6f5',
+    },
+    20: {
+      titleCn: '植物档案',
+      titleEn: 'Botanical Archive',
+      medium: 'Editorial botanical herbarium plate',
+      category: 'poster',
+      styleIndex: 2,
+      typographyTheme: 'dark',
+      parallaxDepth: 1.75,
+    },
+  }
+  const built = buildDesigns(yelan, baseDir, extra, (slot) => slot === '19' || slot === '20')
+  const bySlot = new Map(built.map((d) => [d.slot, d]))
+  const p19 = bySlot.get('19')
+  const p20 = bySlot.get('20')
+  assert.equal(p19.category, 'poster')
+  assert.equal(p19.rarity, 'CHASE')
+  assert.equal(p19.foil, 'starlight')
+  assert.equal(p19.fx, 'star-prism')
+  assert.equal(p19.accent, '#5cd6f5')
+  assert.equal(p19.typographyTheme, 'editorial-light')
+  assert.equal(p19.parallaxDepth, 1.55)
+
+  assert.equal(p20.category, 'poster')
+  assert.equal(p20.rarity, 'CHASE')
+  assert.equal(p20.foil, styles[2].foil)
+  assert.equal(p20.fx, styles[2].fx)
+  assert.equal(p20.accent, styles[2].accent)
+  assert.equal(p20.typographyTheme, 'dark')
+  assert.equal(p20.parallaxDepth, 1.75)
+
+  assert.equal(bySlot.get('01').typographyTheme, undefined)
+  assert.equal(bySlot.get('01').parallaxDepth, undefined)
+})

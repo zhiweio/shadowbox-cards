@@ -286,8 +286,9 @@ export const PACK_FOIL_EDITIONS: Record<PackFoilEditionId, PackFoilEdition> = {
   },
 };
 
-const PACK_EDITION_BY_ID: Partial<Record<ParallaxPackId, PackFoilEditionId>> = {
+const PACK_EDITION_BY_ID: Partial<Record<ParallaxPackId | 'poster', PackFoilEditionId>> = {
   // Row 1
+  poster: 'ivory-atelier',
   swim: 'cobalt-celestial',
   'zzz-grace': 'amber-solaris',
   'zzz-rina': 'amethyst-velvet',
@@ -360,7 +361,7 @@ export function resolvePackFoilEdition(
   theme?: PackThemeConfig,
 ): PackFoilEdition {
   if (packId && packId in PACK_EDITION_BY_ID) {
-    const id = PACK_EDITION_BY_ID[packId as ParallaxPackId]!;
+    const id = PACK_EDITION_BY_ID[packId as keyof typeof PACK_EDITION_BY_ID]!;
     return PACK_FOIL_EDITIONS[id];
   }
   const key = packId || theme?.sealBadge || theme?.seriesCode || theme?.cnSeriesLabel || 'celestial';

@@ -16,9 +16,34 @@ const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
 const write = (file, data) => writeFileSync(base + file, JSON.stringify(data) + '\n', { mode: 0o600 })
 const userAgent = 'Shadowbox-Cards/13 (production verification)'
 
-export function combine(previous, delta, version, { allowReversion = false } = {}) {
+export function parseUpgradeSlots(raw = process.env.SHADOWBOX_UPGRADE_SLOTS) {
+  if (!raw) return null
+  const slots = new Set()
+  for (const part of String(raw).split(',')) {
+    const token = part.trim()
+    if (!token) continue
+    if (!/^[a-z][a-z0-9-]*:(?:0[1-9]|[1-9][0-9]|[1-9][0-9]{2})$/.test(token)) {
+      throw Error('Invalid SHADOWBOX_UPGRADE_SLOTS entry: ' + JSON.stringify(token))
+    }
+    slots.add(token)
+  }
+  return slots.size ? slots : null
+}
+
+export function combine(
+  previous,
+  delta,
+  version,
+  { allowReversion = false, allowReversionSlots = null } = {},
+) {
   if (!previous?.yor?.length || !previous?.miyabi?.length || !Object.keys(delta).length)
     throw Error('Incomplete source manifest')
+  const allowedSlots =
+    allowReversionSlots instanceof Set
+      ? allowReversionSlots
+      : Array.isArray(allowReversionSlots)
+        ? new Set(allowReversionSlots)
+        : null
   const merged = { ...previous }
   delete merged.belle
   delete merged.shizuka
@@ -38,7 +63,8 @@ export function combine(previous, delta, version, { allowReversion = false } = {
         if (existingVersion === version) {
           throw Error('Use a new immutable version for ' + id + '/' + row.slot)
         }
-        if (existingVersion && !allowReversion) {
+        const canReversion = allowReversion || Boolean(allowedSlots?.has(id + ':' + row.slot))
+        if (existingVersion && !canReversion) {
           throw Error(
             'Refusing to re-version preserved slot ' +
               id +
@@ -174,7 +200,8 @@ async function transfer(delta, task) {
 
 async function prepare(delta, version) {
   const previous = await (await send(site + '/api/manifest')).json()
-  const merged = combine(previous, delta, version)
+  const allowReversionSlots = parseUpgradeSlots()
+  const merged = combine(previous, delta, version, { allowReversionSlots })
   checkEdition(merged, delta, previous)
   const token = 'Bearer ' + randomBytes(32).toString('base64url')
   const name = 'shadowbox-r2-sync-' + randomBytes(6).toString('hex')
@@ -192,7 +219,12 @@ async function prepare(delta, version) {
     throw Error('A sync session is still open. Close it before preparing another.')
   write(name + '-previous.json', previous)
   write(name + '-manifest.json', merged)
-  write('sync.json', { name, env, token })
+  write('sync.json', {
+    name,
+    env,
+    token,
+    ...(allowReversionSlots ? { upgradeSlots: [...allowReversionSlots].sort() } : {}),
+  })
   console.log(name, Object.keys(delta).length + ' packs', files(delta).length + ' textures')
 }
 
@@ -287,7 +319,7 @@ export function assertReadyToMerge({ unchanged, transferReceipt, probeReceipt, e
 }
 
 async function upload(mode, delta) {
-  const { name, env, token } = read(base + 'sync.json')
+  const { name, env, token, upgradeSlots } = read(base + 'sync.json')
   if (!/^shadowbox-r2-sync-[0-9a-f]{12}$/.test(name) || Date.now() >= Number(env.EXPIRES))
     throw Error('Invalid or expired sync session')
   const endpoint = 'https://' + name + '.zhiweio.workers.dev/'
@@ -298,9 +330,11 @@ async function upload(mode, delta) {
   const etag = before.headers.get('etag')
   const current = await before.json()
   const data = readFileSync(base + name + '-manifest.json')
+  const allowReversionSlots =
+    parseUpgradeSlots() ?? (Array.isArray(upgradeSlots) && upgradeSlots.length ? new Set(upgradeSlots) : null)
   if (
     digest(data) !== env.MANIFEST_DIGEST ||
-    !isDeepStrictEqual(combine(current, delta, env.VERSION), JSON.parse(data))
+    !isDeepStrictEqual(combine(current, delta, env.VERSION, { allowReversionSlots }), JSON.parse(data))
   )
     throw Error('Remote manifest or local plan changed')
   const receipt = name + '-transfer.json'

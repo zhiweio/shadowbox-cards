@@ -56,6 +56,7 @@ import { defaultParallaxFoley as foley } from '@/lib/parallax-cards/audio/packFo
 import { useParallaxTilt } from '@/lib/parallax-cards/physics/useParallaxTilt';
 import {
   FOIL_CRAFT_OPTIONS,
+  type CardCategory,
   type CardFoilFinish,
   type CardRenderMode,
   type ParallaxCardItem,
@@ -122,6 +123,7 @@ const layerSources = {
   lineart: 'lineartImageSrc',
   text: 'typographyImageSrc',
 } as const;
+type AlbumSeries = 'character' | 'swim' | 'poster';
 const swimPackOrder = ['yor', 'nami', 'janedoe', 'trigger', 'zhuyuan', 'evelyn'];
 const swimOrderedEditions = [
   ...swimPackOrder.map((id) => editions.find((e) => e.id === id)).filter((e): e is Edition => !!e),
@@ -132,11 +134,35 @@ const swimPrints = swimOrderedEditions.flatMap((edition) =>
     slotCategory(edition, index) === 'swim' ? [{ edition, index, slot }] : [],
   ),
 );
+const posterPackOrder = [
+  'gi-yelan',
+  'gi-lauma',
+  'gi-raiden-shogun',
+  'yor',
+  'nami',
+  'gi-yae-miko',
+  'gi-mavuika',
+  'gi-clorinde',
+  'evelyn',
+  'janedoe',
+  'zhuyuan',
+  'zzz-yanagi',
+];
+const posterOrderedEditions = [
+  ...posterPackOrder.map((id) => editions.find((e) => e.id === id)).filter((e): e is Edition => !!e),
+  ...editions.filter((e) => !posterPackOrder.includes(e.id)),
+];
+const posterPrints = posterOrderedEditions.flatMap((edition) =>
+  edition.slots.flatMap((slot, index) =>
+    slotCategory(edition, index) === 'poster' ? [{ edition, index, slot }] : [],
+  ),
+);
 const sameCard = (a: { edition: Edition; index: number }, b: { edition: Edition; index: number }) =>
   a.edition.id === b.edition.id && a.edition.slots[a.index] === b.edition.slots[b.index];
-const seriesOptions = [
+const seriesOptions: Array<{ value: AlbumSeries; label: string }> = [
   { value: 'character', label: '人物作品' },
-  { value: 'swim', label: '泳装特典' },
+  ...(swimPrints.length > 0 ? [{ value: 'swim' as const, label: '泳装特典' }] : []),
+  ...(posterPrints.length > 0 ? [{ value: 'poster' as const, label: '刊物海报' }] : []),
 ];
 const previewModeOptions = [
   { value: '3d' as const, label: '3D 闪卡', icon: <Sparkles /> },
@@ -163,6 +189,8 @@ function cardFor(e: Edition, i: number): ParallaxCardItem {
   const matched = catalogPack?.cards.find((c) => c.number === slotNum);
   if (matched) return matched;
   const isChase = e.rarities[i] === 'CHASE';
+  const category = slotCategory(e, i) as CardCategory;
+  const isPoster = category === 'poster';
   return {
     id: `${e.id}-${e.slots[i]}`,
     number: Number(e.slots[i]),
@@ -171,6 +199,7 @@ function cardFor(e: Edition, i: number): ParallaxCardItem {
     subtitle: [e.name, e.media[i], e.titles[i]].join(' · '),
     series: `${e.en} · ${e.slots[i]}`,
     rarity: e.rarities[i] as ParallaxCardItem['rarity'],
+    category,
     isChase,
     coverImageSrc: asset(e, i, 'full'),
     backgroundImageSrc: asset(e, i, 'far'),
@@ -179,7 +208,7 @@ function cardFor(e: Edition, i: number): ParallaxCardItem {
     extremeForegroundImageSrc: asset(e, i, 'fore'),
     lineartImageSrc: asset(e, i, 'lineart'),
     typographyImageSrc: asset(e, i, 'text'),
-    parallaxDepth: 2.25,
+    parallaxDepth: isPoster ? 1.55 : 2.25,
     foregroundFit: 'exact',
     fxProfile: isChase ? 'star-prism' : 'golden-foil',
     foilFinish: isChase ? 'chase-engraved' : 'prism',
@@ -192,12 +221,12 @@ function cardFor(e: Edition, i: number): ParallaxCardItem {
       accent: '#f0c46c',
       accentSecondary: '#9be2ff',
       foilTint: (i * 0.9) % 6.28,
-      foilWeight: isChase ? 1.04 : 0.86,
+      foilWeight: isPoster ? 0.86 : isChase ? 1.04 : 0.86,
     },
   };
 }
 
-function initialSelection() {
+function initialSelection(): { edition: Edition; index: number; series: AlbumSeries } {
   const params = new URLSearchParams(location.search);
   const rawCard = params.get('card')?.trim() ?? '';
   const composite = rawCard.match(/^([a-z][a-z0-9-]*):(\d{1,3})$/i);
@@ -208,24 +237,34 @@ function initialSelection() {
   const matchesSlot = (ed: Edition, i: number) =>
     key !== null && (key === ed.slots[i] || key === String(Number(ed.slots[i])) || key === code(ed, i));
 
-  if (params.get('series') === 'swim') {
-    if (explicitEdition && key) {
-      const idx = explicitEdition.slots.findIndex((_, i) => matchesSlot(explicitEdition, i));
-      if (idx >= 0 && slotCategory(explicitEdition, idx) === 'swim') {
-        return { edition: explicitEdition, index: idx, swim: true };
+  const requestedSeries = params.get('series');
+  if (requestedSeries === 'swim' || requestedSeries === 'poster') {
+    const pool = requestedSeries === 'swim' ? swimPrints : posterPrints;
+    if (pool.length > 0) {
+      if (explicitEdition && key) {
+        const idx = explicitEdition.slots.findIndex((_, i) => matchesSlot(explicitEdition, i));
+        if (idx >= 0 && slotCategory(explicitEdition, idx) === requestedSeries) {
+          return { edition: explicitEdition, index: idx, series: requestedSeries };
+        }
       }
+      if (!explicitEdition && key) {
+        const hit = pool.find((p) => matchesSlot(p.edition, p.index));
+        if (hit) return { edition: hit.edition, index: hit.index, series: requestedSeries };
+      }
+      if (explicitEdition) {
+        const firstInExplicit = explicitEdition.slots.findIndex(
+          (_, i) => slotCategory(explicitEdition, i) === requestedSeries,
+        );
+        if (firstInExplicit >= 0) {
+          return { edition: explicitEdition, index: firstInExplicit, series: requestedSeries };
+        }
+      }
+      return { edition: pool[0].edition, index: pool[0].index, series: requestedSeries };
     }
-    if (!explicitEdition && key) {
-      const hit = swimPrints.find((p) => matchesSlot(p.edition, p.index));
-      if (hit) return { edition: hit.edition, index: hit.index, swim: true };
-    }
-    const firstSwim = e.slots.findIndex((_, i) => slotCategory(e, i) === 'swim');
-    if (firstSwim >= 0) return { edition: e, index: firstSwim, swim: true };
-    if (swimPrints.length > 0) return { edition: swimPrints[0].edition, index: swimPrints[0].index, swim: true };
   }
   const index = key ? e.slots.findIndex((_, i) => matchesSlot(e, i)) : -1;
   const front = !key && !params.has('pack') ? e.slots.indexOf('16') : index;
-  return { edition: e, index: Math.max(0, front), swim: false };
+  return { edition: e, index: Math.max(0, front), series: 'character' };
 }
 
 function initialViewState(): { plate: Plate; holo3d: boolean } {
@@ -255,7 +294,7 @@ function initialQuery() {
 
 function Print({ edition, index, plate }: { edition: Edition; index: number; plate: Plate }) {
   return (
-    <span className="print-sheet" data-plate={plate}>
+    <span className="print-sheet" data-plate={plate} data-category={slotCategory(edition, index)}>
       <img
         alt={edition.name + ' · ' + edition.titles[index]}
         src={asset(edition, index, plate === 'print' ? 'full' : plate)}
@@ -304,10 +343,12 @@ function usePrintTheme() {
 const collections = [...new Set(editions.map((e) => e.collection))];
 const clean = (value: string) => value.toLowerCase().replace(/[ ·&-]/g, '');
 const swimSearch = new Set(['泳装', '泳衣', '比基尼', '泳装特典', 'bikini', 'swimwear']);
+const posterSearch = new Set(['海报', '刊物', '刊物海报', 'poster', 'editorial']);
 
 function matchingPrint(edition: Edition, needle: string) {
   if (!needle) return 0;
   if (swimSearch.has(needle)) return edition.slots.findIndex((_, i) => slotCategory(edition, i) === 'swim');
+  if (posterSearch.has(needle)) return edition.slots.findIndex((_, i) => slotCategory(edition, i) === 'poster');
   return edition.titles.findIndex((title, i) =>
     [title, edition.titlesEn[i], edition.media[i], code(edition, i)].some((value) =>
       clean(value).includes(needle),
@@ -316,14 +357,20 @@ function matchingPrint(edition: Edition, needle: string) {
 }
 
 export default function PrintAlbum() {
-  const [{ edition, index, swim }, select] = useState(initialSelection);
+  const [{ edition, index, series }, select] = useState(initialSelection);
   const prints = useMemo(
-    () => (swim ? swimPrints : edition.slots.map((_, i) => ({ edition, index: i }))),
-    [edition, swim],
+    () =>
+      series === 'swim'
+        ? swimPrints
+        : series === 'poster'
+          ? posterPrints
+          : edition.slots.map((_, i) => ({ edition, index: i })),
+    [edition, series],
   );
-  const position = swim
-    ? Math.max(0, prints.findIndex((p) => sameCard(p, { edition, index })))
-    : index;
+  const position =
+    series !== 'character'
+      ? Math.max(0, prints.findIndex((p) => sameCard(p, { edition, index })))
+      : index;
   const activeCard = useMemo(() => cardFor(edition, index), [edition, index]);
   const currentDeck = useMemo(
     () => prints.map((item) => cardFor(item.edition, item.index)),
@@ -434,7 +481,12 @@ export default function PrintAlbum() {
 
   function choose(next: Edition) {
     const match = matchingPrint(next, needle);
-    select({ edition: next, index: Math.max(0, match), swim: swimSearch.has(needle) });
+    const nextSeries: AlbumSeries = swimSearch.has(needle)
+      ? 'swim'
+      : posterSearch.has(needle) && posterPrints.length > 0
+        ? 'poster'
+        : 'character';
+    select({ edition: next, index: Math.max(0, match), series: nextSeries });
     setPlate('print');
     setHolo3d(true);
     setPickerOpen(false);
@@ -443,10 +495,13 @@ export default function PrintAlbum() {
 
   function move(delta: number) {
     select((previous) => {
-      if (previous.swim) {
-        const current = Math.max(0, swimPrints.findIndex((p) => sameCard(p, previous)));
-        const nextItem = swimPrints[(current + delta + swimPrints.length) % swimPrints.length];
-        return { edition: nextItem.edition, index: nextItem.index, swim: true };
+      if (previous.series !== 'character') {
+        const pool = previous.series === 'swim' ? swimPrints : posterPrints;
+        if (pool.length > 0) {
+          const current = Math.max(0, pool.findIndex((p) => sameCard(p, previous)));
+          const nextItem = pool[(current + delta + pool.length) % pool.length];
+          return { edition: nextItem.edition, index: nextItem.index, series: previous.series };
+        }
       }
       const count = previous.edition.slots.length;
       return { ...previous, index: (previous.index + delta + count) % count };
@@ -521,7 +576,7 @@ export default function PrintAlbum() {
     const pos = currentDeck.findIndex((item) => item.id === nextCard.id);
     if (pos < 0) return;
     const target = prints[pos];
-    select({ edition: target.edition, index: target.index, swim });
+    select({ edition: target.edition, index: target.index, series });
   }
 
   useEffect(() => {
@@ -538,12 +593,12 @@ export default function PrintAlbum() {
       card: code(edition, index),
       theme,
     }).toString();
-    if (swim) url.searchParams.set('series', 'swim');
+    if (series !== 'character') url.searchParams.set('series', series);
     if (plate !== 'print') url.searchParams.set('plate', plate);
     else if (!holo3d) url.searchParams.set('mode', '2d');
     history.replaceState(history.state, '', url);
     document.title = edition.name + ' · ' + edition.titles[index] + ' | 人物图册 · Shadowbox';
-  }, [edition, index, theme, swim, plate, holo3d]);
+  }, [edition, index, theme, series, plate, holo3d]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -915,30 +970,45 @@ export default function PrintAlbum() {
                 <div className="print-heading-actions">
                   <b>{edition.rarities[index]}</b>
                   <div className="print-heading-links">
-                    <a className="print-link" href={'/?view=pack&pack=' + (swim ? 'swim' : edition.id)}>
+                    <a
+                      className="print-link"
+                      href={'/?view=pack&pack=' + (series === 'character' ? edition.id : series)}
+                    >
                       拆包 <ArrowUpRight size={15} />
                     </a>
-                    <a className="print-link" href={'/?view=cards&pack=' + (swim ? 'swim' : edition.id) + '&card=' + code(edition, index)}>
+                    <a
+                      className="print-link"
+                      href={
+                        '/?view=cards&pack=' +
+                        (series === 'character' ? edition.id : series) +
+                        '&card=' +
+                        code(edition, index)
+                      }
+                    >
                       主展厅 <ArrowUpRight size={15} />
                     </a>
                   </div>
                 </div>
               </div>
 
-              {swimPrints.length > 0 && (
+              {seriesOptions.length > 1 && (
                 <div className="print-series-tabs">
-                  <GlassTabs
+                  <GlassTabs<AlbumSeries>
                     aria-label="选择系列"
                     size="sm"
                     options={seriesOptions}
-                    value={swim ? 'swim' : 'character'}
+                    value={series}
                     onValueChange={(value) => {
-                      const isSwim = value === 'swim';
-                      const first =
-                        swimPrints.find((p) => sameCard(p, { edition, index })) ??
-                        swimPrints.find((p) => p.edition.id === edition.id) ??
-                        swimPrints[0];
-                      select(isSwim ? { edition: first.edition, index: first.index, swim: true } : { edition, index, swim: false });
+                      if (value === 'character') {
+                        select({ edition, index, series: 'character' });
+                      } else {
+                        const pool = value === 'swim' ? swimPrints : posterPrints;
+                        const first =
+                          pool.find((p) => sameCard(p, { edition, index })) ??
+                          pool.find((p) => p.edition.id === edition.id) ??
+                          pool[0];
+                        if (first) select({ edition: first.edition, index: first.index, series: value });
+                      }
                       showCard();
                     }}
                     highlightClassName="bg-white/95 text-[#154fc8] shadow-xs dark:bg-white/16 dark:text-[#85ceff]"
@@ -949,29 +1019,35 @@ export default function PrintAlbum() {
                 className="edition-thumbs glass-scroll"
                 data-extended={prints.length > 15}
                 data-large={prints.length > 24}
-                data-swim={swim}
+                data-series={series}
+                data-swim={series === 'swim'}
                 data-count={prints.length}
               >
-                {prints.map(({ edition: e, index: i }, j) => (
-                  <button
-                    key={code(e, i)}
-                    aria-pressed={j === position}
-                    aria-label={(swim ? e.name + ' ' : '') + e.titles[i] + ' ' + e.media[i]}
-                    onClick={() => {
-                      select({ edition: e, index: i, swim });
-                      showCard();
-                    }}
-                  >
-                    <img alt="" decoding="async" loading="lazy" width="840" height="1176" src={asset(e, i, 'full')} />
-                    <span>
-                      {swim
-                        ? `${e.name} ${e.slots[i]}`
-                        : slotCategory(e, i) === 'swim'
-                          ? '泳装特典'
-                          : e.media[i]}
-                    </span>
-                  </button>
-                ))}
+                {prints.map(({ edition: e, index: i }, j) => {
+                  const category = slotCategory(e, i);
+                  return (
+                    <button
+                      key={code(e, i)}
+                      aria-pressed={j === position}
+                      aria-label={(series !== 'character' ? e.name + ' ' : '') + e.titles[i] + ' ' + e.media[i]}
+                      onClick={() => {
+                        select({ edition: e, index: i, series });
+                        showCard();
+                      }}
+                    >
+                      <img alt="" decoding="async" loading="lazy" width="840" height="1176" src={asset(e, i, 'full')} />
+                      <span>
+                        {series !== 'character'
+                          ? `${e.name} ${e.slots[i]}`
+                          : category === 'swim'
+                            ? '泳装特典'
+                            : category === 'poster'
+                              ? '刊物海报'
+                              : e.media[i]}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="print-plates-wrap">
@@ -1014,7 +1090,7 @@ export default function PrintAlbum() {
               size="lg"
               type="search"
               placeholder="搜索角色、作品或卡名"
-              aria-description="也可以搜索画法或泳装"
+              aria-description="也可以搜索画法、泳装或刊物海报"
               aria-label="搜索人物图册"
               clearLabel="清空搜索"
               start={<Search />}

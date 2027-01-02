@@ -403,6 +403,83 @@ class LayoutTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Shorten"):
             layout("过长的标题" * 50)
 
+    @unittest.skipUnless(Path("/System/Library/Fonts/Supplemental/Songti.ttc").exists(), "macOS fonts")
+    def test_editorial_light_typography_theme_and_dark_regression(self):
+        args = ("G0A2B-19-EX", "星轨手记", "CELESTIAL DIARY", "GENSHIN IMPACT · YELAN", "CHASE", "#357ed9")
+        dark_default = layers.render_luxury_glass_typography(*args)
+        dark_explicit = layers.render_luxury_glass_typography(*args, typography_theme="dark")
+        light = layers.render_luxury_glass_typography(*args, typography_theme="editorial-light")
+
+        self.assertEqual(dark_default.mode, "RGBA")
+        self.assertEqual(dark_default.size, (840, 1176))
+        self.assertEqual(light.mode, "RGBA")
+        self.assertEqual(light.size, (840, 1176))
+        np.testing.assert_array_equal(np.asarray(dark_default), np.asarray(dark_explicit))
+
+        light_arr = np.asarray(light)
+        dark_arr = np.asarray(dark_default)
+
+        # Light ivory frosted veil at top & bottom (far from text glyphs); dark navy scrim on dark theme
+        top_light = light_arr[4, 420]
+        bot_light = light_arr[1170, 420]
+        top_dark = dark_arr[4, 420]
+        bot_dark = dark_arr[1170, 420]
+        self.assertTrue(all(int(c) >= 240 for c in top_light[:3]), f"Expected light ivory top veil: {top_light}")
+        self.assertGreater(int(top_light[3]), 100)
+        self.assertTrue(all(int(c) >= 240 for c in bot_light[:3]), f"Expected light ivory bottom veil: {bot_light}")
+        self.assertGreater(int(bot_light[3]), 150)
+        self.assertTrue(all(int(c) <= 30 for c in top_dark[:3]), f"Expected dark top scrim: {top_dark}")
+        self.assertTrue(all(int(c) <= 30 for c in bot_dark[:3]), f"Expected dark bottom scrim: {bot_dark}")
+        # Center canvas stays completely transparent
+        self.assertEqual(int(light_arr[588, 420, 3]), 0)
+        self.assertEqual(int(dark_arr[588, 420, 3]), 0)
+
+        # Bottom CN title region: crisp dark obsidian ink on editorial-light vs bright cream on dark
+        cn_band_light = light_arr[1055:1115, 220:620]
+        cn_band_dark = dark_arr[1055:1115, 220:620]
+        dark_ink_pixels = (cn_band_light[:, :, 3] > 210) & (cn_band_light[:, :, :3].max(axis=2) < 60)
+        cream_ink_pixels = (cn_band_dark[:, :, 3] > 210) & (cn_band_dark[:, :, :3].min(axis=2) > 220)
+        self.assertGreater(int(dark_ink_pixels.sum()), 400)
+        self.assertGreater(int(cream_ink_pixels.sum()), 400)
+
+        with self.assertRaisesRegex(ValueError, "Unsupported typography_theme"):
+            layers.render_luxury_glass_typography(*args, typography_theme="sepia")
+
+    def test_poster_parallax_depth_and_typography_theme_in_snippet_and_validation(self):
+        spec = make_spec("poster_pack")
+        spec["cards"][11]["typographyTheme"] = "editorial-light"
+        spec["cards"][11]["parallaxDepth"] = 1.55
+        layers.validate_spec(spec, set())
+
+        entries = [
+            {
+                "packId": "poster_pack",
+                **card,
+                "sampledPalette": dict.fromkeys(("bgTop", "bgMid", "bgBottom", "ink"), "#f7f5f0"),
+                "closeupCrop": {"cx": 0.5, "cy": 0.25, "span": 0.38},
+                "fullSrc": f"/assets/v3-shadowbox/poster_pack/card_{card['slot']}_r14a_full.webp",
+                "farSrc": f"/assets/v3-shadowbox/poster_pack/card_{card['slot']}_r14a_far.webp",
+                "midSrc": f"/assets/v3-shadowbox/poster_pack/card_{card['slot']}_r14a_mid.webp",
+                "nearSrc": f"/assets/v3-shadowbox/poster_pack/card_{card['slot']}_r14a_near.webp",
+                "foreSrc": f"/assets/v3-shadowbox/poster_pack/card_{card['slot']}_r14a_fore.webp",
+                "lineartSrc": f"/assets/v3-shadowbox/poster_pack/card_{card['slot']}_r14a_lineart.webp",
+                "textSrc": f"/assets/v3-shadowbox/poster_pack/card_{card['slot']}_r14a_text.webp",
+            }
+            for card in (spec["cards"][0], spec["cards"][11])
+        ]
+        snippet = layers.emit_ts_snippet(spec, entries)
+        self.assertIn("parallaxDepth: 2.25,", snippet)
+        self.assertIn("parallaxDepth: 1.55,", snippet)
+        self.assertIn("foilWeight: 0.86,", snippet)
+
+        spec["cards"][11]["typographyTheme"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "typographyTheme"):
+            layers.validate_spec(spec, set())
+        spec["cards"][11]["typographyTheme"] = "editorial-light"
+        spec["cards"][11]["parallaxDepth"] = 9.0
+        with self.assertRaisesRegex(ValueError, "parallaxDepth"):
+            layers.validate_spec(spec, set())
+
 
 if __name__ == "__main__":
     unittest.main()

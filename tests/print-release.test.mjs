@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createHash } from 'node:crypto'
-import { assertReadyToMerge, cardIdUnion, combine } from '../scripts/publish-prints.mjs'
+import { assertReadyToMerge, cardIdUnion, combine, parseUpgradeSlots } from '../scripts/publish-prints.mjs'
 import { subjects, spec } from '../scripts/plan-prints.mjs'
 import worker from '../scripts/print-sync-worker.mjs'
 
@@ -196,4 +196,74 @@ test('incremental slot merge preserves old paths, refuses whole-pack re-versioni
       expectedManifestDigest: digest,
     }),
   )
+})
+
+test('allowReversionSlots permits only listed packId:slot upgrades and rejects unlisted slots', () => {
+  const subject = subjects.find((c) => c.id === 'nami')
+  const makeRows = (cards, ver) =>
+    cards.map((c) => {
+      const row = {
+        ...c,
+        packId: 'nami',
+        closeupCrop: { cx: 0.5, cy: 0.2, span: 0.38 },
+        coverage: { hero: 0.21 },
+      }
+      for (const plate of ['full', 'far', 'mid', 'near', 'fore', 'lineart', 'text']) {
+        row[plate + 'Src'] = '/assets/v3-shadowbox/nami/card_' + row.slot + '_' + ver + '_' + plate + '.webp'
+      }
+      return row
+    })
+  const allCards = spec(subject).cards
+  const previous = {
+    nami: [...makeRows(allCards.slice(0, 13), 'r12b'), ...makeRows(allCards.slice(13), 'r13a')],
+    yor: ['Y'],
+    miyabi: ['M'],
+  }
+
+  const slot18Card = allCards.find((c) => c.slot === '18')
+  const slot17Card = allCards.find((c) => c.slot === '17')
+  const upgraded18 = makeRows([slot18Card], 'r14a')
+  const upgraded17And18 = makeRows([slot17Card, slot18Card], 'r14a')
+
+  // Without allowReversionSlots, upgrading slot 18 is refused
+  assert.throws(
+    () => combine(previous, { nami: upgraded18 }, 'r14a'),
+    /Refusing to re-version preserved slot nami\/18/,
+  )
+
+  // With allowReversionSlots listing ONLY nami:18, slot 18 upgrades cleanly while all other slots remain intact
+  const upgraded = combine(previous, { nami: upgraded18 }, 'r14a', {
+    allowReversionSlots: new Set(['nami:18']),
+  })
+  assert.equal(upgraded.nami.length, 18)
+  assert.deepEqual(upgraded.nami.slice(0, 17), previous.nami.slice(0, 17))
+  assert.deepEqual(upgraded.nami[17], upgraded18[0])
+
+  // Unlisted slot 17 is still rejected even when nami:18 is listed
+  assert.throws(
+    () =>
+      combine(previous, { nami: upgraded17And18 }, 'r14a', {
+        allowReversionSlots: new Set(['nami:18']),
+      }),
+    /Refusing to re-version preserved slot nami\/17/,
+  )
+
+  // Same-version mutation is still rejected even if listed in allowReversionSlots
+  assert.throws(
+    () =>
+      combine(upgraded, { nami: [{ ...upgraded18[0], faceDetected: true }] }, 'r14a', {
+        allowReversionSlots: new Set(['nami:18']),
+      }),
+    /Use a new immutable version for nami\/18/,
+  )
+
+  // Env parser handles valid comma-separated lists, empty values, and rejects malformed tokens
+  assert.equal(parseUpgradeSlots(''), null)
+  assert.equal(parseUpgradeSlots(undefined), null)
+  assert.deepEqual(
+    parseUpgradeSlots('gi-yae-miko:18, yor:101 , nami:07'),
+    new Set(['gi-yae-miko:18', 'yor:101', 'nami:07']),
+  )
+  assert.throws(() => parseUpgradeSlots('gi-yae-miko'), /Invalid SHADOWBOX_UPGRADE_SLOTS entry/)
+  assert.throws(() => parseUpgradeSlots('gi-yae-miko:00'), /Invalid SHADOWBOX_UPGRADE_SLOTS entry/)
 })
