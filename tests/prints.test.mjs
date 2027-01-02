@@ -28,14 +28,18 @@ test('female roster has stable subjects, twelve distinct prints and no duplicate
     words = new Set(),
     titles = new Set(),
     english = new Set()
+  const posterPackIds = new Set([
+    'gi-yelan', 'gi-lauma', 'gi-raiden-shogun', 'yor', 'nami', 'gi-yae-miko',
+    'gi-mavuika', 'gi-clorinde', 'evelyn', 'janedoe', 'zhuyuan', 'zzz-yanagi',
+  ])
   for (const subject of subjects) {
     assert.equal(subject.category, 'adult')
     const cards = designs(subject)
     const size =
       subject.id === 'yor'
-        ? 100
+        ? 101
         : edition.includes(subject)
-          ? 18
+          ? (posterPackIds.has(subject.id) ? 19 : 18)
           : 12
     assert.equal(cards.length, size, subject.id)
     assert.equal(new Set(cards.map((card) => card.titleCn)).size, size)
@@ -53,7 +57,7 @@ test('female roster has stable subjects, twelve distinct prints and no duplicate
     }
   }
   const totalDesigns = subjects.reduce((sum, s) => sum + designs(s).length, 0)
-  assert.equal(totalDesigns, subjects.length * styles.length + 32 + 206)
+  assert.equal(totalDesigns, subjects.length * styles.length + 32 + 206 + 12)
   assert.equal(codes.size, totalDesigns)
   assert.equal(words.size, totalDesigns)
   assert.equal(titles.size, totalDesigns)
@@ -126,7 +130,7 @@ test('the cutoff keeps unstarted subjects out, preserves slot IDs and classifies
   assert.equal(edition.length, 26)
   assert.equal(edition.filter((c) => c.collection === '原神').length, 15)
   const cards = edition.flatMap((c) => spec(c).cards)
-  assert.equal(cards.length, 539)
+  assert.equal(cards.length, 551)
   assert.equal(cards.filter((c) => c.slot === '13').length, 26)
   for (const c of edition) {
     const pack = spec(c).cards
@@ -136,10 +140,10 @@ test('the cutoff keeps unstarted subjects out, preserves slot IDs and classifies
     assert.match(prompt(c, '13'), /two-piece string bikini/i)
     assert.equal(findDesign(c, '13').category, 'swim')
     if (c.id === 'yor') {
-      assert.equal(pack.length, 100)
+      assert.equal(pack.length, 101)
       assert.deepEqual(swimSlots, ['13', '40', '41', '42', '43', '44'])
-      assert.equal(pack.at(-1)?.slot, '100')
-      assert.equal(pack.at(-1)?.code, 'YC-100-EX')
+      assert.equal(pack.at(-1)?.slot, '101')
+      assert.equal(pack.at(-1)?.code, 'YC-101-EX')
     } else {
       assert.deepEqual(swimSlots, ['13', '14', '15', '16', '17', '18'])
     }

@@ -4239,7 +4239,10 @@
         ]
       ]
     ],
-    "replaceFore": true
+    "replaceFore": true,
+    "edgeSpread": {
+      "bottom": 0.15
+    }
   },
   "10": {
     "closeupCrop": {

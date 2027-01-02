@@ -79,6 +79,12 @@ test('new character and swimsuit links work across gallery, pack opening and cra
   assert.equal(visit('/?pack=gi-chasca&view=pack').page, 'pack');
   assert.equal(visit('/?pack=zzz-rina&view=library').page, 'library');
   assert.equal(visit('/?pack=swim&view=pack').page, 'pack');
+  assert.equal(visit('/?pack=poster&view=pack').page, 'pack');
+  assert.equal(visit('/?pack=editorial').pack, 'poster');
+  const posterYelan = visit('/?pack=poster&role=gi-yelan&card=19');
+  assert.equal(catalog.poster.cards[posterYelan.index].id, 'gi-yelan-v3-19');
+  const posterYor = visit('/?pack=poster&card=yor:101');
+  assert.equal(catalog.poster.cards[posterYor.index].code, 'YC-101-EX');
   assert.equal(visit('/?pack=belle').pack, 'celestial');
   assert.equal(visit('/?pack=shizuka').pack, 'celestial');
   assert.equal(visit('/?pack=doraemon').pack, 'celestial');

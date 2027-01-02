@@ -59,6 +59,19 @@ const PACK_META_BY_ID: Record<ParallaxPackId, PackCatalogMeta> = {
     collection: e.collection,
     keywords: [e.collection === '原神' ? 'genshin impact' : 'zzz zenless zone zero', ...e.media],
   }])) as Record<PrintPackId, PackCatalogMeta>,
+  poster: {
+    dropOrder: 170,
+    editionCode: 'P14',
+    releasedAt: '2027-01-02',
+    subjectCn: '刊物海报',
+    subjectEn: 'Editorial Poster',
+    collection: '主题合集',
+    keywords: [
+      '海报', '刊物', '刊物海报', '特典', '标本', '星轨', '频率',
+      'poster', 'editorial', 'monograph', 'herbarium', 'celestial', 'botanical', 'frequency',
+    ],
+    isLatestDrop: true,
+  },
   swim: {
     dropOrder: 160,
     editionCode: 'S13',
@@ -67,7 +80,6 @@ const PACK_META_BY_ID: Record<ParallaxPackId, PackCatalogMeta> = {
     subjectEn: 'Summer Collection',
     collection: '主题合集',
     keywords: ['泳衣', '比基尼', '海边', 'bikini', 'swimsuit'],
-    isLatestDrop: true,
   },
   celestial: {
     dropOrder: 114,

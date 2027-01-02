@@ -1262,6 +1262,26 @@
         "sha256": "abbe0763830ea698befad57d82245d5fcab05d7b35fa063bbf8c75ea49bdf18b",
         "promptSha256": "ac9e6c80e8d5aca84d59d9410c11ab8679701f11352e813f70838169afd7e9ef"
       }
+    },
+    "101": {
+      "titleCn": "绯棘标本",
+      "titleEn": "Crimson Herbarium",
+      "medium": "Editorial crimson herbarium poster, carmine airbrush & gold ink",
+      "category": "poster",
+      "styleIndex": 11,
+      "foilFinish": "chase-engraved",
+      "fxProfile": "blossom-parade",
+      "accentSecondary": "#f29cb0",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_botanical.png",
+        "issueStamp": "SPECIMEN NO. 004",
+        "png": "assets-local/edition12-raw/yor/V3-101.png",
+        "prompt": "production/prompts/yor/101.txt",
+        "sha256": "b4faa3e4d2533dc2883fc2fb00d363b6aebd7a8a67e84386f625a0776ee04fc2",
+        "promptSha256": "67d5be8e349e9f260826c4f38df7348971dcd839501988d0d2493afaffbfc1f3"
+      }
     }
   },
   "nami": {
@@ -1344,6 +1364,26 @@
         "prompt": "assets-local/dot-originals/2026-12-26/swim-v2/nami/prompts/18.txt",
         "sha256": "afbc305fe892205f842caba23cf5002de0c62bb4371356dbbea50b613c18d229",
         "promptSha256": "6100aa082b742894c4afa089c07d15515ad8388a4881ad64f25c0e375e35154e"
+      }
+    },
+    "19": {
+      "titleCn": "潮汐海图",
+      "titleEn": "Pelagic Atlas",
+      "medium": "Editorial pelagic chart poster, tangerine-cerulean airbrush bars",
+      "category": "poster",
+      "styleIndex": 0,
+      "foilFinish": "enamel",
+      "fxProfile": "sky-motes",
+      "accentSecondary": "#3ba9dc",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_celestial.png",
+        "issueStamp": "CHART NO. 005",
+        "png": "assets-local/edition12-raw/nami/V3-19.png",
+        "prompt": "production/prompts/nami/19.txt",
+        "sha256": "018fb25dde894a0e88de89b414f1b0f5a12756234f744170d28e24f30a29d798",
+        "promptSha256": "70065f66fdd2d60f2be6b4b7f0972941c6cab1eb669c2012ecba3902a197bdd8"
       }
     }
   },
@@ -1511,6 +1551,26 @@
         "sha256": "b855547d02e0eac71bb2d2a761dcfa6713eb5e675fe5ba6a89cddbdd8dba9145",
         "promptSha256": "006cb836899f27523053dc689e82f7f10bcd7bca2cc4f63d2af704ecfee5403a"
       }
+    },
+    "19": {
+      "titleCn": "晴空测绘",
+      "titleEn": "Horizon Telemetry",
+      "medium": "Editorial horizon telemetry poster, ice-blue & vermilion survey plate",
+      "category": "poster",
+      "styleIndex": 10,
+      "foilFinish": "prism",
+      "fxProfile": "sky-motes",
+      "accentSecondary": "#f06e4d",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_celestial.png",
+        "issueStamp": "SURVEY NO. 011",
+        "png": "assets-local/edition12-raw/zhuyuan/V3-19.png",
+        "prompt": "production/prompts/zhuyuan/19.txt",
+        "sha256": "58dd99ad880d025a941e1c2a2cf0dd4bed58a54ffbc7af06307edf832b15fac2",
+        "promptSha256": "ef5ccabea543560b73086025f3dc6f7bc765052a18ba08803e41413146ae65fe"
+      }
     }
   },
   "evelyn": {
@@ -1594,6 +1654,26 @@
         "sha256": "8aa3b4327b2f47a1db13bd99b477f9d072a9259197b21e15c5e3cbb5150fdcb3",
         "promptSha256": "b8b3c341397e250479ea82eaca1dcb7ddfef24e8761413b562b51940908b3bf7"
       }
+    },
+    "19": {
+      "titleCn": "夜曲总谱",
+      "titleEn": "Nocturne Score",
+      "medium": "Editorial nocturne score poster, champagne-rose acoustic plate",
+      "category": "poster",
+      "styleIndex": 1,
+      "foilFinish": "qcsr",
+      "fxProfile": "star-prism",
+      "accentSecondary": "#e8cfa6",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_frequency.png",
+        "issueStamp": "FREQUENCY NO. 009",
+        "png": "assets-local/edition12-raw/evelyn/V3-19.png",
+        "prompt": "production/prompts/evelyn/19.txt",
+        "sha256": "6153255bb9308a562020d258555c28515b4d3f2ac7dd43961361310ca5456034",
+        "promptSha256": "53feb5382018e4893867b220c920962bd709a026507320e278b4dd7e20670303"
+      }
     }
   },
   "janedoe": {
@@ -1676,6 +1756,26 @@
         "prompt": "assets-local/dot-originals/2026-12-26/swim-v2/janedoe/prompts/18.txt",
         "sha256": "ef17a288e72397b1c9b03456f9615e7b282e07f453b8d4457d4e01206ae9cd31",
         "promptSha256": "928b5a561337ece6cd962b0af792863d4082f7b47bf2b86cac94646b823ed308"
+      }
+    },
+    "19": {
+      "titleCn": "暗语密录",
+      "titleEn": "Velvet Cipher",
+      "medium": "Editorial velvet cipher dossier, crimson-graphite technical print",
+      "category": "poster",
+      "styleIndex": 2,
+      "foilFinish": "chase-engraved",
+      "fxProfile": "vault-sparks",
+      "accentSecondary": "#d44c63",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_frequency.png",
+        "issueStamp": "DOSSIER NO. 010",
+        "png": "assets-local/edition12-raw/janedoe/V3-19.png",
+        "prompt": "production/prompts/janedoe/19.txt",
+        "sha256": "6b4b000e98a58e7365426759567bd5f983aad08c3208dd3f4ea8ac093a2405a8",
+        "promptSha256": "8ecb8ce3f2c8864834ce500e1157325e53f000be896e16591f59f0f33995e205"
       }
     }
   },
@@ -1925,6 +2025,26 @@
         "prompt": "assets-local/dot-originals/2026-12-26/swim-v2/zzz-yanagi/prompts/18.txt",
         "sha256": "ae39a33b439c840b9b45127b87ffeceade3ec38938caa737532eb425643bccc8",
         "promptSha256": "c2aed49c460b30c7f8b42500a068f5b7871b6e90ac52d5929b7f9d2a0f41e601"
+      }
+    },
+    "19": {
+      "titleCn": "翠茗时录",
+      "titleEn": "Tea & Pendulum",
+      "medium": "Editorial tea-and-pendulum folio, celadon-pine botanical lithograph",
+      "category": "poster",
+      "styleIndex": 4,
+      "foilFinish": "brushed-gold",
+      "fxProfile": "glass-clock",
+      "accentSecondary": "#4ea898",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_botanical.png",
+        "issueStamp": "SPECIMEN NO. 012",
+        "png": "assets-local/edition12-raw/zzz-yanagi/V3-19.png",
+        "prompt": "production/prompts/zzz-yanagi/19.txt",
+        "sha256": "75076ecf0e9a4af90895381f70f9b9615f97dcdff599c0c732675ca87205648d",
+        "promptSha256": "d26e85cef88cf9a37f4d9d612260496171444b990a843d5cc4b1e2ffd2fd52c0"
       }
     }
   },
@@ -2590,6 +2710,26 @@
         "sha256": "27ba2701a76b2cd9ad0b84c9a7c4994b5014f07260e129b5c27b1713390f7be2",
         "promptSha256": "13780f69f680e779cb5a75a11a7fbf92f3ae2c0b32144a766a9d3dd5f11c1eb7"
       }
+    },
+    "19": {
+      "titleCn": "植物档案",
+      "titleEn": "Botanical Archive",
+      "medium": "Editorial botanical herbarium plate, sage airbrush & gilt ink",
+      "category": "poster",
+      "styleIndex": 6,
+      "foilFinish": "etch",
+      "fxProfile": "blossom-parade",
+      "accentSecondary": "#84b68c",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_botanical.png",
+        "issueStamp": "SPECIMEN NO. 002",
+        "png": "assets-local/edition12-raw/gi-lauma/V3-19.png",
+        "prompt": "production/prompts/gi-lauma/19.txt",
+        "sha256": "b1fe6b841d7887d6c26263c9602ddf2c998fca418a078d96cbcad4c1d5f9f839",
+        "promptSha256": "8c43e909e72b5b4b0ff68374bc4e697fdaaebcb7b6a8379d16e453118b0c149d"
+      }
     }
   },
   "gi-mavuika": {
@@ -2672,6 +2812,26 @@
         "prompt": "assets-local/dot-originals/2026-12-26/swim-v2/gi-mavuika/prompts/18.txt",
         "sha256": "784066e337ae5d4653e26642753cf16c045d768024233a21e2ceb22dd40f884b",
         "promptSha256": "20fb8881fddc071e22915ed0d59192e55cadbf40b5149c3e4ce2decf40a8dd47"
+      }
+    },
+    "19": {
+      "titleCn": "烈阳子午",
+      "titleEn": "Solar Meridian",
+      "medium": "Editorial solar meridian poster, amber-obsidian heliograph print",
+      "category": "poster",
+      "styleIndex": 4,
+      "foilFinish": "brushed-gold",
+      "fxProfile": "golden-foil",
+      "accentSecondary": "#f5c556",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_celestial.png",
+        "issueStamp": "OBSERVATION NO. 007",
+        "png": "assets-local/edition12-raw/gi-mavuika/V3-19.png",
+        "prompt": "production/prompts/gi-mavuika/19.txt",
+        "sha256": "e91b96182f9218101f0c0fcf489c8a51760da8361ac86f4a090878e9037752be",
+        "promptSha256": "19725aaa72b2699a316ba5fff5440e509eb41aaaa977da5dfccd1eafa9b522fb"
       }
     }
   },
@@ -2922,6 +3082,26 @@
         "sha256": "8f6d32a311398bf5ee0fbb856f4dec6739925e0f2c6bdcc4525e7a9e86ca9e33",
         "promptSha256": "217aec5191bc48521ee9454e1df071f3825faaed876aed1b43273b7bff28e386"
       }
+    },
+    "19": {
+      "titleCn": "暮影时计",
+      "titleEn": "Chronicle of Dusk",
+      "medium": "Editorial horology chronicle print, lilac-navy technical ink",
+      "category": "poster",
+      "styleIndex": 4,
+      "foilFinish": "etch",
+      "fxProfile": "glass-clock",
+      "accentSecondary": "#b4a7e8",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_frequency.png",
+        "issueStamp": "CHRONO NO. 008",
+        "png": "assets-local/edition12-raw/gi-clorinde/V3-19.png",
+        "prompt": "production/prompts/gi-clorinde/19.txt",
+        "sha256": "f0f55d533396dcde558065a5b6afba5da78637c4a0b3a4564f5e58106b0203bc",
+        "promptSha256": "698566a1ee48d6e90d92e75047e37171c24f41c26e1d4bc2254b4bb27b6df0b1"
+      }
     }
   },
   "gi-dehya": {
@@ -3088,6 +3268,26 @@
         "sha256": "4585bb1c1e1651fa92aea84622f65bf59544d295778c647a150520069141b6e4",
         "promptSha256": "402abd4a63efb35096b7930f857556228072be3f1c2571c1753516cb3d1ef52a"
       }
+    },
+    "19": {
+      "titleCn": "星轨手记",
+      "titleEn": "Celestial Diary",
+      "medium": "Editorial astronomical poster, silverpoint & cyan airbrush bars",
+      "category": "poster",
+      "styleIndex": 8,
+      "foilFinish": "starlight",
+      "fxProfile": "star-prism",
+      "accentSecondary": "#5cd6f5",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_celestial.png",
+        "issueStamp": "OBSERVATION NO. 001",
+        "png": "assets-local/edition12-raw/gi-yelan/V3-19.png",
+        "prompt": "production/prompts/gi-yelan/19.txt",
+        "sha256": "a934cf5b73fffde478d527fb104957ce53dc8c3d3cece469486fd317ce7cab71",
+        "promptSha256": "6e410e7e6e88af49fe36db9f242bb744abccf3269c991966e4647046cfa9e19f"
+      }
     }
   },
   "gi-yae-miko": {
@@ -3171,6 +3371,26 @@
         "sha256": "804d0adac5e054514f83213aec142577b23811b1e97760b726e5fe4b3547a9d9",
         "promptSha256": "a5eeec8101f649b0f7ac936f68c8ab9d84d26ee8450ee1d64574fed4aaa94ef9"
       }
+    },
+    "19": {
+      "titleCn": "绯樱志异",
+      "titleEn": "Sakura Monograph",
+      "medium": "Editorial shrine monograph plate, sakura-vermilion rice-paper print",
+      "category": "poster",
+      "styleIndex": 9,
+      "foilFinish": "sparkle",
+      "fxProfile": "blossom-parade",
+      "accentSecondary": "#e85d52",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_botanical.png",
+        "issueStamp": "ARCHIVE NO. 006",
+        "png": "assets-local/edition12-raw/gi-yae-miko/V3-19.png",
+        "prompt": "production/prompts/gi-yae-miko/19.txt",
+        "sha256": "ba1728aae34e69474029ff612db68fc615397a857b35e3aaec1dd90dd2e652b1",
+        "promptSha256": "fc82796e1ca2d3176b4c5253f7df201835ee7741575e3e7fd359a2021818ecd6"
+      }
     }
   },
   "gi-raiden-shogun": {
@@ -3253,6 +3473,26 @@
         "prompt": "assets-local/dot-originals/2026-12-26/swim-v2/gi-raiden-shogun/prompts/18.txt",
         "sha256": "f4b45f39272e8a36d0b49e55e85075e3ca3546e59c73fc6b730214365fbb669e",
         "promptSha256": "50db03574c0b585e08d7e31a13abd28be24aff2777cfcd18bb9aa427dfe16942"
+      }
+    },
+    "19": {
+      "titleCn": "静默频率",
+      "titleEn": "Silent Frequency",
+      "medium": "Editorial acoustic monograph print, violet-indigo wave airbrush",
+      "category": "poster",
+      "styleIndex": 10,
+      "foilFinish": "prism",
+      "fxProfile": "neon-sweep",
+      "accentSecondary": "#b8a8ff",
+      "provenance": {
+        "generator": "google-flow-nano-banana-3-2k",
+        "authorizedRef": "https://organized-spoonbill-60e.notion.site/POSTER-4484ca7bb82e807bad39c78b62110583",
+        "notionRef": "ref_frequency.png",
+        "issueStamp": "FREQUENCY NO. 003",
+        "png": "assets-local/edition12-raw/gi-raiden-shogun/V3-19.png",
+        "prompt": "production/prompts/gi-raiden-shogun/19.txt",
+        "sha256": "c2cb47b8e702dca04dddc0e818bcadd2ac1c8e16433281d51caa85c4859aa0d2",
+        "promptSha256": "e9f57dcd676582112f6db58fe5bb02aca36a1313d70da9b4c5bf3df91e0b63ee"
       }
     }
   },

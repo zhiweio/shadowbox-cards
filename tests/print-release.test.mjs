@@ -120,9 +120,9 @@ test('incremental slot merge preserves old paths, refuses whole-pack re-versioni
   const deltaR13a = makeRows(allCards.slice(13), 'r13a')
   const previous = { nami: prevR12b, yor: ['Y'], miyabi: ['M'], belle: ['B'], shizuka: [{ slot: '01' }], other: ['O'] }
 
-  // Incremental merge: preserve r12b slots 01..13 byte-for-byte while adding r13a slots 14..18
+  // Incremental merge: preserve r12b slots 01..13 byte-for-byte while adding r13a slots 14..19
   const incMerged = combine(previous, { nami: deltaR13a }, 'r13a')
-  assert.equal(incMerged.nami.length, 18)
+  assert.equal(incMerged.nami.length, allCards.length)
   assert.equal(previous.nami.length, 13)
   assert.deepEqual(incMerged.nami.slice(0, 13), prevR12b)
   assert.deepEqual(incMerged.nami.slice(13), deltaR13a)
@@ -235,9 +235,10 @@ test('allowReversionSlots permits only listed packId:slot upgrades and rejects u
   const upgraded = combine(previous, { nami: upgraded18 }, 'r14a', {
     allowReversionSlots: new Set(['nami:18']),
   })
-  assert.equal(upgraded.nami.length, 18)
+  assert.equal(upgraded.nami.length, allCards.length)
   assert.deepEqual(upgraded.nami.slice(0, 17), previous.nami.slice(0, 17))
   assert.deepEqual(upgraded.nami[17], upgraded18[0])
+  assert.deepEqual(upgraded.nami.slice(18), previous.nami.slice(18))
 
   // Unlisted slot 17 is still rejected even when nami:18 is listed
   assert.throws(

@@ -4790,7 +4790,8 @@
     "replaceFore": true,
     "edgeSpread": {
       "left": 0.104,
-      "right": 0.066
+      "right": 0.066,
+      "top": 0.12
     },
     "heroExclude": [
       [

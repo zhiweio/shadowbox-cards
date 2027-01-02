@@ -6,7 +6,7 @@
       "en": "Nami",
       "collection": "海贼王",
       "prefix": "NM",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -25,7 +25,8 @@
         "r13a",
         "r13a",
         "r13a",
-        "r13a"
+        "r13a",
+        "r14a"
       ],
       "slots": [
         "01",
@@ -45,7 +46,8 @@
         "15",
         "16",
         "17",
-        "18"
+        "18",
+        "19"
       ],
       "categories": [
         "base",
@@ -65,7 +67,8 @@
         "swim",
         "swim",
         "swim",
-        "swim"
+        "swim",
+        "poster"
       ],
       "titles": [
         "橘风初航",
@@ -85,7 +88,8 @@
         "娜美·泳装新编 15",
         "娜美·泳装新编 16",
         "娜美·泳装新编 17",
-        "娜美·泳装新编 18"
+        "娜美·泳装新编 18",
+        "潮汐海图"
       ],
       "titlesEn": [
         "CITRUS HORIZON",
@@ -105,7 +109,8 @@
         "coastal ice-colored quarry with an oversized jade glass buoy torn away from the rope",
         "pools after a reef storm near a citrus packing shed",
         "split-level inlet with rotating orange shade discs",
-        "abandoned signal beach composed like a naval map"
+        "abandoned signal beach composed like a naval map",
+        "Pelagic Atlas"
       ],
       "media": [
         "透光水彩",
@@ -125,7 +130,8 @@
         "chalky opacity of thick gouache with refined facial charcoal",
         "lacquer illustration with variegated gloss microstrokes",
         "expressive hand-drawn colored pencil with etched gouache material edges",
-        "dark indigo cyanotype and pearl silverpoint with textile-grain detail"
+        "dark indigo cyanotype and pearl silverpoint with textile-grain detail",
+        "Editorial pelagic chart poster, tangerine-cerulean airbrush bars"
       ],
       "rarities": [
         "SR",
@@ -145,6 +151,7 @@
         "CHASE",
         "CHASE",
         "CHASE",
+        "CHASE",
         "CHASE"
       ]
     },
@@ -154,7 +161,7 @@
       "en": "Yor Forger",
       "collection": "间谍过家家",
       "prefix": "YC",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -255,7 +262,8 @@
         "r13a",
         "r13a",
         "r13a",
-        "r13a"
+        "r13a",
+        "r14a"
       ],
       "slots": [
         "01",
@@ -357,7 +365,8 @@
         "97",
         "98",
         "99",
-        "100"
+        "100",
+        "101"
       ],
       "categories": [
         "base",
@@ -459,7 +468,8 @@
         "editorial",
         "editorial",
         "editorial",
-        "editorial"
+        "editorial",
+        "poster"
       ],
       "titles": [
         "荆棘晨雨",
@@ -561,7 +571,8 @@
         "霓虹石榴裙",
         "群星裁缝",
         "红窗画幅",
-        "终刻荆棘"
+        "终刻荆棘",
+        "绯棘标本"
       ],
       "titlesEn": [
         "RAIN ON ROSES",
@@ -663,7 +674,8 @@
         "Pomegranate After Neon",
         "The Night Sky Tailor",
         "A Panel of Red Light",
-        "The Thorn at Last Light"
+        "The Thorn at Last Light",
+        "Crimson Herbarium"
       ],
       "media": [
         "透光水彩",
@@ -765,7 +777,8 @@
         "hard block oil glaze, sharp neon color accents",
         "Japanese jewel-pigment collector print with thin gold ink",
         "refined 1990s animation paint with fine soft grain",
-        "oil-and-gold fantasy TCG with layered cinnabar ink and obsidian varnish"
+        "oil-and-gold fantasy TCG with layered cinnabar ink and obsidian varnish",
+        "Editorial crimson herbarium poster, carmine airbrush & gold ink"
       ],
       "rarities": [
         "SR",
@@ -867,6 +880,7 @@
         "CHASE",
         "SR",
         "SSR",
+        "CHASE",
         "CHASE"
       ]
     },
@@ -1024,7 +1038,7 @@
       "en": "Zhu Yuan",
       "collection": "绝区零",
       "prefix": "ZY",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -1038,12 +1052,13 @@
         "r12b",
         "r12b",
         "r12b",
-        "r12b",
+        "r14a",
         "r13a",
         "r13a",
         "r13a",
         "r13a",
-        "r13a"
+        "r13a",
+        "r14a"
       ],
       "slots": [
         "01",
@@ -1063,7 +1078,8 @@
         "15",
         "16",
         "17",
-        "18"
+        "18",
+        "19"
       ],
       "categories": [
         "base",
@@ -1083,7 +1099,8 @@
         "swim",
         "swim",
         "swim",
-        "swim"
+        "swim",
+        "poster"
       ],
       "titles": [
         "晨岗初晴",
@@ -1103,7 +1120,8 @@
         "朱鸢·泳装新编 15",
         "朱鸢·泳装新编 16",
         "朱鸢·泳装新编 17",
-        "朱鸢·泳装新编 18"
+        "朱鸢·泳装新编 18",
+        "晴空测绘"
       ],
       "titlesEn": [
         "Clear Skies on Duty",
@@ -1123,7 +1141,8 @@
         "air-fan surf simulators at a black beach",
         "chrome summer rescue shed on sea ice",
         "bright racquet courts above azure canals",
-        "retro diving pavilion with split staircases and graphic white stripes"
+        "retro diving pavilion with split staircases and graphic white stripes",
+        "Horizon Telemetry"
       ],
       "media": [
         "透光水彩",
@@ -1143,7 +1162,8 @@
         "Vogue-era pochoir fashion illustration with luxe matte pigment and directional shadows",
         "technical felt pen fashion illustration and shaded crayon fitted-panel study",
         "new-wave art-deco fashion plate, velvety rich dark contrasts, very clean warm whites",
-        "bold pop-zine CMYK and ink black anime linework, no text at all"
+        "bold pop-zine CMYK and ink black anime linework, no text at all",
+        "Editorial horizon telemetry poster, ice-blue & vermilion survey plate"
       ],
       "rarities": [
         "SR",
@@ -1163,6 +1183,7 @@
         "CHASE",
         "CHASE",
         "CHASE",
+        "CHASE",
         "CHASE"
       ]
     },
@@ -1172,7 +1193,7 @@
       "en": "Evelyn Chevalier",
       "collection": "绝区零",
       "prefix": "EV",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -1191,7 +1212,8 @@
         "r13a",
         "r13a",
         "r13a",
-        "r13a"
+        "r13a",
+        "r14a"
       ],
       "slots": [
         "01",
@@ -1211,7 +1233,8 @@
         "15",
         "16",
         "17",
-        "18"
+        "18",
+        "19"
       ],
       "categories": [
         "base",
@@ -1231,7 +1254,8 @@
         "swim",
         "swim",
         "swim",
-        "swim"
+        "swim",
+        "poster"
       ],
       "titles": [
         "琴盒盲点",
@@ -1251,7 +1275,8 @@
         "伊芙琳·泳装新编 15",
         "伊芙琳·泳装新编 16",
         "伊芙琳·泳装新编 17",
-        "伊芙琳·泳装新编 18"
+        "伊芙琳·泳装新编 18",
+        "夜曲总谱"
       ],
       "titlesEn": [
         "A Switched Case",
@@ -1271,7 +1296,8 @@
         "a former ferry stage's exterior rehearsal ramp",
         "an aquarium roof with transparent ribbed roofing in violet rain-free dusk",
         "an empty ocean theatre with one convex overhead red sail",
-        "a phosphorescent flower wall at a staggered fashion runway"
+        "a phosphorescent flower wall at a staggered fashion runway",
+        "Nocturne Score"
       ],
       "media": [
         "暗房银盐",
@@ -1291,7 +1317,8 @@
         "new-wave art-deco fashion plate, velvety rich dark contrasts, very clean warm whites",
         "bold pop-zine CMYK and ink black anime linework, no text at all",
         "Japanese gemstone SAR mineral illustration with hard-edged glow",
-        "murano glass-inspired ink-and-dye art, clarity where the light touches fabric"
+        "murano glass-inspired ink-and-dye art, clarity where the light touches fabric",
+        "Editorial nocturne score poster, champagne-rose acoustic plate"
       ],
       "rarities": [
         "SR",
@@ -1311,6 +1338,7 @@
         "CHASE",
         "CHASE",
         "CHASE",
+        "CHASE",
         "CHASE"
       ]
     },
@@ -1320,7 +1348,7 @@
       "en": "Jane Doe",
       "collection": "绝区零",
       "prefix": "JD",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -1339,7 +1367,8 @@
         "r13a",
         "r13a",
         "r13a",
-        "r13a"
+        "r13a",
+        "r14a"
       ],
       "slots": [
         "01",
@@ -1359,7 +1388,8 @@
         "15",
         "16",
         "17",
-        "18"
+        "18",
+        "19"
       ],
       "categories": [
         "base",
@@ -1379,7 +1409,8 @@
         "swim",
         "swim",
         "swim",
-        "swim"
+        "swim",
+        "poster"
       ],
       "titles": [
         "百面留针",
@@ -1399,7 +1430,8 @@
         "简·杜·泳装新编 15",
         "简·杜·泳装新编 16",
         "简·杜·泳装新编 17",
-        "简·杜·泳装新编 18"
+        "简·杜·泳装新编 18",
+        "暗语密录"
       ],
       "titlesEn": [
         "A Borrowed Silhouette",
@@ -1419,7 +1451,8 @@
         "rainy-blue freight yard beside a dry pool crane",
         "empty net-float museum after last entry",
         "rust-orange seawall arranged in geometric terraces",
-        "scalloped water-threshold subway platform"
+        "scalloped water-threshold subway platform",
+        "Velvet Cipher"
       ],
       "media": [
         "墨色时装画",
@@ -1439,7 +1472,8 @@
         "high-detail anime celluloid cutouts with clean pastel and thick colored shadow",
         "old style half-toned chromolithography, only four separated color plates",
         "cel-shaded painted art with precisely reflected color and brushy details at focus",
-        "chalky opacity of thick gouache with refined facial charcoal"
+        "chalky opacity of thick gouache with refined facial charcoal",
+        "Editorial velvet cipher dossier, crimson-graphite technical print"
       ],
       "rarities": [
         "SR",
@@ -1453,6 +1487,7 @@
         "CHASE",
         "SR",
         "SSR",
+        "CHASE",
         "CHASE",
         "CHASE",
         "CHASE",
@@ -1764,7 +1799,7 @@
       "en": "Tsukishiro Yanagi",
       "collection": "绝区零",
       "prefix": "Z0C2B",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -1783,7 +1818,8 @@
         "r13a",
         "r13a",
         "r13a",
-        "r13a"
+        "r13a",
+        "r14a"
       ],
       "slots": [
         "01",
@@ -1803,7 +1839,8 @@
         "15",
         "16",
         "17",
-        "18"
+        "18",
+        "19"
       ],
       "categories": [
         "base",
@@ -1823,7 +1860,8 @@
         "swim",
         "swim",
         "swim",
-        "swim"
+        "swim",
+        "poster"
       ],
       "titles": [
         "朝露入卷",
@@ -1843,7 +1881,8 @@
         "月城柳·泳装新编 15",
         "月城柳·泳装新编 16",
         "月城柳·泳装新编 17",
-        "月城柳·泳装新编 18"
+        "月城柳·泳装新编 18",
+        "翠茗时录"
       ],
       "titlesEn": [
         "Dew on Duty",
@@ -1863,7 +1902,8 @@
         "gleaming pink-blue sandbar at an after-hours ferry switch yard",
         "mineral pink tiles and a bamboo bathing spa under cold light",
         "muted coral wave index lab",
-        "cliff-side abstract origami shade roof over a small surf pool"
+        "cliff-side abstract origami shade roof over a small surf pool",
+        "Tea & Pendulum"
       ],
       "media": [
         "透光水彩",
@@ -1883,7 +1923,8 @@
         "multiple woodblock impressions, pigment bloom in shadows only, printed on rice paper",
         "Vogue-era pochoir fashion illustration with luxe matte pigment and directional shadows",
         "technical felt pen fashion illustration and shaded crayon fitted-panel study",
-        "new-wave art-deco fashion plate, velvety rich dark contrasts, very clean warm whites"
+        "new-wave art-deco fashion plate, velvety rich dark contrasts, very clean warm whites",
+        "Editorial tea-and-pendulum folio, celadon-pine botanical lithograph"
       ],
       "rarities": [
         "SR",
@@ -1897,6 +1938,7 @@
         "CHASE",
         "SR",
         "SSR",
+        "CHASE",
         "CHASE",
         "CHASE",
         "CHASE",
@@ -2053,7 +2095,7 @@
       "en": "Yixuan",
       "collection": "绝区零",
       "prefix": "Z19B3",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -2070,7 +2112,7 @@
         "r12b",
         "r13a",
         "r13a",
-        "r13a",
+        "r14a",
         "r13a",
         "r13a"
       ],
@@ -2497,13 +2539,13 @@
       "en": "Nicole",
       "collection": "原神",
       "prefix": "G25C6",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
         "r12b",
         "r12b",
-        "r12b",
+        "r14a",
         "r12b",
         "r12b",
         "r12b",
@@ -2645,7 +2687,7 @@
       "en": "Zibai",
       "collection": "原神",
       "prefix": "G1763",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -2654,7 +2696,7 @@
         "r12b",
         "r12b",
         "r12b",
-        "r12b",
+        "r14a",
         "r12b",
         "r12b",
         "r12b",
@@ -2934,7 +2976,7 @@
       "en": "Lauma",
       "collection": "原神",
       "prefix": "GACCE",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -2953,7 +2995,8 @@
         "r13a",
         "r13a",
         "r13a",
-        "r13a"
+        "r13a",
+        "r14a"
       ],
       "slots": [
         "01",
@@ -2973,7 +3016,8 @@
         "15",
         "16",
         "17",
-        "18"
+        "18",
+        "19"
       ],
       "categories": [
         "base",
@@ -2993,7 +3037,8 @@
         "swim",
         "swim",
         "swim",
-        "swim"
+        "swim",
+        "poster"
       ],
       "titles": [
         "露中见鹿",
@@ -3013,7 +3058,8 @@
         "菈乌玛·泳装新编 15",
         "菈乌玛·泳装新编 16",
         "菈乌玛·泳装新编 17",
-        "菈乌玛·泳装新编 18"
+        "菈乌玛·泳装新编 18",
+        "植物档案"
       ],
       "titlesEn": [
         "Doe in the Dew",
@@ -3033,7 +3079,8 @@
         "translucent green river roof over sculptural deer shapes away from her",
         "a giant leaf shade at a blue ceramic lap pool",
         "white fir bath with deep-red illumination from wooden floor at dusk",
-        "a still mirrorless stone peninsula beneath moonrise"
+        "a still mirrorless stone peninsula beneath moonrise",
+        "Botanical Archive"
       ],
       "media": [
         "宝石水彩",
@@ -3053,7 +3100,8 @@
         "old style half-toned chromolithography, only four separated color plates",
         "cel-shaded painted art with precisely reflected color and brushy details at focus",
         "chalky opacity of thick gouache with refined facial charcoal",
-        "lacquer illustration with variegated gloss microstrokes"
+        "lacquer illustration with variegated gloss microstrokes",
+        "Editorial botanical herbarium plate, sage airbrush & gilt ink"
       ],
       "rarities": [
         "SR",
@@ -3073,6 +3121,7 @@
         "CHASE",
         "CHASE",
         "CHASE",
+        "CHASE",
         "CHASE"
       ]
     },
@@ -3082,7 +3131,7 @@
       "en": "Mavuika",
       "collection": "原神",
       "prefix": "GE8BC",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -3101,7 +3150,8 @@
         "r13a",
         "r13a",
         "r13a",
-        "r13a"
+        "r13a",
+        "r14a"
       ],
       "slots": [
         "01",
@@ -3121,7 +3171,8 @@
         "15",
         "16",
         "17",
-        "18"
+        "18",
+        "19"
       ],
       "categories": [
         "base",
@@ -3141,7 +3192,8 @@
         "swim",
         "swim",
         "swim",
-        "swim"
+        "swim",
+        "poster"
       ],
       "titles": [
         "轮中日出",
@@ -3161,7 +3213,8 @@
         "玛薇卡·泳装新编 15",
         "玛薇卡·泳装新编 16",
         "玛薇卡·泳装新编 17",
-        "玛薇卡·泳装新编 18"
+        "玛薇卡·泳装新编 18",
+        "烈阳子午"
       ],
       "titlesEn": [
         "A Sun Between Spokes",
@@ -3181,7 +3234,8 @@
         "a midnight black lava jetty cut by two wide hot yellow sun marks",
         "festival surf rig under an oversized bronze fan",
         "empty pit stop pool with ember-orange kinetic tiles",
-        "high orange dunes with an aquamarine oasis"
+        "high orange dunes with an aquamarine oasis",
+        "Solar Meridian"
       ],
       "media": [
         "高速运动海报",
@@ -3201,7 +3255,8 @@
         "lacquer illustration with variegated gloss microstrokes",
         "expressive hand-drawn colored pencil with etched gouache material edges",
         "dark indigo cyanotype and pearl silverpoint with textile-grain detail",
-        "precise brush and razor inking with metallic foil accents on clothing only"
+        "precise brush and razor inking with metallic foil accents on clothing only",
+        "Editorial solar meridian poster, amber-obsidian heliograph print"
       ],
       "rarities": [
         "SR",
@@ -3215,6 +3270,7 @@
         "CHASE",
         "SR",
         "SSR",
+        "CHASE",
         "CHASE",
         "CHASE",
         "CHASE",
@@ -3484,7 +3540,7 @@
       "en": "Clorinde",
       "collection": "原神",
       "prefix": "GCAEA",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -3498,9 +3554,10 @@
         "r12b",
         "r13a",
         "r13a",
+        "r14a",
         "r13a",
         "r13a",
-        "r13a"
+        "r14a"
       ],
       "slots": [
         "01",
@@ -3517,7 +3574,8 @@
         "15",
         "16",
         "17",
-        "18"
+        "18",
+        "19"
       ],
       "categories": [
         "base",
@@ -3534,7 +3592,8 @@
         "swim",
         "swim",
         "swim",
-        "swim"
+        "swim",
+        "poster"
       ],
       "titles": [
         "归鞘无声",
@@ -3551,7 +3610,8 @@
         "克洛琳德·泳装新编 15",
         "克洛琳德·泳装新编 16",
         "克洛琳德·泳装新编 17",
-        "克洛琳德·泳装新编 18"
+        "克洛琳德·泳装新编 18",
+        "暮影时计"
       ],
       "titlesEn": [
         "The Last Spark",
@@ -3568,7 +3628,8 @@
         "brushed metal infinity tank with gunmetal lighting",
         "angular night lounge under light slats with cobalt pools at distance",
         "glass gallery above green-white canals in rain-free darkness",
-        "a semi-open ballroom in cool rainbows by a dry well"
+        "a semi-open ballroom in cool rainbows by a dry well",
+        "Chronicle of Dusk"
       ],
       "media": [
         "银版蚀刻",
@@ -3585,7 +3646,8 @@
         "bold pop-zine CMYK and ink black anime linework, no text at all",
         "Japanese gemstone SAR mineral illustration with hard-edged glow",
         "murano glass-inspired ink-and-dye art, clarity where the light touches fabric",
-        "high-detail anime celluloid cutouts with clean pastel and thick colored shadow"
+        "high-detail anime celluloid cutouts with clean pastel and thick colored shadow",
+        "Editorial horology chronicle print, lilac-navy technical ink"
       ],
       "rarities": [
         "SR",
@@ -3596,6 +3658,7 @@
         "CHASE",
         "SR",
         "SSR",
+        "CHASE",
         "CHASE",
         "CHASE",
         "CHASE",
@@ -3759,7 +3822,7 @@
       "en": "Yelan",
       "collection": "原神",
       "prefix": "G22B7",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -3778,7 +3841,8 @@
         "r13a",
         "r13a",
         "r13a",
-        "r13a"
+        "r13a",
+        "r14a"
       ],
       "slots": [
         "01",
@@ -3798,7 +3862,8 @@
         "15",
         "16",
         "17",
-        "18"
+        "18",
+        "19"
       ],
       "categories": [
         "base",
@@ -3818,7 +3883,8 @@
         "swim",
         "swim",
         "swim",
-        "swim"
+        "swim",
+        "poster"
       ],
       "titles": [
         "虾笼暗报",
@@ -3838,7 +3904,8 @@
         "夜兰·泳装新编 15",
         "夜兰·泳装新编 16",
         "夜兰·泳装新编 17",
-        "夜兰·泳装新编 18"
+        "夜兰·泳装新编 18",
+        "星轨手记"
       ],
       "titlesEn": [
         "Catch of the Courier",
@@ -3858,7 +3925,8 @@
         "a blue padded rail at an open lake audio stage",
         "blue foil and quiet matte concrete at a pier after blackout",
         "high teal street-level indoor bath at a quiet canal",
-        "sailcloth shadows over a minimal vertical greenhouse bath"
+        "sailcloth shadows over a minimal vertical greenhouse bath",
+        "Celestial Diary"
       ],
       "media": [
         "城市速写",
@@ -3878,7 +3946,8 @@
         "chalky opacity of thick gouache with refined facial charcoal",
         "lacquer illustration with variegated gloss microstrokes",
         "expressive hand-drawn colored pencil with etched gouache material edges",
-        "dark indigo cyanotype and pearl silverpoint with textile-grain detail"
+        "dark indigo cyanotype and pearl silverpoint with textile-grain detail",
+        "Editorial astronomical poster, silverpoint & cyan airbrush bars"
       ],
       "rarities": [
         "SR",
@@ -3898,6 +3967,7 @@
         "CHASE",
         "CHASE",
         "CHASE",
+        "CHASE",
         "CHASE"
       ]
     },
@@ -3907,7 +3977,7 @@
       "en": "Yae Miko",
       "collection": "原神",
       "prefix": "G4684",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -3926,7 +3996,8 @@
         "r13a",
         "r13a",
         "r13a",
-        "r13a"
+        "r14a",
+        "r14a"
       ],
       "slots": [
         "01",
@@ -3946,7 +4017,8 @@
         "15",
         "16",
         "17",
-        "18"
+        "18",
+        "19"
       ],
       "categories": [
         "base",
@@ -3966,7 +4038,8 @@
         "swim",
         "swim",
         "swim",
-        "swim"
+        "swim",
+        "poster"
       ],
       "titles": [
         "狸猫来稿",
@@ -3986,7 +4059,8 @@
         "八重神子·泳装新编 15",
         "八重神子·泳装新编 16",
         "八重神子·泳装新编 17",
-        "八重神子·泳装新编 18"
+        "八重神子·泳装新编 18",
+        "绯樱志异"
       ],
       "titlesEn": [
         "The Tanuki Manuscript",
@@ -4006,7 +4080,8 @@
         "at a clear dawn bath between gold plinths",
         "low pebble spa behind a white fox sculpture",
         "a rigid red stair over a shallow violet light basin",
-        "outdoor black silk gallery under small magenta moons from lamp reflections"
+        "outdoor black silk gallery under small magenta moons from lamp reflections",
+        "Sakura Monograph"
       ],
       "media": [
         "金地屏风",
@@ -4026,7 +4101,8 @@
         "dark indigo cyanotype and pearl silverpoint with textile-grain detail",
         "precise brush and razor inking with metallic foil accents on clothing only",
         "soft charcoal and pure oil glaze with sharply cut rim and near-zero fog",
-        "multiple woodblock impressions, pigment bloom in shadows only, printed on rice paper"
+        "multiple woodblock impressions, pigment bloom in shadows only, printed on rice paper",
+        "Editorial shrine monograph plate, sakura-vermilion rice-paper print"
       ],
       "rarities": [
         "SR",
@@ -4046,6 +4122,7 @@
         "CHASE",
         "CHASE",
         "CHASE",
+        "CHASE",
         "CHASE"
       ]
     },
@@ -4055,7 +4132,7 @@
       "en": "Raiden Shogun",
       "collection": "原神",
       "prefix": "GD77D",
-      "version": "r13a",
+      "version": "r14a",
       "versions": [
         "r12b",
         "r12b",
@@ -4074,7 +4151,8 @@
         "r13a",
         "r13a",
         "r13a",
-        "r13a"
+        "r13a",
+        "r14a"
       ],
       "slots": [
         "01",
@@ -4094,7 +4172,8 @@
         "15",
         "16",
         "17",
-        "18"
+        "18",
+        "19"
       ],
       "categories": [
         "base",
@@ -4114,7 +4193,8 @@
         "swim",
         "swim",
         "swim",
-        "swim"
+        "swim",
+        "poster"
       ],
       "titles": [
         "雪落刀鞘",
@@ -4134,7 +4214,8 @@
         "雷电将军·泳装新编 15",
         "雷电将军·泳装新编 16",
         "雷电将军·泳装新编 17",
-        "雷电将军·泳装新编 18"
+        "雷电将军·泳装新编 18",
+        "静默频率"
       ],
       "titlesEn": [
         "Snow on Lacquer",
@@ -4154,7 +4235,8 @@
         "transparent lilac cliff spa with double-layer roof geometry",
         "a violet patterned quarry beach with large gold squares beyond",
         "white concrete fortress spa with indigo night geometry",
-        "cobalt still-water electric courtyard"
+        "cobalt still-water electric courtyard",
+        "Silent Frequency"
       ],
       "media": [
         "诗意极简",
@@ -4174,7 +4256,8 @@
         "multiple woodblock impressions, pigment bloom in shadows only, printed on rice paper",
         "Vogue-era pochoir fashion illustration with luxe matte pigment and directional shadows",
         "technical felt pen fashion illustration and shaded crayon fitted-panel study",
-        "new-wave art-deco fashion plate, velvety rich dark contrasts, very clean warm whites"
+        "new-wave art-deco fashion plate, velvety rich dark contrasts, very clean warm whites",
+        "Editorial acoustic monograph print, violet-indigo wave airbrush"
       ],
       "rarities": [
         "SR",
@@ -4188,6 +4271,7 @@
         "CHASE",
         "SR",
         "SSR",
+        "CHASE",
         "CHASE",
         "CHASE",
         "CHASE",
